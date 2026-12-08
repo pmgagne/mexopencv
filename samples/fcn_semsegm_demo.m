@@ -4,31 +4,28 @@
 % Evan Shelhamer and Trevor Darrell, CVPR, 2015.
 % <http://www.cv-foundation.org/openaccess/content_cvpr_2015/papers/Long_Fully_Convolutional_Networks_2015_CVPR_paper.pdf>
 %
+% OpenCV 5 removed the Caffe importer, so this sample uses an ONNX version of
+% FCN-ResNet50 (trained on PASCAL VOC) from the ONNX model zoo.
+%
 % Sources:
 %
-% * <https://github.com/opencv/opencv/blob/3.4.0/samples/dnn/fcn_semsegm.cpp>
+% * <https://github.com/onnx/models/tree/main/validated/vision/object_detection_segmentation/fcn>
+% * <https://github.com/opencv/opencv/blob/5.x/samples/dnn/segmentation.py>
 %
 
 %% Model files
 dirDNN = fullfile(mexopencv.root(), 'test', 'dnn', 'FCN');
 modelLabels = fullfile(dirDNN, 'pascal-classes.txt');
-modelTxt = fullfile(dirDNN, 'fcn8s-heavy-pascal.prototxt');
-modelBin = fullfile(dirDNN, 'fcn8s-heavy-pascal.caffemodel');  % 513 MB file
-files = {modelLabels, modelTxt, modelBin};
+modelBin = fullfile(dirDNN, 'fcn-resnet50-12.onnx');  % 141 MB file
+files = {modelLabels, modelBin};
 urls = {
-    'https://cdn.rawgit.com/opencv/opencv/3.4.0/samples/data/dnn/pascal-classes.txt';
-    'https://cdn.rawgit.com/opencv/opencv/3.4.0/samples/data/dnn/fcn8s-heavy-pascal.prototxt';
-    'http://dl.caffe.berkeleyvision.org/fcn8s-heavy-pascal.caffemodel';
+    'https://raw.githubusercontent.com/opencv/opencv/3.4.0/samples/data/dnn/pascal-classes.txt';
+    'https://github.com/onnx/models/raw/491ce05590abb7551d7fae43c067c060eeb575a6/validated/vision/object_detection_segmentation/fcn/model/fcn-resnet50-12.onnx';
 };
 if ~isdir(dirDNN), mkdir(dirDNN); end
 for i=1:numel(files)
     if exist(files{i}, 'file') ~= 2
         disp('Downloading...')
-        if i==3
-            choice = questdlg({'Downloading a large Caffe model (513 MB).', ...
-                'Continue?'}, 'Download', 'OK', 'Cancel', 'OK');
-            assert(strcmp(choice, 'OK'), 'Download cancelled');
-        end
         urlwrite(urls{i}, files{i});
     end
 end
@@ -41,23 +38,23 @@ labels = C{1};  % (20 classes + background)
 colors = uint8(C{2});  % 21x3
 fprintf('%d classes\n', numel(labels));
 
-%% Create and initialize network from Caffe model
-net = cv.Net('Caffe', modelTxt, modelBin);
+%% Create and initialize network from ONNX model
+net = cv.Net('ONNX', modelBin);
 assert(~net.empty(), 'Cant load network');
 
 %% Prepare blob
-% Set the network input (VOC-FCN8s was trained on 500x500 BGR-images)
+% Set the network input (FCN-ResNet50 was trained on 500x500 BGR-images)
 crop = true;
 img = cv.imread(fullfile(mexopencv.root(), 'test', 'rgb.jpg'), ...
     'Color',true, 'FlipChannels',false);
 blob = cv.Net.blobFromImages(img, 'Size',[500 500], ...
-    'Mean',[104.00699, 116.66877, 122.67892], 'SwapRB',false, 'Crop',crop);
-net.setInput(blob, 'data');
+    'Mean',[103.5, 116.2, 123.6], 'ScaleFactor',0.019, 'SwapRB',false, 'Crop',crop);
+net.setInput(blob);
 
 %% Make forward pass
 % computes output
 tic
-score = net.forward('score');  % 1x21x500x500
+score = net.forward();  % 1x21x500x500
 toc
 
 %% Gather output
@@ -73,7 +70,8 @@ if crop
     if true
         % recover image from blob as fed to network
         rgb = permute(blob, [3 4 2 1]);
-        rgb = bsxfun(@plus, rgb, cat(3, 104.00699, 116.66877, 122.67892));
+        rgb = bsxfun(@rdivide, rgb, 0.019);
+        rgb = bsxfun(@plus, rgb, cat(3, 103.5, 116.2, 123.6));
         rgb = uint8(round(rgb));
     else
         % take input image and do center-crop + resize ourselves

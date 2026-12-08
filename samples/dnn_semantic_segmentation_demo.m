@@ -3,13 +3,15 @@
 % This sample demonstrates semantic segmentation, where we label each pixel
 % in the image with a category label.
 %
+% OpenCV 5 removed the Caffe/Torch importers, so this sample uses an ONNX
+% version of FCN-ResNet50 (trained on PASCAL VOC) from the ONNX model zoo.
+%
 % * <https://arxiv.org/abs/1605.06211 FCN>
-% * <https://arxiv.org/abs/1606.02147 ENet>
 %
 % Sources:
 %
-% * <https://github.com/opencv/opencv/blob/3.4.0/samples/dnn/fcn_semsegm.cpp>
-% * <https://github.com/opencv/opencv/blob/3.4.0/samples/dnn/torch_enet.cpp>
+% * <https://github.com/onnx/models/tree/main/validated/vision/object_detection_segmentation/fcn>
+% * <https://github.com/opencv/opencv/blob/5.x/samples/dnn/segmentation.py>
 %
 
 function dnn_semantic_segmentation_demo(im, name, crop)
@@ -26,9 +28,6 @@ function dnn_semantic_segmentation_demo(im, name, crop)
         case 'fcn'
             % PASCAL VOC
             [net, labels, blobOpts] = FCN();
-        case 'enet'
-            % Cityscapes
-            [net, labels, blobOpts] = ENet();
         otherwise
             error('Unrecognized model %s', name)
     end
@@ -82,18 +81,15 @@ end
 
 % --- Helper functions ---
 
-function dname = get_dnn_dir(dname)
-    %GET_DNN_DIR  Path to model files, and show where to get them if missing
-
-    dname = fullfile(mexopencv.root(), 'test', 'dnn', dname);
-    b = isdir(dname);
-    if ~b
-        % display help of calling function
-        % (assumed to be a local function in current file)
-        st = dbstack(1);
-        help([mfilename() filemarker() st(1).name])
+function fname = get_dnn_file(name, url, filename)
+    %GET_DNN_FILE  Path to a model file, downloading it if missing
+    dirDNN = fullfile(mexopencv.root(), 'test', 'dnn', name);
+    if ~isdir(dirDNN), mkdir(dirDNN); end
+    fname = fullfile(dirDNN, filename);
+    if exist(fname, 'file') ~= 2
+        disp(['Downloading ' filename ' ...']);
+        urlwrite(url, fname);
     end
-    assert(b, 'Missing model: %s', dname);
 end
 
 function labels = readLabelsColors(labelsFile, addBG)
@@ -173,60 +169,17 @@ function img = createLabelsLegend(labels)
 end
 
 % --- Pretrained models ---
-% See also: https://github.com/opencv/opencv_extra/blob/3.3.1/testdata/dnn/download_models.py
 
 function [net, labels, blobOpts] = FCN()
-    %FCN  Fully Convolutional Networks, FCN-8s PASCAL VOC [Caffe]
-    %
-    % homepage = https://github.com/shelhamer/fcn.berkeleyvision.org
-    %
-    % ## Model
-    %
-    % file = test/dnn/FCN/fcn8s-heavy-pascal.prototxt
-    % url  = https://github.com/opencv/opencv/raw/3.3.1/samples/data/dnn/fcn8s-heavy-pascal.prototxt
-    %
-    % ## Weights
-    %
-    % file = test/dnn/FCN/fcn8s-heavy-pascal.caffemodel
-    % url  = http://dl.caffe.berkeleyvision.org/fcn8s-heavy-pascal.caffemodel
-    % hash = c449ea74dd7d83751d1357d6a8c323fcf4038962
-    % size = 513 MB
-    %
-    % ## Classes
-    %
-    % file = test/dnn/FCN/pascal-classes.txt
-    % url  = https://github.com/opencv/opencv/raw/3.3.1/samples/data/dnn/pascal-classes.txt
-    %
-
-    dname = get_dnn_dir('FCN');
-    net = cv.Net('Caffe', ...
-        fullfile(dname, 'fcn8s-heavy-pascal.prototxt'), ...
-        fullfile(dname, 'fcn8s-heavy-pascal.caffemodel'));
-    labels = readLabelsColors(fullfile(dname, 'pascal-classes.txt'), false);
-    blobOpts = {'SwapRB',false, 'Size',[500 500], 'Mean',[104.00699, 116.66877, 122.67892]};
-end
-
-function [net, labels, blobOpts] = ENet()
-    %ENET  ENet on Cityscapes dataset [Torch]
-    %
-    % homepage = https://github.com/e-lab/ENet-training
-    %
-    % ## Model + Weights
-    %
-    % file = test/dnn/ENet/model-cityscapes.net
-    % url  = https://github.com/e-lab/ENet-training/releases/download/v1.cs/model-cityscapes.net
-    % hash = b4123a73bf464b9ebe9cfc4ab9c2d5c72b161315
-    % size = 3.08 MB
-    %
-    % ## Classes
-    %
-    % file = test/dnn/ENet/enet-classes.txt
-    % url  = https://github.com/opencv/opencv/raw/3.3.1/samples/data/dnn/enet-classes.txt
-    %
-
-    dname = get_dnn_dir('ENet');
-    net = cv.Net('Torch', ...
-        fullfile(dname, 'model-cityscapes.net'));
-    labels = readLabelsColors(fullfile(dname, 'enet-classes.txt'), false);
-    blobOpts = {'SwapRB',true, 'Size',[1024 512], 'ScaleFactor',1/255};
+    %FCN  Fully Convolutional Networks, FCN-ResNet50 (PASCAL VOC) [ONNX]
+    model = get_dnn_file('FCN', ...
+        'https://github.com/onnx/models/raw/491ce05590abb7551d7fae43c067c060eeb575a6/validated/vision/object_detection_segmentation/fcn/model/fcn-resnet50-12.onnx', ...
+        'fcn-resnet50-12.onnx');
+    labelsFile = get_dnn_file('FCN', ...
+        'https://raw.githubusercontent.com/opencv/opencv/3.4.0/samples/data/dnn/pascal-classes.txt', ...
+        'pascal-classes.txt');
+    net = cv.Net('ONNX', model);
+    labels = readLabelsColors(labelsFile, false);
+    blobOpts = {'SwapRB',false, 'Size',[500 500], ...
+        'Mean',[103.5, 116.2, 123.6], 'ScaleFactor',0.019};
 end
