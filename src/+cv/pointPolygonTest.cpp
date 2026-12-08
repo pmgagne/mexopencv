@@ -40,7 +40,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     vector<Point2f> contour_; // defined here, to allow data sharing w/o copy
     if (rhs[0].isCell()) {
         contour_ = rhs[0].toVector<Point2f>();
-        contour = Mat(contour_,false).reshape(1,0);  // Nx2
+        contour = vectorToMat(contour_);  // Nx2
     }
     else
         contour = rhs[0].toMat(rhs[0].isInt32() ? CV_32S : CV_32F);

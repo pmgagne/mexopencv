@@ -12,6 +12,7 @@
 #define MEXOPENCV_HPP
 
 #include "MxArray.hpp"
+#include <cstring>
 
 /** Coerce a size-1 operand so the result of a binary arithmetic op follows the
  *  type of the array operand.
@@ -36,6 +37,29 @@ inline void matchOperandTypes(cv::Mat& a, cv::Mat& b)
         b.convertTo(t, a.depth());
         b = t;
     }
+}
+
+/** Convert a vector of fixed-size elements (cv::Point, cv::Rect, cv::Size,
+ *  cv::Vec, ...) to an N-by-C single-channel cv::Mat, where N = v.size() and
+ *  C = element channel count.
+ *
+ *  OpenCV 5 wraps std::vector<T> as a 1-D Mat, so the historical
+ *  Mat(v).reshape(1,0) no longer yields an N-by-C matrix. This helper builds
+ *  the equivalent layout explicitly.
+ *
+ * @param v input vector
+ * @return N-by-C single-channel cv::Mat
+ */
+template <typename T>
+cv::Mat vectorToMat(const std::vector<T>& v)
+{
+    const int cn = cv::DataType<T>::channels;
+    const int depth = cv::traits::Depth<T>::value;
+    const int rows = static_cast<int>(v.size());
+    cv::Mat m(rows, cn, CV_MAKETYPE(depth, 1));
+    if (rows > 0)
+        std::memcpy(m.data, v.data(), v.size() * sizeof(T));
+    return m;
 }
 
 /**************************************************************\

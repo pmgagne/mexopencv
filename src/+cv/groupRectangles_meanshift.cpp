@@ -50,7 +50,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     groupRectangles_meanshift(rectList, foundWeights, foundScales,
         detectThreshold, winDetSize);
     plhs[0] = (rhs[0].isNumeric()) ?
-        MxArray(Mat(rectList, false).reshape(1,0)) :  // Nx4
+        MxArray(vectorToMat(rectList)) :  // Nx4
         MxArray(rectList);  // {[x,y,w,h], ...}
     if (nlhs > 1)
         plhs[1] = MxArray(foundWeights);

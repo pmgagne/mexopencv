@@ -53,7 +53,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         pts.push_back(it.pos());
         ++it;
     }
-    plhs[0] = MxArray(Mat(pts,false).reshape(1,0));  // Nx2 numeric matrix
+    plhs[0] = MxArray(vectorToMat(pts));  // Nx2 numeric matrix
     if (nlhs > 1)
         plhs[1] = MxArray(it.count);
 }
