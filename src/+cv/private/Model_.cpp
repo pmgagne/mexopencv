@@ -77,6 +77,24 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 makePtr<KeypointsModel>(rhs[3].toString()) :
                 makePtr<KeypointsModel>(rhs[3].toString(), rhs[4].toString());
         }
+        else if (type == "TextRecognitionModel") {
+            nargchk(nrhs>=4);
+            obj = (nrhs == 4) ?
+                makePtr<TextRecognitionModel>(rhs[3].toString()) :
+                makePtr<TextRecognitionModel>(rhs[3].toString(), rhs[4].toString());
+        }
+        else if (type == "TextDetectionModel_EAST") {
+            nargchk(nrhs>=4);
+            obj = (nrhs == 4) ?
+                makePtr<TextDetectionModel_EAST>(rhs[3].toString()) :
+                makePtr<TextDetectionModel_EAST>(rhs[3].toString(), rhs[4].toString());
+        }
+        else if (type == "TextDetectionModel_DB") {
+            nargchk(nrhs>=4);
+            obj = (nrhs == 4) ?
+                makePtr<TextDetectionModel_DB>(rhs[3].toString()) :
+                makePtr<TextDetectionModel_DB>(rhs[3].toString(), rhs[4].toString());
+        }
         else
             mexErrMsgIdAndTxt("mexopencv:error",
                 "Unrecognized model type %s", type.c_str());
@@ -166,6 +184,144 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         float thresh = (nrhs > 3) ? rhs[3].toFloat() : 0.5f;
         vector<Point2f> points(m->estimate(frame, thresh));
         plhs[0] = MxArray(points);
+    }
+    // TextRecognitionModel methods
+    else if (method == "setDecodeType") {
+        nargchk(nrhs==3 && nlhs==0);
+        static_pointer_cast<TextRecognitionModel>(obj)->setDecodeType(
+            rhs[2].toString());
+    }
+    else if (method == "getDecodeType") {
+        nargchk(nrhs==2 && nlhs<=1);
+        plhs[0] = MxArray(
+            static_pointer_cast<TextRecognitionModel>(obj)->getDecodeType());
+    }
+    else if (method == "setDecodeOptsCTCPrefixBeamSearch") {
+        nargchk(nrhs>=3 && nrhs<=4 && nlhs==0);
+        int beamSize = rhs[2].toInt();
+        int vocPruneSize = (nrhs > 3) ? rhs[3].toInt() : 0;
+        static_pointer_cast<TextRecognitionModel>(obj)->
+            setDecodeOptsCTCPrefixBeamSearch(beamSize, vocPruneSize);
+    }
+    else if (method == "setVocabulary") {
+        nargchk(nrhs==3 && nlhs==0);
+        static_pointer_cast<TextRecognitionModel>(obj)->setVocabulary(
+            rhs[2].toVector<string>());
+    }
+    else if (method == "getVocabulary") {
+        nargchk(nrhs==2 && nlhs<=1);
+        plhs[0] = MxArray(
+            static_pointer_cast<TextRecognitionModel>(obj)->getVocabulary());
+    }
+    else if (method == "recognize") {
+        nargchk(nrhs>=3 && nrhs<=4 && nlhs<=1);
+        Ptr<TextRecognitionModel> m = static_pointer_cast<TextRecognitionModel>(obj);
+        Mat frame(rhs[2].toMat(CV_32F));
+        if (nrhs == 3) {
+            string res = m->recognize(frame);
+            plhs[0] = MxArray(res);
+        }
+        else {
+            vector<Rect> roiRects(rhs[3].toVector<Rect>());
+            vector<string> results;
+            m->recognize(frame, roiRects, results);
+            plhs[0] = MxArray(results);
+        }
+    }
+    // TextDetectionModel methods
+    else if (method == "detect") {
+        nargchk(nrhs==3 && nlhs<=2);
+        Ptr<TextDetectionModel> m = static_pointer_cast<TextDetectionModel>(obj);
+        Mat frame(rhs[2].toMat(CV_32F));
+        vector<vector<Point> > detections;
+        vector<float> confidences;
+        if (nlhs > 1)
+            m->detect(frame, detections, confidences);
+        else
+            m->detect(frame, detections);
+        vector<MxArray> arr;
+        arr.reserve(detections.size());
+        for (size_t i=0; i<detections.size(); ++i)
+            arr.push_back(MxArray(vectorToMat(detections[i])));
+        plhs[0] = MxArray(arr);
+        if (nlhs > 1)
+            plhs[1] = MxArray(confidences);
+    }
+    else if (method == "detectTextRectangles") {
+        nargchk(nrhs==3 && nlhs<=2);
+        Ptr<TextDetectionModel> m = static_pointer_cast<TextDetectionModel>(obj);
+        Mat frame(rhs[2].toMat(CV_32F));
+        vector<RotatedRect> detections;
+        vector<float> confidences;
+        if (nlhs > 1)
+            m->detectTextRectangles(frame, detections, confidences);
+        else
+            m->detectTextRectangles(frame, detections);
+        plhs[0] = MxArray(detections);
+        if (nlhs > 1)
+            plhs[1] = MxArray(confidences);
+    }
+    // TextDetectionModel_EAST methods
+    else if (method == "setConfidenceThreshold") {
+        nargchk(nrhs==3 && nlhs==0);
+        static_pointer_cast<TextDetectionModel_EAST>(obj)->setConfidenceThreshold(
+            rhs[2].toFloat());
+    }
+    else if (method == "getConfidenceThreshold") {
+        nargchk(nrhs==2 && nlhs<=1);
+        plhs[0] = MxArray(
+            static_pointer_cast<TextDetectionModel_EAST>(obj)->getConfidenceThreshold());
+    }
+    else if (method == "setNMSThreshold") {
+        nargchk(nrhs==3 && nlhs==0);
+        static_pointer_cast<TextDetectionModel_EAST>(obj)->setNMSThreshold(
+            rhs[2].toFloat());
+    }
+    else if (method == "getNMSThreshold") {
+        nargchk(nrhs==2 && nlhs<=1);
+        plhs[0] = MxArray(
+            static_pointer_cast<TextDetectionModel_EAST>(obj)->getNMSThreshold());
+    }
+    // TextDetectionModel_DB methods
+    else if (method == "setBinaryThreshold") {
+        nargchk(nrhs==3 && nlhs==0);
+        static_pointer_cast<TextDetectionModel_DB>(obj)->setBinaryThreshold(
+            rhs[2].toFloat());
+    }
+    else if (method == "getBinaryThreshold") {
+        nargchk(nrhs==2 && nlhs<=1);
+        plhs[0] = MxArray(
+            static_pointer_cast<TextDetectionModel_DB>(obj)->getBinaryThreshold());
+    }
+    else if (method == "setPolygonThreshold") {
+        nargchk(nrhs==3 && nlhs==0);
+        static_pointer_cast<TextDetectionModel_DB>(obj)->setPolygonThreshold(
+            rhs[2].toFloat());
+    }
+    else if (method == "getPolygonThreshold") {
+        nargchk(nrhs==2 && nlhs<=1);
+        plhs[0] = MxArray(
+            static_pointer_cast<TextDetectionModel_DB>(obj)->getPolygonThreshold());
+    }
+    else if (method == "setUnclipRatio") {
+        nargchk(nrhs==3 && nlhs==0);
+        static_pointer_cast<TextDetectionModel_DB>(obj)->setUnclipRatio(
+            rhs[2].toDouble());
+    }
+    else if (method == "getUnclipRatio") {
+        nargchk(nrhs==2 && nlhs<=1);
+        plhs[0] = MxArray(
+            static_pointer_cast<TextDetectionModel_DB>(obj)->getUnclipRatio());
+    }
+    else if (method == "setMaxCandidates") {
+        nargchk(nrhs==3 && nlhs==0);
+        static_pointer_cast<TextDetectionModel_DB>(obj)->setMaxCandidates(
+            rhs[2].toInt());
+    }
+    else if (method == "getMaxCandidates") {
+        nargchk(nrhs==2 && nlhs<=1);
+        plhs[0] = MxArray(
+            static_pointer_cast<TextDetectionModel_DB>(obj)->getMaxCandidates());
     }
     // shared cv::dnn::Model methods
     else if (mexopencv::dnn::modelMethod(*obj, method, nlhs, plhs, nrhs, prhs))
