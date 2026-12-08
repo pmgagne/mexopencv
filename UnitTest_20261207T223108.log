@@ -1,0 +1,78 @@
+----------------------------------------------------------------------
+GNU Octave Version: 11.3.0 (hg id: 4e62258d6e20)
+GNU Octave License: GNU General Public License v3+
+Operating System: Darwin 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64
+----------------------------------------------------------------------
+
+[   1/  59] TestMSER.test_detectRegions                                  FAIL
+error: input must have 1 elements
+error: called from
+    validateattributes at line 359 column 11
+    test_detectRegions at line 51 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[   2/  59] TestMSER.test_detect_img                                     OK
+[   3/  59] TestMSER.test_detect_imgset                                  OK
+[   4/  59] TestMSER.test_detect_mask                                    OK
+[   5/  59] TestMSER.test_error_1                                        OK
+[   6/  59] TestMagnitude.test_1                                         OK
+[   7/  59] TestMagnitude.test_error_argnum                              OK
+[   8/  59] TestMahalanobis.test_1                                       OK
+[   9/  59] TestMahalanobis.test_2                                       OK
+[  10/  59] TestMahalanobis.test_error_argnum                            OK
+[  11/  59] TestMatMulDeriv.test_1                                       OK
+[  12/  59] TestMatMulDeriv.test_error_argnum                            OK
+[  13/  59] TestMatchShapes.test_error_argnum                            OK
+[  14/  59] TestMatchShapes.test_img_8bit                                OK
+[  15/  59] TestMatchShapes.test_img_float                               OK
+[  16/  59] TestMatchShapes.test_points                                  OK
+[  17/  59] TestMatchTemplate.test_compare_normxcorr2                    OK
+[  18/  59] TestMatchTemplate.test_error_argnum                          OK
+[  19/  59] TestMatchTemplate.test_mask_grayscale                        OK
+[  20/  59] TestMatchTemplate.test_mask_rgb                              OK
+[  21/  59] TestMatchTemplate.test_methods                               OK
+[  22/  59] TestMatchTemplate.test_result_grayscale                      OK
+[  23/  59] TestMatchTemplate.test_result_rgb                            OK
+[  24/  59] TestMeanShift.test_1                                         OK
+[  25/  59] TestMeanShift.test_error_argnum                              OK
+[  26/  59] TestMedianBlur.test_1                                        OK
+[  27/  59] TestMedianBlur.test_2                                        OK
+[  28/  59] TestMedianBlur.test_3                                        OK
+[  29/  59] TestMedianBlur.test_error_argnum                             OK
+[  30/  59] TestMergeDebevec.test_1                                      OK
+[  31/  59] TestMergeMertens.test_1                                      OK
+[  32/  59] TestMergeRobertson.test_1                                    OK
+[  33/  59] TestMinAreaRect.test_1                                       OK
+[  34/  59] TestMinAreaRect.test_2                                       OK
+[  35/  59] TestMinAreaRect.test_error_argnum                            OK
+[  36/  59] TestMinEnclosingCircle.test_1                                OK
+[  37/  59] TestMinEnclosingCircle.test_2                                OK
+[  38/  59] TestMinEnclosingCircle.test_error_argnum                     OK
+[  39/  59] TestMinEnclosingTriangle.test_1                              OK
+[  40/  59] TestMinEnclosingTriangle.test_2                              OK
+[  41/  59] TestMinEnclosingTriangle.test_error_argnum                   OK
+[  42/  59] TestMoments.test_error_argnum                                OK
+[  43/  59] TestMoments.test_img_8bit                                    OK
+[  44/  59] TestMoments.test_img_binary                                  OK
+[  45/  59] TestMoments.test_img_float                                   OK
+[  46/  59] TestMoments.test_points_float                                OK
+[  47/  59] TestMoments.test_points_int                                  OK
+[  48/  59] TestMorphologyEx.test_1                                      OK
+[  49/  59] TestMorphologyEx.test_2                                      OK
+[  50/  59] TestMorphologyEx.test_error_argnum                           OK
+[  51/  59] TestMulSpectrums.test_1d_complex                             OK
+[  52/  59] TestMulSpectrums.test_1d_real                                OK
+[  53/  59] TestMulSpectrums.test_convolution_theorem                    OK
+[  54/  59] TestMulSpectrums.test_error_argnum                           OK
+[  55/  59] TestMultiply.test_2d_matrix                                  OK
+[  56/  59] TestMultiply.test_error_argnum                               OK
+[  57/  59] TestMultiply.test_output_depth                               OK
+[  58/  59] TestMultiply.test_rbg_image                                  OK
+[  59/  59] TestMultiply.test_saturation                                 OK
+
+
+Totals:
+  58 Passed, 1 Failed, 0 Incomplete
+  Elapsed time is 2.391816 seconds.

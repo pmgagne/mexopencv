@@ -13,6 +13,31 @@
 
 #include "MxArray.hpp"
 
+/** Coerce a size-1 operand so the result of a binary arithmetic op follows the
+ *  type of the array operand.
+ *
+ *  OpenCV 5 derives the output depth from the first operand, so a MATLAB scalar
+ *  passed as the first argument promoted the result (e.g. uint8 + 1 -> double).
+ *  Historically a scalar did not affect the result type. Converting a size-1
+ *  operand to the depth of the other operand restores that behaviour.
+ *
+ * @param a first operand
+ * @param b second operand
+ */
+inline void matchOperandTypes(cv::Mat& a, cv::Mat& b)
+{
+    if (a.total() == 1 && b.total() != 1) {
+        cv::Mat t;
+        a.convertTo(t, b.depth());
+        a = t;
+    }
+    else if (b.total() == 1 && a.total() != 1) {
+        cv::Mat t;
+        b.convertTo(t, a.depth());
+        b = t;
+    }
+}
+
 /**************************************************************\
 *                       Global constants                       *
 \**************************************************************/

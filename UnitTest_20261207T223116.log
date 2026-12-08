@@ -1,0 +1,152 @@
+----------------------------------------------------------------------
+GNU Octave Version: 11.3.0 (hg id: 4e62258d6e20)
+GNU Octave License: GNU General Public License v3+
+Operating System: Darwin 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64
+----------------------------------------------------------------------
+
+
+
+Totals:
+  0 Passed, 0 Failed, 0 Incomplete
+  Elapsed time is 0.000015 seconds.
+----------------------------------------------------------------------
+GNU Octave Version: 11.3.0 (hg id: 4e62258d6e20)
+GNU Octave License: GNU General Public License v3+
+Operating System: Darwin 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64
+----------------------------------------------------------------------
+
+[   1/  68] TestRQDecomp3x3.test_1                                       OK
+[   2/  68] TestRQDecomp3x3.test_error_argnum                            OK
+[   3/  68] TestRTrees.test_classification1                              OK
+[   4/  68] TestRTrees.test_classification2                              SKIP
+error: toolbox
+error: called from
+    test_classification2 at line 51 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[   5/  68] TestRTrees.test_classification_votes                         OK
+[   6/  68] TestRTrees.test_data_options1                                FAIL
+error: RTrees_: OpenCV Error:
+  Status  : -2
+  Message : >  (expected: 'samples.cols() == getVarCount()'), where
+>     'samples.cols()' is 2
+> must be equal to
+>     'getVarCount()' is 3
+
+  Function: virtual float cv::ml::RTreesImpl::predict(InputArray, OutputArray, int) const
+  File    : <a href="matlab:opentoline('/Users/philippegagne/Projets/mexopencv/build/contrib/modules/ml/src/rtrees.cpp',485)">/Users/philippegagne/Projets/mexopencv/build/contrib/modules/ml/src/rtrees.cpp</a>
+  Line    : 485
+error: called from
+    predict at line 575 column 14
+    test_data_options1 at line 132 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[   7/  68] TestRTrees.test_data_options2                                OK
+[   8/  68] TestRTrees.test_regression1                                  FAIL
+error: Invalid call to permute.  Correct usage is:
+
+ -- B = permute (A, PERM)
+error: called from
+    print_usage at line 105 column 5
+    getVarImportance at line 593 column 13
+    test_regression1 at line 83 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[   9/  68] TestRTrees.test_regression2                                  OK
+[  10/  68] TestRTrees.test_serialization                                OK
+[  11/  68] TestRTrees.test_storage                                      OK
+[  12/  68] TestRandMVNormal.test_1                                      OK
+[  13/  68] TestRandMVNormal.test_error_argnum                           OK
+[  14/  68] TestRecoverPose.test_1                                       OK
+[  15/  68] TestRecoverPose.test_2                                       SKIP
+error: toolbox
+error: called from
+    test_2 at line 24 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  16/  68] TestRecoverPose.test_error_argnum                            OK
+[  17/  68] TestRect.test_1                                              OK
+[  18/  68] TestRect.test_Rect_contains                                  OK
+[  19/  68] TestRect.test_crop                                           OK
+[  20/  68] TestRect.test_intersect_union                                OK
+[  21/  68] TestRectangle.test_compare_variants                          OK
+[  22/  68] TestRectangle.test_error_argnum                              OK
+[  23/  68] TestRectangle.test_error_invalid_arg                         OK
+[  24/  68] TestRectangle.test_error_invalid_option_value                OK
+[  25/  68] TestRectangle.test_error_unrecognized_option                 OK
+[  26/  68] TestRectangle.test_first_variant                             OK
+[  27/  68] TestRectangle.test_options                                   OK
+[  28/  68] TestRectangle.test_second_variant                            OK
+[  29/  68] TestRectify3Collinear.test_1                                 FAIL
+error: rectify3Collinear: OpenCV Error:
+  Status  : -215
+  Message : fabs(nw) > 0
+  Function: rectify3Collinear
+  File    : <a href="matlab:opentoline('/Users/philippegagne/Projets/mexopencv/build/opencv/modules/stereo/src/stereo_geom.cpp',610)">/Users/philippegagne/Projets/mexopencv/build/opencv/modules/stereo/src/stereo_geom.cpp</a>
+  Line    : 610
+error: called from
+    test_1 at line 22 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  30/  68] TestRectify3Collinear.test_error_argnum                      OK
+[  31/  68] TestRemap.test_1                                             OK
+[  32/  68] TestRemap.test_2                                             OK
+[  33/  68] TestRemap.test_3_separate_maps                               OK
+[  34/  68] TestRemap.test_4_combined_maps                               OK
+[  35/  68] TestRemap.test_5_fixed_point                                 FAIL
+error: assert (isequal (dst1, dst2)) failed
+error: called from
+    assert at line 107 column 11
+    test_5_fixed_point at line 94 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  36/  68] TestRemap.test_6_options                                     OK
+[  37/  68] TestRemap.test_7_transparent                                 OK
+[  38/  68] TestRemap.test_error_argnum                                  OK
+[  39/  68] TestReprojectImageTo3D.test_1                                OK
+[  40/  68] TestReprojectImageTo3D.test_2                                OK
+[  41/  68] TestReprojectImageTo3D.test_error_argnum                     OK
+[  42/  68] TestResize.test_1                                            OK
+[  43/  68] TestResize.test_2                                            OK
+[  44/  68] TestResize.test_3                                            OK
+[  45/  68] TestResize.test_error_argnum                                 OK
+[  46/  68] TestRodrigues.test_error_argnum                              OK
+[  47/  68] TestRodrigues.test_jacobian                                  OK
+[  48/  68] TestRodrigues.test_rotation_vec_mat                          OK
+[  49/  68] TestRodrigues.test_roundtrip                                 OK
+[  50/  68] TestRodrigues.test_single_double_input                       OK
+[  51/  68] TestRodrigues.test_vector_matrix_input                       OK
+[  52/  68] TestRotate.test_1                                            OK
+[  53/  68] TestRotate.test_error_argnum                                 OK
+[  54/  68] TestRotatedRect.test_RotatedRect_boundingRect                OK
+[  55/  68] TestRotatedRect.test_RotatedRect_from3points                 OK
+[  56/  68] TestRotatedRect.test_RotatedRect_points                      OK
+[  57/  68] TestRotatedRectangleIntersection.test_0                      OK
+[  58/  68] TestRotatedRectangleIntersection.test_1                      OK
+[  59/  68] TestRotatedRectangleIntersection.test_2                      OK
+[  60/  68] TestRotatedRectangleIntersection.test_3                      OK
+[  61/  68] TestRotatedRectangleIntersection.test_4                      OK
+[  62/  68] TestRotatedRectangleIntersection.test_5                      OK
+[  63/  68] TestRotatedRectangleIntersection.test_6                      OK
+[  64/  68] TestRotatedRectangleIntersection.test_7                      OK
+[  65/  68] TestRotatedRectangleIntersection.test_8                      OK
+[  66/  68] TestRotatedRectangleIntersection.test_9                      OK
+[  67/  68] TestRotatedRectangleIntersection.test_error_argnum           OK
+[  68/  68] TestRotationWarper.test_1                                    OK
+
+
+Totals:
+  62 Passed, 4 Failed, 2 Incomplete
+  Elapsed time is 2.055710 seconds.

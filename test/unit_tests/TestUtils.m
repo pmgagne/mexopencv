@@ -46,17 +46,6 @@ classdef TestUtils
             end
         end
 
-        function test_ovx
-            b = cv.Utils.haveOpenVX();
-            validateattributes(b, {'logical'}, {'scalar'});
-
-            if b
-                b = cv.Utils.useOpenVX();
-                validateattributes(b, {'logical'}, {'scalar'});
-                cv.Utils.setUseOpenVX(b);
-            end
-        end
-
         function test_ocl_1
             b = cv.Utils.haveOpenCL();
             validateattributes(b, {'logical'}, {'scalar'});

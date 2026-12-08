@@ -45,6 +45,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     Mat src(rhs[0].toMat(rhs[0].isSingle() ? CV_32F : CV_64F)), dst,
         cameraMatrix(rhs[1].toMat(CV_64F)),
         distCoeffs(rhs[2].toMat(CV_64F));
+    // OpenCV 5 asserts on an empty distortion vector (internally calls merge);
+    // an all-zero vector is equivalent to "no distortion".
+    if (distCoeffs.empty())
+        distCoeffs = Mat::zeros(5, 1, CV_64F);
     bool cn1 = (src.channels() == 1);
     if (cn1) src = src.reshape(2,0);
     undistortPoints(src, dst, cameraMatrix, distCoeffs, R, P, criteria);

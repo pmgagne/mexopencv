@@ -43,6 +43,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     double alpha = rhs[1].toDouble(),
         beta = rhs[3].toDouble(),
         gamma = rhs[4].toDouble();
+    matchOperandTypes(src1, src2);
     addWeighted(src1, alpha, src2, beta, gamma, dst, dtype);
     plhs[0] = MxArray(dst);
 }

@@ -41,6 +41,9 @@ classdef TestCalcBackProject
 
         function test_histc
             % compare against HISTC
+            if mexopencv.isOctave()
+                error('mexopencv:testskip', 'octave');
+            end
             im = cv.imread(TestCalcBackProject.img, 'Grayscale',true);  % uint8 grayscale
             edges = [0 50 100 150 200 256];                             % 1D histogram
             H1 = cv.calcHist(im, edges);

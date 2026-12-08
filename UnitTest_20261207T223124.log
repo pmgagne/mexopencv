@@ -1,0 +1,46 @@
+----------------------------------------------------------------------
+GNU Octave Version: 11.3.0 (hg id: 4e62258d6e20)
+GNU Octave License: GNU General Public License v3+
+Operating System: Darwin 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64
+----------------------------------------------------------------------
+
+[   1/  28] TestTempfile.test_1                                          OK
+[   2/  28] TestTempfile.test_2                                          OK
+[   3/  28] TestTempfile.test_error_unrecognized_option                  OK
+[   4/  28] TestTextureFlattening.test_1                                 OK
+[   5/  28] TestTextureFlattening.test_error_argnum                      OK
+[   6/  28] TestThreshold.test_auto_threshold                            OK
+[   7/  28] TestThreshold.test_compare_im2bw                             OK
+[   8/  28] TestThreshold.test_error_argnum                              OK
+[   9/  28] TestThreshold.test_result                                    OK
+[  10/  28] TestThreshold.test_threshold_types                           OK
+[  11/  28] TestTickMeter.test_1                                         OK
+[  12/  28] TestTickMeter.test_2                                         OK
+[  13/  28] TestTimelapser.test_1                                        OK
+[  14/  28] TestTonemap.test_1                                           OK
+[  15/  28] TestTonemapDrago.test_1                                      OK
+[  16/  28] TestTonemapDurand.test_1                                     OK
+[  17/  28] TestTonemapMantiuk.test_1                                    OK
+[  18/  28] TestTonemapReinhard.test_1                                   OK
+[  19/  28] TestTransform.test_1                                         OK
+[  20/  28] TestTransform.test_2                                         OK
+[  21/  28] TestTransform.test_3                                         OK
+[  22/  28] TestTransform.test_error_argnum                              OK
+[  23/  28] TestTriangulatePoints.test_cellarray                         OK
+[  24/  28] TestTriangulatePoints.test_error_argnum                      OK
+[  25/  28] TestTriangulatePoints.test_formats                           OK
+[  26/  28] TestTriangulatePoints.test_numeric                           OK
+[  27/  28] TestTwoPassStabilizer.test_0                                 OK
+[  28/  28] TestTwoPassStabilizer.test_1                                 SKIP
+error: todo
+error: called from
+    test_1 at line 19 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+
+Totals:
+  27 Passed, 0 Failed, 1 Incomplete
+  Elapsed time is 1.777540 seconds.

@@ -543,6 +543,11 @@ cv::Mat MxArray::toMat(int depth, bool transpose) const
 {
     CV_Assert(isNumeric() || isLogical() || isChar());
 
+    // OpenCV 5 rejects an empty input in cv::merge; an empty array maps to an
+    // empty cv::Mat.
+    if (isEmpty())
+        return cv::Mat();
+
     // the rest of this function works fine for 2D and 3D arrays, but for
     // higher ND-arrays the order of dimensions is not right (the std::swap
     // below is only intended for 2d array).

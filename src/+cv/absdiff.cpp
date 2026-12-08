@@ -28,6 +28,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     Mat src1(rhs[0].toMat()),
         src2(rhs[1].toMat()),
         dst;
+    matchOperandTypes(src1, src2);
     absdiff(src1, src2, dst);
     plhs[0] = MxArray(dst);
 }

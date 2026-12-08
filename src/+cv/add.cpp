@@ -44,6 +44,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Process
     Mat src1(rhs[0].toMat()),
         src2(rhs[1].toMat());
+    matchOperandTypes(src1, src2);
     add(src1, src2, dst, mask, dtype);
     plhs[0] = MxArray(dst);
 }
