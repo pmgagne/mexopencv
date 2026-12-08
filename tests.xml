@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="mexopencv" timestamp="2026-12-08T10:12:31" time="0.062086" tests="4" errors="0" failures="0" skip="0">
+<testsuite name="mexopencv" timestamp="2026-12-08T10:13:38" time="0.067565" tests="7" errors="0" failures="0" skip="0">
 <properties>
 <property name="computer" value="aarch64-apple-darwin27.0.0"/>
 <property name="software" value="Octave 11.3.0"/>
 <property name="opencv" value="5.1.0"/>
 </properties>
-<testcase classname="TestOdometry" name="test_error" time="0.054899"></testcase>
-<testcase classname="TestOdometry" name="test_frame" time="0.003901"></testcase>
-<testcase classname="TestOdometry" name="test_odometry" time="0.002130"></testcase>
-<testcase classname="TestOdometry" name="test_settings" time="0.000344"></testcase>
+<testcase classname="TestOdometry" name="test_error" time="0.055185"></testcase>
+<testcase classname="TestOdometry" name="test_frame" time="0.003505"></testcase>
+<testcase classname="TestOdometry" name="test_odometry" time="0.002017"></testcase>
+<testcase classname="TestOdometry" name="test_settings" time="0.000345"></testcase>
+<testcase classname="TestVolume" name="test_error" time="0.003051"></testcase>
+<testcase classname="TestVolume" name="test_settings" time="0.001072"></testcase>
+<testcase classname="TestVolume" name="test_volume" time="0.001225"></testcase>
 </testsuite>
