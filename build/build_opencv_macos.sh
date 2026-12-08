@@ -1,48 +1,66 @@
-if [ -d dist ]
-then
-   rm -rf dist/*
-else
-   mkdir dist
+#!/usr/bin/env bash
+#
+# build_opencv_macos.sh  Build OpenCV 5.1.0 + opencv_contrib for mexopencv on macOS.
+#
+# Usage:  ./build_opencv_macos.sh [extra cmake args...]
+#
+# Layout (relative to this script's directory):
+#   opencv/        OpenCV source tree        (git submodule, tag 5.1.0)
+#   contrib/       opencv_contrib source     (git submodule, tag 5.1.0)
+#   opencv-build/  CMake build tree          (generated)
+#   dist/          OpenCV install prefix     (generated)
+#
+# Extra arguments are forwarded to the initial `cmake` configure step.
+
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OPENCV_SRC="$HERE/opencv"
+CONTRIB_SRC="$HERE/contrib"
+BUILD_DIR="$HERE/opencv-build"
+DIST_DIR="$HERE/dist"
+
+JOBS="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
+
+if [ ! -d "$OPENCV_SRC/modules" ]; then
+    echo "error: OpenCV source not found at $OPENCV_SRC" >&2
+    echo "       run 'git submodule update --init --depth 1 build/opencv build/contrib'" >&2
+    exit 1
+fi
+if [ ! -d "$CONTRIB_SRC/modules" ]; then
+    echo "error: opencv_contrib source not found at $CONTRIB_SRC" >&2
+    exit 1
 fi
 
-if [ -d build ]
-then
-   rm -rf build/*
-else
-   mkdir build
-fi
+# fresh configure/build/install trees
+rm -rf "$BUILD_DIR" "$DIST_DIR"
+mkdir -p "$BUILD_DIR" "$DIST_DIR"
 
-python3=OFF
-if [ $python3 == "ON" ]
-then
-   python_executable=$(which python3)
-   python_numpy_include=$(python3 -c "import numpy; print(numpy.get_include())")
-   python_include=$(python3 -c "from distutils.sysconfig import get_python_inc; print(get_python_inc())")
-else
-   python_executable=""
-   python_numpy_include=""
-   python_include=""
-fi
+# BUILD_opencv_world=ON produces a single libopencv_world library (see ADR 0005).
+# The contrib modules are required because ml, CascadeClassifier and HOGDescriptor
+# now live in opencv_contrib (see ADR 0005).
+cmake -S "$OPENCV_SRC" -B "$BUILD_DIR" \
+    -D CMAKE_BUILD_TYPE=Release \
+    -D CMAKE_INSTALL_PREFIX="$DIST_DIR" \
+    -D CMAKE_CXX_STANDARD=17 \
+    -D OPENCV_EXTRA_MODULES_PATH="$CONTRIB_SRC/modules" \
+    -D BUILD_TESTS=OFF \
+    -D BUILD_PERF_TESTS=OFF \
+    -D BUILD_EXAMPLES=OFF \
+    -D BUILD_opencv_world=ON \
+    -D OPENCV_GENERATE_PKGCONFIG=ON \
+    -D OPENCV_ENABLE_NONFREE=ON \
+    -D BUILD_JAVA=OFF \
+    -D BUILD_opencv_python2=OFF \
+    -D BUILD_opencv_python3=OFF \
+    -D WITH_CUDA=OFF \
+    -D WITH_FFMPEG=ON \
+    "$@"
 
-cd build
-cmake -D CMAKE_BUILD_TYPE=Release \
-   -D OPENCV_EXTRA_MODULES_PATH=../contrib/modules \
-   -D BUILD_TESTS=OFF \
-   -D BUILD_PERF_TESTS=OFF \
-   -D CMAKE_INSTALL_PREFIX=../dist \
-   -D BUILD_opencv_world=ON \
-   -D BUILD_opencv_python2=OFF \
-   -D BUILD_opencv_python3=$python3 \
-   -D PYTHON3_EXECUTABLE=$python_executable \
-   -D PYTHON3_NUMPY_INCLUDE_DIRS=$python_numpy_include \
-   -D PYTHON3_INCLUDE_DIR=$python_include \
-   -D OPENCV_GENERATE_PKGCONFIG=ON \
-   -D OPENCV_ENABLE_NONFREE=ON \
-   -D INSTALL_C_EXAMPLES=OFF \
-   -D WITH_PROTOBUF=ON \
-   -D BUILD_opencv_stereo=ON \
-   ../opencv
+cmake --build "$BUILD_DIR" --parallel "$JOBS"
+cmake --install "$BUILD_DIR"
 
-cmake --build . --target install --config Release
-
-cd ..
+echo
+echo "OpenCV installed to: $DIST_DIR"
+echo "pkg-config file(s):"
+ls -1 "$DIST_DIR"/lib/pkgconfig/*.pc 2>/dev/null || echo "  (none found)"

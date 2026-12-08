@@ -22,6 +22,7 @@ octave-workspace
 *.exe
 
 /build/dist/
+/build/opencv-build/
 /build/build/
 /opencv/
 

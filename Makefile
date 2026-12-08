@@ -15,7 +15,7 @@
 # MEXEXT                MATLAB/Octave extension of MEX-files.
 # PKG_CONFIG_CV_HACK    If set, attempts to fix the output of pkg-config with
 #                       OpenCV. Not set by default (no hack).
-# PKG_CONFIG_OPENCV     Name of OpenCV 3 pkg-config package. Default opencv.
+# PKG_CONFIG_OPENCV     Name of OpenCV pkg-config package. Default opencv5.
 # CXXFLAGS              Extra flags passed to the C++ MEX compiler.
 # LDFLAGS               Extra flags passed to the linker by the compiler.
 # WITH_CONTRIB          If set, enables opencv_contrib modules in addition
@@ -39,7 +39,7 @@
 # Note that the Makefile uses pkg-config to locate OpenCV, so you need to have
 # the opencv.pc file accessible from the PKG_CONFIG_PATH environment variable.
 #
-# Required OpenCV version: >= 3.0.0
+# Required OpenCV version: >= 5.1.0
 #
 # ============================================================================
 
@@ -67,14 +67,14 @@ ifeq ($(MEXEXT),)
 endif
 
 # options
-PKG_CONFIG_OPENCV ?= opencv
+PKG_CONFIG_OPENCV ?= opencv5
 ifneq (,$(findstring contrib,$(MAKECMDGOALS)))
 WITH_CONTRIB       = true
 endif
 
 # OpenCV flags
-ifneq ($(shell pkg-config --exists --atleast-version=3 $(PKG_CONFIG_OPENCV); echo $$?), 0)
-    $(error "OpenCV 3 package was not found in pkg-config search path")
+ifneq ($(shell pkg-config --exists --atleast-version=5.1.0 $(PKG_CONFIG_OPENCV); echo $$?), 0)
+    $(error "OpenCV 5 package was not found in pkg-config search path")
 endif
 CV_CFLAGS  := $(shell pkg-config --cflags $(PKG_CONFIG_OPENCV))
 CV_LDFLAGS := $(shell pkg-config --libs $(PKG_CONFIG_OPENCV))
@@ -96,7 +96,7 @@ MX_CFLAGS  := -O2 -s -fpermissive
 else
 MX_CFLAGS  := -largeArrayDims -cxx
 endif
-MX_CFLAGS  += -Iinclude
+MX_CFLAGS  += -std=c++17 -Iinclude
 ifdef WITH_CONTRIB
 MX_CFLAGS  += -Iopencv_contrib/include
 endif
