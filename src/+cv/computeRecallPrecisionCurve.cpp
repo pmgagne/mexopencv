@@ -35,5 +35,5 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     vector<Point2f> recallPrecisionCurve;
     computeRecallPrecisionCurve(
         matches1to2, correctMatches1to2Mask, recallPrecisionCurve);
-    plhs[0] = MxArray(Mat(recallPrecisionCurve,false).reshape(1,0)); // Nx2
+    plhs[0] = MxArray(vectorToMat(recallPrecisionCurve)); // Nx2
 }

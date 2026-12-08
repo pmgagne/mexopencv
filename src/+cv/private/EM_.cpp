@@ -284,7 +284,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 (nlhs>1 ? probs.row(i) : noArray()));
             results.push_back(res);
         }
-        plhs[0] = MxArray(Mat(results, false).reshape(1,0));  // Nx2
+        plhs[0] = MxArray(vectorToMat(results));  // Nx2
         if (nlhs > 1)
             plhs[1] = MxArray(probs);  // NxK
     }
