@@ -170,6 +170,26 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         nargchk(nrhs==2 && nlhs<=1);
         plhs[0] = MxArray(obj->pyramidLevels());
     }
+    else if (method == "getModalities") {
+        nargchk(nrhs==2 && nlhs<=1);
+        const vector<Ptr<Modality> >& mods(obj->getModalities());
+        vector<string> names;
+        names.reserve(mods.size());
+        for (size_t i=0; i<mods.size(); ++i)
+            names.push_back(mods[i]->name());
+        plhs[0] = MxArray(names);
+    }
+    else if (method == "writeClasses") {
+        nargchk(nrhs>=2 && nrhs<=3 && nlhs==0);
+        string format = (nrhs > 2) ? rhs[2].toString() : "templates_%s.yml.gz";
+        obj->writeClasses(format);
+    }
+    else if (method == "readClasses") {
+        nargchk(nrhs>=3 && nrhs<=4 && nlhs==0);
+        vector<string> class_ids(rhs[2].toVector<string>());
+        string format = (nrhs > 3) ? rhs[3].toString() : "templates_%s.yml.gz";
+        obj->readClasses(class_ids, format);
+    }
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized method %s", method.c_str());

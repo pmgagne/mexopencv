@@ -133,6 +133,46 @@ classdef Detector < handle
             %PYRAMIDLEVELS  Get the number of pyramid levels
             n = Detector_(this.id, 'pyramidLevels');
         end
+
+        function names = getModalities(this)
+            %GETMODALITIES  Get the names of the modalities used by this detector
+            names = Detector_(this.id, 'getModalities');
+        end
+
+        function writeClasses(this, format)
+            %WRITECLASSES  Write the detector templates to files
+            %
+            %     detector.writeClasses()
+            %     detector.writeClasses(format)
+            %
+            % ## Input
+            % * __format__ (optional) printf-style filename format, e.g.
+            %   `'templates_%s.yml.gz'` (default).
+            %
+            if nargin < 2
+                Detector_(this.id, 'writeClasses');
+            else
+                Detector_(this.id, 'writeClasses', format);
+            end
+        end
+
+        function readClasses(this, class_ids, format)
+            %READCLASSES  Read the detector templates from files
+            %
+            %     detector.readClasses(class_ids)
+            %     detector.readClasses(class_ids, format)
+            %
+            % ## Input
+            % * __class_ids__ cell array of class ids to read.
+            % * __format__ (optional) printf-style filename format, e.g.
+            %   `'templates_%s.yml.gz'` (default).
+            %
+            if nargin < 3
+                Detector_(this.id, 'readClasses', class_ids);
+            else
+                Detector_(this.id, 'readClasses', class_ids, format);
+            end
+        end
     end
 
 end

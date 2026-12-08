@@ -41,6 +41,27 @@ classdef TestDetector
             assert(isa(det, 'cv.Detector'));
         end
 
+        function test_write_read_classes
+            img = TestDetector.testimg();
+            mod = cv.ColorGradient(20, 10, 40);
+            det = cv.Detector({mod}, [1 2]);
+            mask = uint8(zeros(64, 64));
+            mask(20:44, 20:44) = 255;
+            det.addTemplate({img}, 'obj', mask);
+            assert(isequal(det.getModalities(), {'ColorGradient'}));
+
+            d = tempname();
+            mkdir(d);
+            c = onCleanup(@() rmdir(d, 's'));
+            format = fullfile(d, 'templates_%s.yml.gz');
+            det.writeClasses(format);
+
+            det2 = cv.Detector({cv.ColorGradient(20, 10, 40)}, [1 2]);
+            det2.readClasses({'obj'}, format);
+            assert(det2.numClasses() == 1);
+            assert(det2.numTemplates('obj') == 1);
+        end
+
         function test_error
             try
                 cv.Detector(struct('type','NoSuchModality'), [1 2]);
