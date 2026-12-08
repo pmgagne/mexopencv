@@ -1,0 +1,29 @@
+......................................F..................................F..
+
+Totals:
+  74 Passed, 2 Failed, 0 Incomplete
+  Elapsed time is 3.296817 seconds.
+
+===== Failure: TestGetOptimalNewCameraMatrix.test_2 =====
+error: input must be of class:
+
+  single
+
+but was of class double
+error: called from
+    validateattributes at line 239 column 5
+    test_2 at line 22 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Failure: TestGroupRectangles.test_numeric =====
+error: input must be of size Nx4 but was 1x8
+error: called from
+    validateattributes at line 352 column 11
+    test_numeric at line 27 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+

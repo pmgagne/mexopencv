@@ -1,0 +1,84 @@
+----------------------------------------------------------------------
+GNU Octave Version: 11.3.0 (hg id: 4e62258d6e20)
+GNU Octave License: GNU General Public License v3+
+Operating System: Darwin 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64
+----------------------------------------------------------------------
+
+[   1/1187] TestAGAST.test_detect_img                                    OK
+[   2/1187] TestAGAST.test_detect_types                                  OK
+[   3/1187] TestAGAST.test_error_argnum                                  OK
+[   4/1187] TestAKAZE.test_desc_types                                    OK
+[   5/1187] TestAKAZE.test_detectAndCompute                              OK
+[   6/1187] TestAKAZE.test_detectAndCompute_providedKeypoints            OK
+[   7/1187] TestAKAZE.test_detect_compute_img                            OK
+[   8/1187] TestAKAZE.test_detect_compute_imgset                         OK
+[   9/1187] TestAKAZE.test_detect_mask                                   OK
+[  10/1187] TestAKAZE.test_error_1                                       OK
+[  11/1187] TestANN_MLP.test_classification1                             FAIL
+error: Invalid call to permute.  Correct usage is:
+
+ -- B = permute (A, PERM)
+error: called from
+    print_usage at line 105 column 5
+    get.LayerSizes at line 692 column 13
+    test_classification1 at line 22 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  12/1187] TestANN_MLP.test_classification2                             OK
+[  13/1187] TestANN_MLP.test_classification3                             SKIP
+error: toolbox
+error: called from
+    test_classification3 at line 51 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  14/1187] TestANN_MLP.test_data_options                                FAIL
+error: ANN_MLP_: OpenCV Error:
+  Status  : -215
+  Message : !mv[0].empty()
+  Function: merge
+  File    : <a href="matlab:opentoline('/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp',131)">/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp</a>
+  Line    : 131
+error: called from
+    train at line 516 column 13
+    test_data_options at line 113 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  15/1187] TestANN_MLP.test_regression1                                 OK
+[  16/1187] TestANN_MLP.test_regression2                                 SKIP
+error: toolbox
+error: called from
+    test_regression2 at line 88 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  17/1187] TestANN_MLP.test_serialization                               OK
+[  18/1187] TestANN_MLP.test_storage                                     OK
+[  19/1187] TestAbsDiff.test_2d_matrix                                   FAIL
+error: input must be of class:
+
+  uint8
+
+but was of class double
+error: called from
+    validateattributes at line 239 column 5
+    test_2d_matrix at line 26 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  20/1187] TestAbsDiff.test_error_argnum                                OK
+[  21/1187] TestAbsDiff.test_rgb_image                                   OK
+[  22/1187] TestAbsDiff.test_saturation                                  OK
+[  23/1187] TestAccumulate.test_1                                        OK
+[  24/1187] TestAccumulate.test_2                                        OK
+[  25/1187] TestAccumulate.test_3                                        OK
+[  26/1187] TestAccumulate.test_error_argnum                             OK
+[  27/1187] TestAccumulateProduct.test_1                                 OK
+[  28/1187] TestAccumula

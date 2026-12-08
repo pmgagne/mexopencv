@@ -1,0 +1,75 @@
+----------------------------------------------------------------------
+GNU Octave Version: 11.3.0 (hg id: 4e62258d6e20)
+GNU Octave License: GNU General Public License v3+
+Operating System: Darwin 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64
+----------------------------------------------------------------------
+
+[   1/  21] TestNet.test_blobs                                           OK
+[   2/  21] TestNet.test_caffe_googlenet                                 SKIP
+error: missing data
+error: called from
+    load_bvlc_googlenet at line 183 column 9
+    test_caffe_googlenet at line 22 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[   3/  21] TestNet.test_intermediate_blobs                              SKIP
+error: missing data
+error: called from
+    load_bvlc_googlenet at line 183 column 9
+    test_intermediate_blobs at line 46 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[   4/  21] TestNet.test_layers                                          OK
+[   5/  21] TestNet.test_shrink_caffe_fp16                               SKIP
+error: missing data
+error: called from
+    test_shrink_caffe_fp16 at line 69 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[   6/  21] TestNorm.test_1                                              OK
+[   7/  21] TestNorm.test_2                                              OK
+[   8/  21] TestNorm.test_3                                              OK
+[   9/  21] TestNorm.test_error_argnum                                   OK
+[  10/  21] TestNormalBayesClassifier.test_classification1               OK
+[  11/  21] TestNormalBayesClassifier.test_classification2               SKIP
+error: toolbox
+error: called from
+    test_classification2 at line 42 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  12/  21] TestNormalBayesClassifier.test_data_options                  FAIL
+error: NormalBayesClassifier_: OpenCV Error:
+  Status  : -215
+  Message : !mv[0].empty()
+  Function: merge
+  File    : <a href="matlab:opentoline('/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp',131)">/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp</a>
+  Line    : 131
+error: called from
+    train at line 345 column 13
+    test_data_options at line 72 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  13/  21] TestNormalBayesClassifier.test_serialization                 OK
+[  14/  21] TestNormalBayesClassifier.test_storage                       OK
+[  15/  21] TestNormalize.test_error_argnum                              OK
+[  16/  21] TestNormalize.test_lp_1                                      OK
+[  17/  21] TestNormalize.test_lp_2                                      OK
+[  18/  21] TestNormalize.test_lp_inf                                    OK
+[  19/  21] TestNormalize.test_mask                                      OK
+[  20/  21] TestNormalize.test_minmax_color                              OK
+[  21/  21] TestNormalize.test_minmax_gray                               OK
+
+
+Totals:
+  16 Passed, 1 Failed, 4 Incomplete
+  Elapsed time is 0.179158 seconds.

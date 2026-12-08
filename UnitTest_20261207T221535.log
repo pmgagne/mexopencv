@@ -1,0 +1,139 @@
+.SF.......SS.........F..................S....S..........F....SS..SSS............
+.....
+
+Totals:
+  72 Passed, 3 Failed, 10 Incomplete
+  Elapsed time is 3.587197 seconds.
+
+===== Incomplete: TestDTrees.test_classification2 =====
+error: toolbox
+error: called from
+    test_classification2 at line 52 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Failure: TestDTrees.test_data_options1 =====
+error: DTrees_: OpenCV Error:
+  Status  : -215
+  Message : !mv[0].empty()
+  Function: merge
+  File    : <a href="matlab:opentoline('/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp',131)">/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp</a>
+  Line    : 131
+error: called from
+    train at line 514 column 13
+    test_data_options1 at line 111 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestDct.test_compare_1d =====
+error: toolbox
+error: called from
+    test_compare_1d at line 48 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestDct.test_compare_2d =====
+error: toolbox
+error: called from
+    test_compare_2d at line 65 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Failure: TestDecomposeProjectionMatrix.test_outputs =====
+error: input must be of class:
+
+  single
+
+but was of class double
+error: called from
+    validateattributes at line 239 column 5
+    test_outputs at line 15 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestDetectionBasedTracker.test_1 =====
+error: todo
+error: called from
+    test_1 at line 8 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestDft.test_ccs_2d =====
+error: todo
+error: called from
+    test_ccs_2d at line 104 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Failure: TestDivide.test_2d_matrix =====
+error: input must be of class:
+
+  uint8
+
+but was of class double
+error: called from
+    validateattributes at line 239 column 5
+    test_2d_matrix at line 38 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestDownhillSolver.test_beale =====
+error: undefined function
+error: called from
+    test_beale at line 63 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestDownhillSolver.test_booth =====
+error: undefined function
+error: called from
+    test_booth at line 37 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestDownhillSolver.test_matyas =====
+error: undefined function
+error: called from
+    test_matyas at line 50 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestDownhillSolver.test_rosenbrock =====
+error: undefined function
+error: called from
+    test_rosenbrock at line 8 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestDownhillSolver.test_sphere =====
+error: undefined function
+error: called from
+    test_sphere at line 24 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+

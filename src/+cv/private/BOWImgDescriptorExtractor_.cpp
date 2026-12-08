@@ -100,9 +100,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             (nlhs>1 ? &pointIdxsOfClusters : NULL),
             (nlhs>2 ? &descriptors : NULL));
         plhs[0] = MxArray(imgDescriptor);
-        if (nrhs>1)
+        if (nlhs>1)
             plhs[1] = MxArray(pointIdxsOfClusters);
-        if (nrhs>2)
+        if (nlhs>2)
             plhs[2] = MxArray(descriptors);
     }
     else if (method == "compute1") {
@@ -113,7 +113,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         obj->compute(keypointDescriptors, imgDescriptor,
             (nlhs>1 ? &pointIdxsOfClusters : NULL));
         plhs[0] = MxArray(imgDescriptor);
-        if (nrhs>1)
+        if (nlhs>1)
             plhs[1] = MxArray(pointIdxsOfClusters);
     }
     else if (method == "compute2") {

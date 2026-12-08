@@ -1,0 +1,14 @@
+.......S
+
+Totals:
+  7 Passed, 0 Failed, 1 Incomplete
+  Elapsed time is 0.237115 seconds.
+
+===== Incomplete: TestOnePassStabilizer.test_1 =====
+error: todo
+error: called from
+    test_1 at line 18 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+

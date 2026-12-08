@@ -1,0 +1,50 @@
+..SS.SSS.
+
+Totals:
+  4 Passed, 0 Failed, 5 Incomplete
+  Elapsed time is 0.386456 seconds.
+
+===== Incomplete: TestVideoCapture.test_avi =====
+error: missing data
+error: called from
+    test_avi at line 27 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestVideoCapture.test_camera =====
+error: todo
+error: called from
+    test_camera at line 40 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestVideoCapture.test_mp4 =====
+error: missing data
+error: called from
+    test_mp4 at line 9 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestVideoCapture.test_mpg =====
+error: missing data
+error: called from
+    test_mpg at line 18 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestVideoWriter.test_1 =====
+error: codecs
+error: called from
+    test_1 at line 8 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+

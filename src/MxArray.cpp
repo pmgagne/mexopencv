@@ -99,6 +99,19 @@ int MexErrorHandler(int status, const char *func_name, const char *err_msg,
     return 0;
 }
 
+namespace {
+/** Install MexErrorHandler as the global OpenCV error callback at load time.
+ *
+ * Without this, an uncaught cv::Exception terminates the host process: MATLAB
+ * catches C++ exceptions in its MEX harness, but Octave aborts. Routing OpenCV
+ * errors through mexErrMsgIdAndTxt turns them into ordinary catchable errors.
+ */
+struct MexErrorInstaller {
+    MexErrorInstaller() { cv::redirectError(MexErrorHandler); }
+};
+const MexErrorInstaller mexErrorInstaller;
+}
+
 MxArray& MxArray::operator=(const MxArray& rhs)
 {
     if (this != &rhs)

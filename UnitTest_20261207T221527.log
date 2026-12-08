@@ -1,0 +1,131 @@
+....FS.........FS.......S.....................S..........................F.SS..S
+SSS.............................................................................
+....
+
+Totals:
+  151 Passed, 3 Failed, 10 Incomplete
+  Elapsed time is 7.435409 seconds.
+
+===== Failure: TestCalcBackProject.test_histc =====
+error: Invalid call to permute.  Correct usage is:
+
+ -- B = permute (A, PERM)
+error: called from
+    print_usage at line 105 column 5
+    test_histc at line 46 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestCalcBackProject.test_histcounts =====
+error: toolbox
+error: called from
+    test_histcounts at line 57 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Failure: TestCalcHist.test_histc =====
+error: Invalid call to permute.  Correct usage is:
+
+ -- B = permute (A, PERM)
+error: called from
+    print_usage at line 105 column 5
+    test_histc at line 51 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestCalcHist.test_histcounts =====
+error: toolbox
+error: called from
+    test_histcounts at line 66 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestCalcOpticalFlowPyrLK.test_pyramids =====
+error: todo
+error: called from
+    test_pyramids at line 51 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestCascadeClassifier.test_mask_generator =====
+error: undefined function
+error: called from
+    test_mask_generator at line 59 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Failure: TestComputeRecallPrecisionCurve.test_1 =====
+error: input must be of size Nx2 but was 1x55590
+error: called from
+    validateattributes at line 352 column 11
+    test_1 at line 28 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestConjGradSolver.test_beale =====
+error: undefined function
+error: called from
+    test_beale at line 76 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestConjGradSolver.test_booth =====
+error: undefined function
+error: called from
+    test_booth at line 50 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestConjGradSolver.test_matyas =====
+error: undefined function
+error: called from
+    test_matyas at line 63 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestConjGradSolver.test_rosenbrock =====
+error: undefined function
+error: called from
+    test_rosenbrock at line 8 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestConjGradSolver.test_sphere =====
+error: undefined function
+error: called from
+    test_sphere at line 24 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestConjGradSolver.test_sphere_autograd =====
+error: undefined function
+error: called from
+    test_sphere_autograd at line 37 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+

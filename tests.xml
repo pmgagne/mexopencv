@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="mexopencv" timestamp="2026-12-07T22:17:46" time="1.084101" tests="73" errors="0" failures="2" skip="1">
+<properties>
+<property name="computer" value="aarch64-apple-darwin27.0.0"/>
+<property name="software" value="Octave 11.3.0"/>
+<property name="opencv" value="5.1.0"/>
+</properties>
+<testcase classname="TestBOWImgDescriptorExtractor" name="test_1" time="0.495336"></testcase>
+<testcase classname="TestBOWImgDescriptorExtractor" name="test_2" time="0.090713"></testcase>
+<testcase classname="TestBOWImgDescriptorExtractor" name="test_bow_image_classification" time="0.000976">
+<skipped type="mexopencv:testskip" message="toolbox">
+error: toolbox
+error: called from
+    test_bow_image_classification at line 67 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestBOWImgDescriptorExtractor" name="test_error_argnum" time="0.015377"></testcase>
+<testcase classname="TestBOWKMeansTrainer" name="test_1" time="0.000264"></testcase>
+<testcase classname="TestBOWKMeansTrainer" name="test_2" time="0.001082"></testcase>
+<testcase classname="TestBRISK" name="test_detectAndCompute" time="0.057506"></testcase>
+<testcase classname="TestBRISK" name="test_detectAndCompute_providedKeypoints" time="0.019742"></testcase>
+<testcase classname="TestBRISK" name="test_detect_compute_img" time="0.030702"></testcase>
+<testcase classname="TestBRISK" name="test_detect_compute_imgset" time="0.052868"></testcase>
+<testcase classname="TestBRISK" name="test_detect_mask" time="0.017563"></testcase>
+<testcase classname="TestBRISK" name="test_error_1" time="0.000526"></testcase>
+<testcase classname="TestBackgroundSubtractorKNN" name="test_1" time="0.007018"></testcase>
+<testcase classname="TestBackgroundSubtractorMOG2" name="test_1" time="0.005747"></testcase>
+<testcase classname="TestBatchDistance" name="test_1" time="0.003751"></testcase>
+<testcase classname="TestBatchDistance" name="test_2" time="0.000154"></testcase>
+<testcase classname="TestBatchDistance" name="test_3" time="0.000187"></testcase>
+<testcase classname="TestBatchDistance" name="test_error_argnum" time="0.000274"></testcase>
+<testcase classname="TestBilateralFilter" name="test_error_argnum" time="0.003409"></testcase>
+<testcase classname="TestBilateralFilter" name="test_error_invalid_option_value" time="0.005238"></testcase>
+<testcase classname="TestBilateralFilter" name="test_error_non_existant_option" time="0.005079"></testcase>
+<testcase classname="TestBilateralFilter" name="test_options" time="0.003390"></testcase>
+<testcase classname="TestBilateralFilter" name="test_simple" time="0.003307"></testcase>
+<testcase classname="TestBitwiseAnd" name="test_error_argnum" time="0.004211"></testcase>
+<testcase classname="TestBitwiseAnd" name="test_float_images" time="0.013641"></testcase>
+<testcase classname="TestBitwiseAnd" name="test_rgb_images" time="0.006434"></testcase>
+<testcase classname="TestBitwiseAnd" name="test_vectors" time="0.000448"></testcase>
+<testcase classname="TestBitwiseNot" name="test_error_argnum" time="0.004733"></testcase>
+<testcase classname="TestBitwiseNot" name="test_float_image" time="0.009324"></testcase>
+<testcase classname="TestBitwiseNot" name="test_rgb_image" time="0.006096"></testcase>
+<testcase classname="TestBitwiseNot" name="test_vector" time="0.000515"></testcase>
+<testcase classname="TestBitwiseOr" name="test_error_argnum" time="0.003964"></testcase>
+<testcase classname="TestBitwiseOr" name="test_float_images" time="0.008905"></testcase>
+<testcase classname="TestBitwiseOr" name="test_rgb_images" time="0.006306"></testcase>
+<testcase classname="TestBitwiseOr" name="test_vectors" time="0.000436"></testcase>
+<testcase classname="TestBitwiseXor" name="test_error_argnum" time="0.004073"></testcase>
+<testcase classname="TestBitwiseXor" name="test_float_images" time="0.009108"></testcase>
+<testcase classname="TestBitwiseXor" name="test_rgb_images" time="0.006301"></testcase>
+<testcase classname="TestBitwiseXor" name="test_vectors" time="0.000500"></testcase>
+<testcase classname="TestBlendLinear" name="test_1" time="0.011297"></testcase>
+<testcase classname="TestBlendLinear" name="test_error_argnum" time="0.000343"></testcase>
+<testcase classname="TestBlender" name="test_1" time="0.005446"></testcase>
+<testcase classname="TestBlur" name="test_1" time="0.004141"></testcase>
+<testcase classname="TestBlur" name="test_2" time="0.000140"></testcase>
+<testcase classname="TestBlur" name="test_3" time="0.000154"></testcase>
+<testcase classname="TestBlur" name="test_4" time="0.000135"></testcase>
+<testcase classname="TestBlur" name="test_5" time="0.005408"></testcase>
+<testcase classname="TestBlur" name="test_error_argnum" time="0.000340"></testcase>
+<testcase classname="TestBoost" name="test_classification1" time="0.006786"></testcase>
+<testcase classname="TestBoost" name="test_data_options1" time="0.001153">
+<failure type="mexopencv:error" message="Boost_: OpenCV Error:
+  Status  : -215
+  Message : !mv[0].empty()
+  Function: merge
+  File    : &lt;a href=&quot;matlab:opentoline(&apos;/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp&apos;,131)&quot;&gt;/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp&lt;/a&gt;
+  Line    : 131">
+error: Boost_: OpenCV Error:
+  Status  : -215
+  Message : !mv[0].empty()
+  Function: merge
+  File    : &lt;a href=&quot;matlab:opentoline(&apos;/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp&apos;,131)&quot;&gt;/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp&lt;/a&gt;
+  Line    : 131
+error: called from
+    train at line 507 column 13
+    test_data_options1 at line 57 column 13
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</failure>
+</testcase>
+<testcase classname="TestBoost" name="test_data_options2" time="0.000186"></testcase>
+<testcase classname="TestBoost" name="test_serialization" time="0.000755"></testcase>
+<testcase classname="TestBoost" name="test_storage" time="0.001574"></testcase>
+<testcase classname="TestBorderInterpolate" name="test_1" time="0.008712"></testcase>
+<testcase classname="TestBorderInterpolate" name="test_error_argnum" time="0.000276"></testcase>
+<testcase classname="TestBoundingRect" name="test_1" time="0.003846"></testcase>
+<testcase classname="TestBoundingRect" name="test_2" time="0.000123"></testcase>
+<testcase classname="TestBoundingRect" name="test_3" time="0.000096"></testcase>
+<testcase classname="TestBoundingRect" name="test_4" time="0.000574"></testcase>
+<testcase classname="TestBoundingRect" name="test_5" time="0.002916"></testcase>
+<testcase classname="TestBoundingRect" name="test_error_argnum" time="0.000260"></testcase>
+<testcase classname="TestBoxFilter" name="test_1" time="0.008695"></testcase>
+<testcase classname="TestBoxFilter" name="test_2" time="0.004968"></testcase>
+<testcase classname="TestBoxFilter" name="test_3" time="0.004871"></testcase>
+<testcase classname="TestBoxFilter" name="test_error_argnum" time="0.000321"></testcase>
+<testcase classname="TestBoxPoints" name="test_1" time="0.004063"></testcase>
+<testcase classname="TestBoxPoints" name="test_error_argnum" time="0.000299"></testcase>
+<testcase classname="TestBuildOpticalFlowPyramid" name="test_1" time="0.007782"></testcase>
+<testcase classname="TestBuildOpticalFlowPyramid" name="test_2" time="0.001788"></testcase>
+<testcase classname="TestBuildOpticalFlowPyramid" name="test_error_argnum" time="0.000280"></testcase>
+<testcase classname="TestBuildPyramid" name="test_1" time="0.009190"></testcase>
+<testcase classname="TestBuildPyramid" name="test_error_argnum" time="0.000284"></testcase>
+<testcase classname="TestBundleAdjuster" name="test_1" time="0.069931">
+<failure type="mexopencv:error" message="Estimator_: OpenCV Error:
+  Status  : -215
+  Message : !mv[0].empty()
+  Function: merge
+  File    : &lt;a href=&quot;matlab:opentoline(&apos;/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp&apos;,131)&quot;&gt;/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp&lt;/a&gt;
+  Line    : 131">
+error: Estimator_: OpenCV Error:
+  Status  : -215
+  Message : !mv[0].empty()
+  Function: merge
+  File    : &lt;a href=&quot;matlab:opentoline(&apos;/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp&apos;,131)&quot;&gt;/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp&lt;/a&gt;
+  Line    : 131
+error: called from
+    estimate at line 95 column 14
+    test_1 at line 20 column 13
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</failure>
+</testcase>
+</testsuite>

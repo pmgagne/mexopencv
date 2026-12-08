@@ -1,0 +1,43 @@
+.................................F........................................S..S..
+............................S...........
+
+Totals:
+  116 Passed, 1 Failed, 3 Incomplete
+  Elapsed time is 5.216981 seconds.
+
+===== Failure: TestFileStorage.test_sparse =====
+error: assert (isequaln (S, S2) && issparse (S2.field1)) failed
+error: called from
+    assert at line 107 column 11
+    test_sparse at line 61 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestFindEssentialMat.test_2 =====
+error: toolbox
+error: called from
+    test_2 at line 31 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestFindFundamentalMat.test_2 =====
+error: toolbox
+error: called from
+    test_2 at line 31 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestFitLine.test_2 =====
+error: toolbox
+error: called from
+    test_2 at line 17 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+

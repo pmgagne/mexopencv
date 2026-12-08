@@ -1,0 +1,58 @@
+.SS.S.....SF.........
+
+Totals:
+  16 Passed, 1 Failed, 4 Incomplete
+  Elapsed time is 0.495353 seconds.
+
+===== Incomplete: TestNet.test_caffe_googlenet =====
+error: missing data
+error: called from
+    load_bvlc_googlenet at line 183 column 9
+    test_caffe_googlenet at line 22 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestNet.test_intermediate_blobs =====
+error: missing data
+error: called from
+    load_bvlc_googlenet at line 183 column 9
+    test_intermediate_blobs at line 46 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestNet.test_shrink_caffe_fp16 =====
+error: missing data
+error: called from
+    test_shrink_caffe_fp16 at line 69 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Incomplete: TestNormalBayesClassifier.test_classification2 =====
+error: toolbox
+error: called from
+    test_classification2 at line 42 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+===== Failure: TestNormalBayesClassifier.test_data_options =====
+error: NormalBayesClassifier_: OpenCV Error:
+  Status  : -215
+  Message : !mv[0].empty()
+  Function: merge
+  File    : <a href="matlab:opentoline('/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp',131)">/Users/philippegagne/Projets/mexopencv/build/opencv/modules/core/src/merge.dispatch.cpp</a>
+  Line    : 131
+error: called from
+    train at line 345 column 13
+    test_data_options at line 72 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
