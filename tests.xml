@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="mexopencv" timestamp="2026-12-08T10:29:34" time="0.068702" tests="5" errors="0" failures="0" skip="0">
+<testsuite name="mexopencv" timestamp="2026-12-08T10:39:50" time="0.120284" tests="3" errors="0" failures="0" skip="0">
 <properties>
 <property name="computer" value="aarch64-apple-darwin27.0.0"/>
 <property name="software" value="Octave 11.3.0"/>
 <property name="opencv" value="5.1.0"/>
 </properties>
-<testcase classname="TestOmnidir" name="test_error" time="0.054703"></testcase>
-<testcase classname="TestOmnidir" name="test_maps" time="0.004542"></testcase>
-<testcase classname="TestOmnidir" name="test_project_undistort" time="0.004930"></testcase>
-<testcase classname="TestOmnidir" name="test_stereo_rectify" time="0.000817"></testcase>
-<testcase classname="TestOmnidir" name="test_undistort_image" time="0.002691"></testcase>
+<testcase classname="TestRapid" name="test_create" time="0.118610"></testcase>
+<testcase classname="TestRapid" name="test_error" time="0.000632"></testcase>
+<testcase classname="TestRapid" name="test_params" time="0.000221"></testcase>
 </testsuite>
