@@ -226,6 +226,8 @@ MxArray::MxArray(const cv::Mat& mat, mxClassID classid, bool)
     std::vector<mwSize> sz(mat.size.p, mat.size.p + mat.dims);
     if (cn > 1)
         sz.push_back(cn);  // channels is treated as another dimension
+    if (sz.size() == 1)
+        sz.push_back(1);   // OpenCV 5 can produce 1-D Mats; map to 2-D
     std::reverse(sz.begin(), sz.end());  // row vs. column major order
     if (classid == mxLOGICAL_CLASS)
         p_ = mxCreateLogicalArray(sz.size(), &sz[0]);
