@@ -1,34 +1,32 @@
-%% Deep Neural Network with Caffe models
-% Load Caffe framework models.
+%% Deep Neural Network with ONNX GoogLeNet
+% Load an ONNX model and classify an image.
 %
-% In this tutorial you will learn how to use DNN module for image
-% classification by using GoogLeNet trained network from
-% <http://caffe.berkeleyvision.org/model_zoo.html Caffe model zoo>.
+% This tutorial demonstrates the DNN module for image classification by using
+% the GoogLeNet network from the ONNX model zoo.
+%
+% OpenCV 5 removed the Caffe/TensorFlow/Torch/Darknet importers; only ONNX,
+% TFLite and Intel OpenVINO IR models can be loaded. This sample therefore uses
+% an ONNX version of GoogLeNet.
 %
 % Sources:
 %
-% * <https://github.com/opencv/opencv/blob/3.4.0/samples/dnn/caffe_googlenet.cpp>
-% * <https://github.com/opencv/opencv/blob/3.4.0/samples/dnn/googlenet_python.py>
-% * <https://docs.opencv.org/3.4.0/d5/de7/tutorial_dnn_googlenet.html>
+% * <https://github.com/onnx/models/tree/main/validated/vision/classification/inception_and_googlenet>
+% * <https://docs.opencv.org/master/d5/de7/tutorial_dnn_googlenet.html>
 %
 
-%% BVLC GoogLeNet
-% First, we download GoogLeNet model files:
+%% GoogLeNet (ONNX)
+% First, we download the GoogLeNet model file and the ImageNet class labels:
 %
-% * |deploy.prototxt| and |bvlc_googlenet.caffemodel|
-% * Also we need file with names of
-%   <http://image-net.org/challenges/LSVRC/2012/browse-synsets ILSVRC2012>
-%   classes: |synset_words.txt|.
+% * |googlenet-8.onnx|
+% * |classification_classes_ILSVRC2012.txt|
 %
 dirDNN = fullfile(mexopencv.root(), 'test', 'dnn', 'GoogLeNet');
-modelLabels = fullfile(dirDNN, 'synset_words.txt');
-modelTxt = fullfile(dirDNN, 'deploy.prototxt');
-modelBin = fullfile(dirDNN, 'bvlc_googlenet.caffemodel');  % 51 MB file
-files = {modelLabels, modelTxt, modelBin};
+modelLabels = fullfile(dirDNN, 'classification_classes_ILSVRC2012.txt');
+modelBin = fullfile(dirDNN, 'googlenet-8.onnx');  % 28 MB file
+files = {modelLabels, modelBin};
 urls = {
-    'https://cdn.rawgit.com/opencv/opencv/3.4.0/samples/data/dnn/synset_words.txt';
-    'https://cdn.rawgit.com/opencv/opencv/3.4.0/samples/data/dnn/bvlc_googlenet.prototxt';
-    'http://dl.caffe.berkeleyvision.org/bvlc_googlenet.caffemodel';
+    'https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/dnn/classification_classes_ILSVRC2012.txt';
+    'https://github.com/onnx/models/raw/69c5d3751dda5349fd3fc53f525395d180420c07/vision/classification/inception_and_googlenet/googlenet/model/googlenet-8.onnx';
 };
 if ~isdir(dirDNN), mkdir(dirDNN); end
 for i=1:numel(files)
@@ -41,22 +39,18 @@ end
 %% Load class labels
 if ~mexopencv.isOctave()
     fid = fopen(modelLabels, 'rt');
-    C = textscan(fid, '%*s %[^\n]');
+    C = textscan(fid, '%s', 'Delimiter','\n');
     fclose(fid);
     labels = C{1};
 else
     %HACK: textscan is buggy and unreliable in Octave!
     labels = textread(modelLabels, '%s', 'Delimiter','\n');
-    labels = regexprep(labels, '^\w+\s*', '', 'once');
 end
 fprintf('%d classes\n', numel(labels));
 
-%% Create and initialize network from Caffe model
-net = cv.Net('Caffe', modelTxt, modelBin);
+%% Create and initialize network from ONNX model
+net = cv.Net('ONNX', modelBin);
 assert(~net.empty(), 'Cant load network');
-if false
-    net.setPreferableTarget('OpenCL');
-end
 
 %% Prepare blob from input image
 % Read input image (BGR channel order)
@@ -64,47 +58,38 @@ img = cv.imread(fullfile(mexopencv.root(), 'test', 'space_shuttle.jpg'), ...
     'Color',true, 'FlipChannels',false);
 
 %%
-% we resize and convert the image to 4-dimensional blob (so-called batch)
+% We resize and convert the image to a 4-dimensional blob (so-called batch)
 % with 1x3x224x224 shape, because GoogLeNet accepts only 224x224 BGR-images.
-% we also subtract the mean pixel value of the training dataset ILSVRC_2012
-% (B: 104.0069879317889, G: 116.66876761696767, R: 122.6789143406786)
-if true
-    blob = cv.Net.blobFromImages(img, ...
-        'Size',[224 224], 'Mean',[104 117 123], 'SwapRB',false);
-else
-    % NOTE: blobFromImages does crop/resize to preserve aspect ratio of image
-    blob = cv.resize(img, [224 224]);                % Size
-    blob = single(blob);                             % CV_32F
-    blob = bsxfun(@minus, blob, cat(3,104,117,123)); % Mean (BGR)
-    blob = permute(blob, [4 3 1 2]);                 % HWCN -> NCHW
-end
+% GoogLeNet was trained with the per-channel mean subtracted.
+blob = cv.Net.blobFromImages(img, ...
+    'Size',[224 224], 'Mean',[103.939 116.779 123.675], 'SwapRB',false);
 
 %% Set the network input
-% In |deploy.prototxt| the network input blob named as "data".
-% Other blobs labeled as "name_of_layer.name_of_layer_output".
-net.setInput(blob, 'data');
+net.setInput(blob);
 
 %% Make forward pass and compute output
-% During the forward pass output of each network layer is computed,
-% but in this example we need output from "prob" layer only.
 tic
-p = net.forward('prob');  % 1x1000 vector
+p = net.forward();  % 1x1000 vector
 toc
 
 %% Gather output of "prob" layer
-% We determine the best class by taking the output of "prob" layer, which
-% contain probabilities for each of 1000 ILSVRC2012 image classes, and finding
-% the index of element with maximal value in this one. This index correspond
-% to the class of the image.
+% We determine the best class by taking the output of the last layer, which
+% contains probabilities for each of the 1000 ILSVRC2012 image classes, and
+% finding the index of the element with maximal value.
 [~,ord] = sort(p, 'descend');  % ordered by maximum probability
 
 %% Show predictions
 if ~mexopencv.isOctave()
     %HACK: TABLE not implemented in Octave
-    t = table(labels(:), p(:), 'VariableNames',{'Label','Probability'});
+    t = table(cellstr(labels(:)), p(:), 'VariableNames',{'Label','Probability'});
     t = sortrows(t, 'Probability', 'descend');
     disp('Top 5 predictions');
     disp(t(1:5,:));
+else
+    disp('Top 5 predictions:')
+    for i=1:5
+        fprintf('%6.2f%% = %s\n', p(ord(i))*100, labels{ord(i)});
+    end
 end
 
 subplot(3,1,1:2), imshow(flip(img,3))
@@ -113,3 +98,4 @@ subplot(3,1,3), barh(1:5, p(ord(1:5))*100)
 set(gca, 'YTickLabel',labels(ord(1:5)), 'YDir','reverse')
 axis([0 100 0 6]), grid on
 title('Top-5 Predictions'), xlabel('Probability (%)')
+
