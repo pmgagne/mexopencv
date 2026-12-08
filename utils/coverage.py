@@ -67,8 +67,9 @@ def wrapped_names(root: pathlib.Path):
         d = root / sub
         if d.is_dir():
             names.update(p.stem for p in d.glob("*.m"))
-    # class methods implemented in the private *_ MEX sources
-    for sub in ("src/+cv/private", "opencv_contrib/src/+cv/private"):
+    # class methods implemented in the private *_ MEX sources and in the
+    # shared module helpers (e.g. src/mexopencv_dnn.cpp)
+    for sub in ("src", "src/+cv/private", "opencv_contrib/src/+cv/private"):
         d = root / sub
         if d.is_dir():
             for p in d.glob("*.cpp"):
