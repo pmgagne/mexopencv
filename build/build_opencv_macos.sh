@@ -39,6 +39,8 @@ mkdir -p "$BUILD_DIR" "$DIST_DIR"
 # BUILD_opencv_world=ON produces a single libopencv_world library (see ADR 0005).
 # The contrib modules are required because ml, CascadeClassifier and HOGDescriptor
 # now live in opencv_contrib (see ADR 0005).
+# WITH_OPENCL=OFF avoids the OpenCV 5 Stitcher/UMat crash seen on macOS, where
+# OpenCL is deprecated and half-configured.
 cmake -S "$OPENCV_SRC" -B "$BUILD_DIR" \
     -D CMAKE_BUILD_TYPE=Release \
     -D CMAKE_INSTALL_PREFIX="$DIST_DIR" \
@@ -55,6 +57,7 @@ cmake -S "$OPENCV_SRC" -B "$BUILD_DIR" \
     -D BUILD_opencv_python3=OFF \
     -D WITH_CUDA=OFF \
     -D WITH_FFMPEG=ON \
+    -D WITH_OPENCL=OFF \
     "$@"
 
 cmake --build "$BUILD_DIR" --parallel "$JOBS"
