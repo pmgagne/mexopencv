@@ -84,7 +84,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         if (nrhs == 4) {
             //vector<vector<Rect> > rois(rhs[3].toVector<vector<Rect>>());
             vector<vector<Rect> > rois(rhs[3].toVector(
-                const_mem_fun_ref_t<vector<Rect>, MxArray>(
+                std::mem_fn(
                     &MxArray::toVector<Rect>)));
             status = obj->stitch(images, rois, pano);
         }
@@ -105,7 +105,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         if (nrhs == 4) {
             //vector<vector<Rect> > rois(rhs[3].toVector<vector<Rect>>());
             vector<vector<Rect> > rois(rhs[3].toVector(
-                const_mem_fun_ref_t<vector<Rect>, MxArray>(
+                std::mem_fn(
                     &MxArray::toVector<Rect>)));
             status = obj->estimateTransform(images, rois);
         }

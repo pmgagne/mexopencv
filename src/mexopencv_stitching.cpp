@@ -6,28 +6,12 @@
  */
 
 #include "mexopencv_stitching.hpp"
+#include "mexopencv_features2d.hpp"
 #include <typeinfo>
 using std::vector;
 using std::string;
 using namespace cv;
 using namespace cv::detail;
-
-
-// ==================== XXX ====================
-
-/// KAZE Diffusivity type
-const ConstMap<string, int> KAZEDiffusivityType = ConstMap<string, int>
-    ("PM_G1",       cv::KAZE::DIFF_PM_G1)
-    ("PM_G2",       cv::KAZE::DIFF_PM_G2)
-    ("WEICKERT",    cv::KAZE::DIFF_WEICKERT)
-    ("CHARBONNIER", cv::KAZE::DIFF_CHARBONNIER);
-
-/// AKAZE descriptor type
-const ConstMap<string, int> AKAZEDescriptorType = ConstMap<string, int>
-    ("KAZEUpright", cv::AKAZE::DESCRIPTOR_KAZE_UPRIGHT)
-    ("KAZE",        cv::AKAZE::DESCRIPTOR_KAZE)
-    ("MLDBUpright", cv::AKAZE::DESCRIPTOR_MLDB_UPRIGHT)
-    ("MLDB",        cv::AKAZE::DESCRIPTOR_MLDB);
 
 
 // ==================== XXX ====================
@@ -209,12 +193,11 @@ MxArray toStruct(const vector<CameraParams> &cameras)
 
 // ==================== XXX ====================
 
-MxArray toStruct(Ptr<FeaturesFinder> p)
+MxArray toStruct(Ptr<Feature2D> p)
 {
     MxArray s(MxArray::Struct());
     if (!p.empty()) {
-        s.set("TypeId", string(typeid(*p).name()));
-        //s.set("isThreadSafe", p->isThreadSafe());
+        s.set("TypeId", p->getDefaultName());
     }
     return s;
 }
@@ -304,133 +287,22 @@ MxArray toStruct(Ptr<Blender> p)
 
 // ==================== XXX ====================
 
-Ptr<OrbFeaturesFinder> createOrbFeaturesFinder(
-    vector<MxArray>::const_iterator first,
-    vector<MxArray>::const_iterator last)
-{
-    ptrdiff_t len = std::distance(first, last);
-    nargchk((len%2)==0);
-    Size grid_size(3,1);
-    int nfeatures = 1500;
-    float scaleFactor = 1.3f;
-    int nlevels = 5;
-    for (; first != last; first += 2) {
-        string key(first->toString());
-        const MxArray& val = *(first + 1);
-        if (key == "GridSize")
-            grid_size = val.toSize();
-        else if (key == "NFeatures")
-            nfeatures = val.toInt();
-        else if (key == "ScaleFactor")
-            scaleFactor = val.toFloat();
-        else if (key == "NLevels")
-            nlevels = val.toInt();
-        else
-            mexErrMsgIdAndTxt("mexopencv:error",
-                "Unrecognized option %s", key.c_str());
-    }
-    return makePtr<OrbFeaturesFinder>(grid_size, nfeatures, scaleFactor, nlevels);
-}
-
-Ptr<AKAZEFeaturesFinder> createAKAZEFeaturesFinder(
-    vector<MxArray>::const_iterator first,
-    vector<MxArray>::const_iterator last)
-{
-    ptrdiff_t len = std::distance(first, last);
-    nargchk((len%2)==0);
-    int descriptor_type = cv::AKAZE::DESCRIPTOR_MLDB;
-    int descriptor_size = 0;
-    int descriptor_channels = 3;
-    float threshold = 0.001f;
-    int nOctaves = 4;
-    int nOctaveLayers = 4;
-    int diffusivity = cv::KAZE::DIFF_PM_G2;
-    for (; first != last; first += 2) {
-        string key(first->toString());
-        const MxArray& val = *(first + 1);
-        if (key == "DescriptorType")
-            descriptor_type = AKAZEDescriptorType[val.toString()];
-        else if (key == "DescriptorSize")
-            descriptor_size = val.toInt();
-        else if (key == "DescriptorChannels")
-            descriptor_channels = val.toInt();
-        else if (key == "Threshold")
-            threshold = val.toFloat();
-        else if (key == "NOctaves")
-            nOctaves = val.toInt();
-        else if (key == "NOctaveLayers")
-            nOctaveLayers = val.toInt();
-        else if (key == "Diffusivity")
-            diffusivity = KAZEDiffusivityType[val.toString()];
-
-        else
-            mexErrMsgIdAndTxt("mexopencv:error",
-                "Unrecognized option %s", key.c_str());
-    }
-    return makePtr<AKAZEFeaturesFinder>(descriptor_type, descriptor_size,
-        descriptor_channels, threshold, nOctaves, nOctaveLayers, diffusivity);
-}
-
-#ifdef HAVE_OPENCV_XFEATURES2D
-Ptr<SurfFeaturesFinder> createSurfFeaturesFinder(
-    vector<MxArray>::const_iterator first,
-    vector<MxArray>::const_iterator last)
-{
-    ptrdiff_t len = std::distance(first, last);
-    nargchk((len%2)==0);
-    double hess_thresh = 300.0;
-    int num_octaves = 3;
-    int num_layers = 4;
-    int num_octaves_descr = 3;
-    int num_layers_descr = 4;
-    for (; first != last; first += 2) {
-        string key(first->toString());
-        const MxArray& val = *(first + 1);
-        if (key == "HessThresh")
-            hess_thresh = val.toDouble();
-        else if (key == "NumOctaves")
-            num_octaves = val.toInt();
-        else if (key == "NumLayers")
-            num_layers = val.toInt();
-        else if (key == "NumOctaveDescr")
-            num_octaves_descr = val.toInt();
-        else if (key == "NumLayersDesc")
-            num_layers_descr = val.toInt();
-        else
-            mexErrMsgIdAndTxt("mexopencv:error",
-                "Unrecognized option %s", key.c_str());
-    }
-    return makePtr<SurfFeaturesFinder>(hess_thresh, num_octaves, num_layers,
-        num_octaves_descr, num_layers_descr);
-}
-#endif
-
-Ptr<FeaturesFinder> createFeaturesFinder(
+Ptr<Feature2D> createFeaturesFinder(
     const string& type,
     vector<MxArray>::const_iterator first,
     vector<MxArray>::const_iterator last)
 {
-    Ptr<FeaturesFinder> p;
+    // OpenCV 5 removed the cv::detail::FeaturesFinder hierarchy; feature finders
+    // are now plain cv::Feature2D detectors. Map the legacy finder names to the
+    // corresponding detector and delegate to the features2d factory.
+    string t(type);
     if (type == "OrbFeaturesFinder")
-        p = createOrbFeaturesFinder(first, last);
+        t = "ORB";
     else if (type == "AKAZEFeaturesFinder")
-        p = createAKAZEFeaturesFinder(first, last);
-#ifdef HAVE_OPENCV_XFEATURES2D
-    else if (type == "SurfFeaturesFinder")
-        p = createSurfFeaturesFinder(first, last);
-#if 0
-    //TODO: CUDA
-    else if (type == "SurfFeaturesFinderGpu")
-        p = createSurfFeaturesFinderGpu(first, last);
-#endif
-#endif
-    else
-        mexErrMsgIdAndTxt("mexopencv:error",
-            "Unrecognized features finder %s", type.c_str());
-    if (p.empty())
-        mexErrMsgIdAndTxt("mexopencv:error",
-            "Failed to create FeaturesFinder");
-    return p;
+        t = "AKAZE";
+    else if (type == "SurfFeaturesFinder" || type == "SurfFeaturesFinderGpu")
+        t = "SURF";
+    return createFeatureDetector(t, first, last);
 }
 
 Ptr<BestOf2NearestMatcher> createBestOf2NearestMatcher(

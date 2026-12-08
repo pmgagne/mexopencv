@@ -94,9 +94,9 @@ ifdef WITH_OCTAVE
 # -Wl,--version-script=mexFunction.map
 MX_CFLAGS  := -O2 -s -fpermissive
 else
-MX_CFLAGS  := -largeArrayDims -cxx
+MX_CFLAGS  := -largeArrayDims -cxx -std=c++17
 endif
-MX_CFLAGS  += -std=c++17 -Iinclude
+MX_CFLAGS  += -Iinclude
 ifdef WITH_CONTRIB
 MX_CFLAGS  += -Iopencv_contrib/include
 endif

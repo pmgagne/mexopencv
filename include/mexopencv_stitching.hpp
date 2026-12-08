@@ -152,11 +152,11 @@ MxArray toStruct(const std::vector<cv::detail::CameraParams> &cameras);
 
 // ==================== XXX ====================
 
-/** Convert a FeaturesFinder to MxArray
- * @param p smart poitner to an instance of FeaturesFinder
+/** Convert a feature finder (cv::Feature2D) to MxArray
+ * @param p smart pointer to an instance of cv::Feature2D
  * @return output MxArray structure
  */
-MxArray toStruct(cv::Ptr<cv::detail::FeaturesFinder> p);
+MxArray toStruct(cv::Ptr<cv::Feature2D> p);
 
 /** Convert a FeaturesMatcher to MxArray
  * @param p smart poitner to an instance of FeaturesMatcher
@@ -203,46 +203,20 @@ MxArray toStruct(cv::Ptr<cv::detail::Blender> p);
 
 // ==================== XXX ====================
 
-/** Create an instance of OrbFeaturesFinder using options in arguments
- * @param first iterator at the beginning of the vector range
- * @param last iterator at the end of the vector range
- * @return smart pointer to created OrbFeaturesFinder
- */
-cv::Ptr<cv::detail::OrbFeaturesFinder> createOrbFeaturesFinder(
-    std::vector<MxArray>::const_iterator first,
-    std::vector<MxArray>::const_iterator last);
-
-/** Create an instance of AKAZEFeaturesFinder using options in arguments
- * @param first iterator at the beginning of the vector range
- * @param last iterator at the end of the vector range
- * @return smart pointer to created AKAZEFeaturesFinder
- */
-cv::Ptr<cv::detail::AKAZEFeaturesFinder> createAKAZEFeaturesFinder(
-    std::vector<MxArray>::const_iterator first,
-    std::vector<MxArray>::const_iterator last);
-
-#ifdef HAVE_OPENCV_XFEATURES2D
-/** Create an instance of SurfFeaturesFinder using options in arguments
- * @param first iterator at the beginning of the vector range
- * @param last iterator at the end of the vector range
- * @return smart pointer to created SurfFeaturesFinder
- */
-cv::Ptr<cv::detail::SurfFeaturesFinder> createSurfFeaturesFinder(
-    std::vector<MxArray>::const_iterator first,
-    std::vector<MxArray>::const_iterator last);
-#endif
-
-/** Create an instance of FeaturesFinder using options in arguments
+/** Create a feature finder (cv::Feature2D) using options in arguments
  * @param type features finder type, one of:
- *    - "OrbFeaturesFinder"
- *    - "AKAZEFeaturesFinder"
- *    - "SurfFeaturesFinder" (requires `xfeatures2d` module)
- *    - "SurfFeaturesFinderGpu" (requires CUDA and `xfeatures2d` module)
+ *    - "OrbFeaturesFinder" or "ORB"
+ *    - "AKAZEFeaturesFinder" or "AKAZE"
+ *    - "SurfFeaturesFinder" or "SURF" (requires `xfeatures2d` module)
+ *    - "SurfFeaturesFinderGpu" or "SURF" (requires `xfeatures2d` module)
+ *    .
+ *    OpenCV 5 removed the cv::detail::FeaturesFinder hierarchy; any detector
+ *    name accepted by createFeatureDetector is also valid here.
  * @param first iterator at the beginning of the vector range
  * @param last iterator at the end of the vector range
- * @return smart pointer to created FeaturesFinder
+ * @return smart pointer to created cv::Feature2D
  */
-cv::Ptr<cv::detail::FeaturesFinder> createFeaturesFinder(
+cv::Ptr<cv::Feature2D> createFeaturesFinder(
     const std::string& type,
     std::vector<MxArray>::const_iterator first,
     std::vector<MxArray>::const_iterator last);

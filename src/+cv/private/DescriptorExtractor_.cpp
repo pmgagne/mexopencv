@@ -142,7 +142,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     images.push_back(it->toMat(CV_8U));
             }
             vector<vector<KeyPoint> > keypoints(rhs[3].toVector(
-                const_mem_fun_ref_t<vector<KeyPoint>, MxArray>(
+                std::mem_fn(
                 &MxArray::toVector<KeyPoint>)));
             obj->compute(images, keypoints, descriptors);
             plhs[0] = MxArray(descriptors);

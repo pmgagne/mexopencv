@@ -11,7 +11,6 @@
 #include <cstdarg>
 using std::vector;
 using std::string;
-using std::const_mem_fun_ref_t;
 using namespace cv;
 using namespace cv::videostab;
 
@@ -842,7 +841,7 @@ Ptr<InpaintingPipeline> createInpaintingPipeline(
             "Failed to create InpaintingPipeline");
     {
         vector<vector<MxArray> > inpainters(first->toVector(
-            const_mem_fun_ref_t<vector<MxArray>, MxArray>(
+            std::mem_fn(
             &MxArray::toVector<MxArray>))); ++first;
         for (vector<vector<MxArray> >::const_iterator it = inpainters.begin(); it != inpainters.end(); ++it) {
             nargchk(it->size() >= 1);
@@ -981,7 +980,7 @@ Ptr<MotionStabilizationPipeline> createMotionStabilizationPipeline(
             "Failed to create MotionStabilizationPipeline");
     {
         vector<vector<MxArray> > stabilizers(first->toVector(
-            const_mem_fun_ref_t<vector<MxArray>, MxArray>(
+            std::mem_fn(
             &MxArray::toVector<MxArray>))); ++first;
         for (vector<vector<MxArray> >::const_iterator it = stabilizers.begin(); it != stabilizers.end(); ++it) {
             nargchk(it->size() >= 1);

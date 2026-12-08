@@ -116,7 +116,8 @@ Ptr<ORB> createORB(
                 "Unrecognized option %s", key.c_str());
     }
     return ORB::create(nfeatures, scaleFactor, nlevels, edgeThreshold,
-        firstLevel, WTA_K, scoreType, patchSize, fastThreshold);
+        firstLevel, WTA_K, static_cast<ORB::ScoreType>(scoreType), patchSize,
+        fastThreshold);
 }
 
 Ptr<MSER> createMSER(
@@ -184,7 +185,8 @@ Ptr<FastFeatureDetector> createFastFeatureDetector(
             mexErrMsgIdAndTxt("mexopencv:error",
                 "Unrecognized option %s", key.c_str());
     }
-    return FastFeatureDetector::create(threshold, nonmaxSuppression, type);
+    return FastFeatureDetector::create(threshold, nonmaxSuppression,
+        static_cast<FastFeatureDetector::DetectorType>(type));
 }
 
 Ptr<GFTTDetector> createGFTTDetector(
@@ -604,7 +606,8 @@ Ptr<DAISY> createDAISY(
                 "Unrecognized option %s", key.c_str());
     }
     return DAISY::create(radius, q_radius, q_theta, q_hist,
-        norm, H, interpolation, use_orientation);
+        static_cast<DAISY::NormalizationType>(norm), H, interpolation,
+        use_orientation);
 }
 
 Ptr<MSDDetector> createMSDDetector(
@@ -741,12 +744,12 @@ Ptr<HarrisLaplaceFeatureDetector> createHarrisLaplaceFeatureDetector(
 }
 #endif
 
-Ptr<FeatureDetector> createFeatureDetector(
+Ptr<Feature2D> createFeatureDetector(
     const string& type,
     vector<MxArray>::const_iterator first,
     vector<MxArray>::const_iterator last)
 {
-    Ptr<FeatureDetector> p;
+    Ptr<Feature2D> p;
     if (type == "BRISK")
         p = createBRISK(first, last);
     else if (type == "ORB")
@@ -786,12 +789,12 @@ Ptr<FeatureDetector> createFeatureDetector(
     return p;
 }
 
-Ptr<DescriptorExtractor> createDescriptorExtractor(
+Ptr<Feature2D> createDescriptorExtractor(
     const string& type,
     vector<MxArray>::const_iterator first,
     vector<MxArray>::const_iterator last)
 {
-    Ptr<DescriptorExtractor> p;
+    Ptr<Feature2D> p;
     if (type == "BRISK")
         p = createBRISK(first, last);
     else if (type == "ORB")

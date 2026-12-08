@@ -222,7 +222,7 @@ std::vector<cv::Point_<T> > MxArrayToVectorPoint(const MxArray& arr)
             vp.push_back(it->toPoint_<T>());
         */
         vp = arr.toVector(
-            std::const_mem_fun_ref_t<cv::Point_<T>, MxArray>(
+            std::mem_fn(
                 &MxArray::toPoint_<T>));
     }
     else
@@ -264,7 +264,7 @@ std::vector<cv::Point3_<T> > MxArrayToVectorPoint3(const MxArray& arr)
             vp.push_back(it->toPoint3_<T>());
         */
         vp = arr.toVector(
-            std::const_mem_fun_ref_t<cv::Point3_<T>, MxArray>(
+            std::mem_fn(
                 &MxArray::toPoint3_<T>));
     }
     else
@@ -306,7 +306,7 @@ std::vector<cv::Size_<T> > MxArrayToVectorSize(const MxArray& arr)
             vs.push_back(it->toSize_<T>());
         */
         vs = arr.toVector(
-            std::const_mem_fun_ref_t<cv::Size_<T>, MxArray>(
+            std::mem_fn(
                 &MxArray::toSize_<T>));
     }
     else
@@ -349,7 +349,7 @@ std::vector<cv::Rect_<T> > MxArrayToVectorRect(const MxArray& arr)
             vr.push_back(it->toRect_<T>());
         */
         vr = arr.toVector(
-            std::const_mem_fun_ref_t<cv::Rect_<T>, MxArray>(
+            std::mem_fn(
                 &MxArray::toRect_<T>));
     }
     else
@@ -392,7 +392,7 @@ std::vector<cv::Vec<T,cn> > MxArrayToVectorVec(const MxArray& arr)
             vv.push_back(it->toVec<T,cn>());
         */
         vv = arr.toVector(
-            std::const_mem_fun_ref_t<cv::Vec<T,cn>, MxArray>(
+            std::mem_fn(
                 &MxArray::toVec<T,cn>));
     }
     else
@@ -431,7 +431,7 @@ std::vector<cv::Matx<T,m,n> > MxArrayToVectorMatx(const MxArray& arr)
             vx.push_back(it->toMatx<T,m,n>());
         */
         vx = arr.toVector(
-            std::const_mem_fun_ref_t<cv::Matx<T,m,n>, MxArray>(
+            std::mem_fn(
                 &MxArray::toMatx<T,m,n>));
     }
     else
@@ -471,8 +471,7 @@ std::vector<std::vector<T> > MxArrayToVectorVectorPrimitive(const MxArray& arr)
     }
     return vv;
     */
-    typedef std::vector<T> VecT;
-    std::const_mem_fun_ref_t<VecT, MxArray> func(&MxArray::toVector<T>);
+    auto func = std::mem_fn(&MxArray::toVector<T>);
     return arr.toVector(func);
 }
 

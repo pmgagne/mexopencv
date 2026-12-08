@@ -28,7 +28,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Process
     //vector<vector<DMatch>> matches1to2(rhs[0].toVector<vector<DMatch>>());
     vector<vector<DMatch> > matches1to2(rhs[0].toVector(
-        const_mem_fun_ref_t<vector<DMatch>, MxArray>(
+        std::mem_fn(
             &MxArray::toVector<DMatch>)));
     vector<vector<uchar> > correctMatches1to2Mask(
         MxArrayToVectorVectorPrimitive<uchar>(rhs[1]));

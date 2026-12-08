@@ -10,8 +10,15 @@
 #include <map>
 #include <stdint.h>
 #include <string>
+#include <type_traits>
+#include <utility>
 #include "mex.h"
 #include "opencv2/opencv.hpp"
+
+/** Sentinel depth value meaning "infer the cv::Mat depth from the mxClassID".
+ *  Replaces the CV_USRTYPE1 macro, which was dropped in OpenCV 4.0.
+ */
+enum { MxAUTO_DEPTH = -1 };
 
 /** Type traits for mxArray.
  */
@@ -383,7 +390,7 @@ class MxArray
      * cv::Mat x(MxArray(prhs[0]).toMat());
      * @endcode
      */
-    cv::Mat toMat(int depth = CV_USRTYPE1, bool transpose = true) const;
+    cv::Mat toMat(int depth = MxAUTO_DEPTH, bool transpose = true) const;
     /** Convert MxArray to a single-channel cv::Mat.
      * @param depth depth of cv::Mat. e.g., \c CV_8U, \c CV_32F. When
      *    \c CV_USERTYPE1 is specified, depth will be automatically determined
@@ -410,7 +417,7 @@ class MxArray
      * cv::Mat x(MxArray(prhs[0]).toMatND());
      * @endcode
      */
-    cv::MatND toMatND(int depth = CV_USRTYPE1, bool transpose = true) const;
+    cv::MatND toMatND(int depth = MxAUTO_DEPTH, bool transpose = true) const;
     /** Convert double sparse MxArray to 2D single-channel cv::SparseMat.
      * @param depth depth of cv::SparseMat. e.g., \c CV_32F, \c CV_64F. When
      *    \c CV_USERTYPE1 is specified, depth will be automatically determined
@@ -418,7 +425,7 @@ class MxArray
      *    supported type for MATLAB sparse arrays). default: \c CV_USERTYPE1.
      * @return cv::SparseMat object.
      */
-    cv::SparseMat toSparseMat(int depth = CV_USRTYPE1) const;
+    cv::SparseMat toSparseMat(int depth = MxAUTO_DEPTH) const;
     /** Convert MxArray to cv::Moments.
      * @param index linear index of the struct array element.
      * @return cv::Moments object.
@@ -499,12 +506,14 @@ class MxArray
      *
      * @code
      * MxArray cellArray(prhs[0]);
-     * const_mem_fun_ref_t<Point3i,MxArray> convert(&MxArray::toPoint3_<int>);
+     * auto convert = std::mem_fn(&MxArray::toPoint3_<int>);
      * vector<Point3i> v = cellArray.toVector(convert);
      * @endcode
      */
-    template <typename T>
-    std::vector<T> toVector(std::const_mem_fun_ref_t<T, MxArray> f) const;
+    template <typename F>
+    auto toVector(F f) const
+        -> std::vector<typename std::decay<
+               decltype(f(std::declval<const MxArray&>()))>::type>;
     /** Alias to toPoint_<int>.
      * @return cv::Point object.
      */
@@ -1235,9 +1244,13 @@ std::vector<T> MxArray::toVector() const
     return vt;
 }
 
-template <typename T>
-std::vector<T> MxArray::toVector(std::const_mem_fun_ref_t<T,MxArray> f) const
+template <typename F>
+auto MxArray::toVector(F f) const
+    -> std::vector<typename std::decay<
+           decltype(f(std::declval<const MxArray&>()))>::type>
 {
+    typedef typename std::decay<
+        decltype(f(std::declval<const MxArray&>()))>::type T;
     const std::vector<MxArray> v(toVector<MxArray>());
     std::vector<T> vt;
     vt.reserve(v.size());

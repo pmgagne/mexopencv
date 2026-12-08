@@ -88,12 +88,12 @@ int MexErrorHandler(int status, const char *func_name, const char *err_msg,
 {
     mexErrMsgIdAndTxt("mexopencv:error",
         "OpenCV Error:\n"
-        "  Status  : %s (%d)\n"
+        "  Status  : %d\n"
         "  Message : %s\n"
         "  Function: %s\n"
         "  File    : <a href=\"matlab:opentoline('%s',%d)\">%s</a>\n"
         "  Line    : %d\n",
-        cvErrorStr(status), status, err_msg,
+        status, err_msg,
         (func_name ? func_name : "(unknown)"),
         file_name, line, file_name, line);
     return 0;
@@ -388,7 +388,7 @@ MxArray::MxArray(const cv::KeyPoint& p)
 template<>
 void MxArray::fromVector(const std::vector<char>& v)
 {
-    const mwSize size[] = {1, v.size()};
+    const mwSize size[] = {1, static_cast<mwSize>(v.size())};
     p_ = mxCreateCharArray(2, size);
     if (!p_)
         mexErrMsgIdAndTxt("mexopencv:error", "Allocation error");
@@ -551,7 +551,7 @@ cv::Mat MxArray::toMat(int depth, bool transpose) const
     std::vector<int> d(dims(), dims()+ndims());
     const mwSize ndims = (d.size()>2) ? d.size()-1 : d.size();
     const mwSize nchannels = (d.size()>2) ? d.back() : 1;
-    depth = (depth == CV_USRTYPE1) ? DepthOf[classID()] : depth;
+    depth = (depth == MxAUTO_DEPTH) ? DepthOf[classID()] : depth;
     std::swap(d[0], d[1]);
     cv::Mat mat(ndims, &d[0], CV_MAKETYPE(depth, nchannels));
     // Copy each channel from mxArray to Mat (converting to specified depth),
@@ -588,7 +588,7 @@ cv::MatND MxArray::toMatND(int depth, bool transpose) const
     // Create cv::MatND object (of the specified depth), equivalent to mxArray
     std::vector<int> d(dims(), dims()+ndims());
     std::swap(d[0], d[1]);
-    depth = (depth == CV_USRTYPE1) ? DepthOf[classID()] : depth;
+    depth = (depth == MxAUTO_DEPTH) ? DepthOf[classID()] : depth;
     cv::MatND mat(d.size(), &d[0], CV_MAKETYPE(depth, 1));
     // Copy from mxArray to cv::MatND (converting to specified depth)
     const int type = CV_MAKETYPE(DepthOf[classID()], 1);     // source type
@@ -629,7 +629,7 @@ cv::MatND MxArray::toMatND(int depth, bool) const
     // Create output cv::MatND object of the specified depth, and of same size
     // as mxArray. This is a single-channel multi-dimensional array.
     std::vector<int> d(dims(), dims() + ndims());
-    depth = (depth == CV_USRTYPE1) ? DepthOf[classID()] : depth;
+    depth = (depth == MxAUTO_DEPTH) ? DepthOf[classID()] : depth;
     cv::MatND mat(d.size(), &d[0], CV_MAKETYPE(depth, 1));
 
     // Copy data from mxArray to cv::MatND (converting to specified depth)
@@ -656,7 +656,7 @@ cv::SparseMat MxArray::toSparseMat(int depth) const
             "MxArray is not real 2D double sparse");
 
     // create cv::SparseMat of same size and requested depth
-    depth = (depth == CV_USRTYPE1) ? DepthOf[classID()] : depth;
+    depth = (depth == MxAUTO_DEPTH) ? DepthOf[classID()] : depth;
     const mwSize m = rows(), n = cols();
     const int dims[] = {static_cast<int>(m), static_cast<int>(n)};
     cv::SparseMat mat(2, dims, depth);
@@ -876,7 +876,7 @@ template <>
 std::vector<std::string> MxArray::toVector() const
 {
     return toVector(
-        std::const_mem_fun_ref_t<std::string,MxArray>(&MxArray::toString));
+        std::mem_fn(&MxArray::toString));
 }
 
 template <>
@@ -903,7 +903,7 @@ std::vector<cv::Point> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Point, MxArray>(
+            std::mem_fn(
                 &MxArray::toPoint_<int>));
     }
 }
@@ -921,7 +921,7 @@ std::vector<cv::Point2f> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Point2f, MxArray>(
+            std::mem_fn(
                 &MxArray::toPoint_<float>));
     }
 }
@@ -939,7 +939,7 @@ std::vector<cv::Point2d> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Point2d, MxArray>(
+            std::mem_fn(
                 &MxArray::toPoint_<double>));
     }
 }
@@ -957,7 +957,7 @@ std::vector<cv::Point3i> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Point3i, MxArray>(
+            std::mem_fn(
                 &MxArray::toPoint3_<int>));
     }
 }
@@ -975,7 +975,7 @@ std::vector<cv::Point3f> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Point3f, MxArray>(
+            std::mem_fn(
                 &MxArray::toPoint3_<float>));
     }
 }
@@ -993,7 +993,7 @@ std::vector<cv::Point3d> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Point3d, MxArray>(
+            std::mem_fn(
                 &MxArray::toPoint3_<double>));
     }
 }
@@ -1011,7 +1011,7 @@ std::vector<cv::Size> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Size, MxArray>(&MxArray::toSize));
+            std::mem_fn(&MxArray::toSize));
     }
 }
 
@@ -1028,7 +1028,7 @@ std::vector<cv::Rect> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Rect, MxArray>(&MxArray::toRect));
+            std::mem_fn(&MxArray::toRect));
     }
 }
 
@@ -1045,7 +1045,7 @@ std::vector<cv::Vec2i> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Vec2i, MxArray>(
+            std::mem_fn(
                 &MxArray::toVec<int,2>));
     }
 }
@@ -1063,7 +1063,7 @@ std::vector<cv::Vec2f> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Vec2f, MxArray>(
+            std::mem_fn(
                 &MxArray::toVec<float,2>));
     }
 }
@@ -1081,7 +1081,7 @@ std::vector<cv::Vec3i> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Vec3i, MxArray>(
+            std::mem_fn(
                 &MxArray::toVec<int,3>));
     }
 }
@@ -1099,7 +1099,7 @@ std::vector<cv::Vec3f> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Vec3f, MxArray>(
+            std::mem_fn(
                 &MxArray::toVec<float,3>));
     }
 }
@@ -1117,7 +1117,7 @@ std::vector<cv::Vec4i> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Vec4i, MxArray>(
+            std::mem_fn(
                 &MxArray::toVec<int,4>));
     }
 }
@@ -1135,7 +1135,7 @@ std::vector<cv::Vec4f> MxArray::toVector() const
     }
     else {
         return toVector(
-            std::const_mem_fun_ref_t<cv::Vec4f, MxArray>(
+            std::mem_fn(
                 &MxArray::toVec<float,4>));
     }
 }

@@ -16,11 +16,8 @@
 
 #include "mexopencv.hpp"
 #include "opencv2/features2d.hpp"
-
 #include "opencv2/opencv_modules.hpp"
-#ifdef HAVE_OPENCV_XFEATURES2D
 #include "opencv2/xfeatures2d.hpp"
-#endif
 
 
 // ==================== Feature Detection and Description ====================
@@ -49,45 +46,45 @@ const ConstMap<int, std::string> FASTTypeMapInv = ConstMap<int, std::string>
 
 /// KAZE Diffusivity type
 const ConstMap<std::string, int> KAZEDiffusivityType = ConstMap<std::string, int>
-    ("PM_G1",       cv::KAZE::DIFF_PM_G1)
-    ("PM_G2",       cv::KAZE::DIFF_PM_G2)
-    ("WEICKERT",    cv::KAZE::DIFF_WEICKERT)
-    ("CHARBONNIER", cv::KAZE::DIFF_CHARBONNIER);
+    ("PM_G1",       cv::xfeatures2d::KAZE::DIFF_PM_G1)
+    ("PM_G2",       cv::xfeatures2d::KAZE::DIFF_PM_G2)
+    ("WEICKERT",    cv::xfeatures2d::KAZE::DIFF_WEICKERT)
+    ("CHARBONNIER", cv::xfeatures2d::KAZE::DIFF_CHARBONNIER);
 
 /// inverse KAZE Diffusivity type
 const ConstMap<int, std::string> KAZEDiffusivityTypeInv = ConstMap<int, std::string>
-    (cv::KAZE::DIFF_PM_G1,       "PM_G1")
-    (cv::KAZE::DIFF_PM_G2,       "PM_G2")
-    (cv::KAZE::DIFF_WEICKERT,    "WEICKERT")
-    (cv::KAZE::DIFF_CHARBONNIER, "CHARBONNIER");
+    (cv::xfeatures2d::KAZE::DIFF_PM_G1,       "PM_G1")
+    (cv::xfeatures2d::KAZE::DIFF_PM_G2,       "PM_G2")
+    (cv::xfeatures2d::KAZE::DIFF_WEICKERT,    "WEICKERT")
+    (cv::xfeatures2d::KAZE::DIFF_CHARBONNIER, "CHARBONNIER");
 
 /// AKAZE descriptor type
 const ConstMap<std::string, int> AKAZEDescriptorType = ConstMap<std::string, int>
-    ("KAZEUpright", cv::AKAZE::DESCRIPTOR_KAZE_UPRIGHT)
-    ("KAZE",        cv::AKAZE::DESCRIPTOR_KAZE)
-    ("MLDBUpright", cv::AKAZE::DESCRIPTOR_MLDB_UPRIGHT)
-    ("MLDB",        cv::AKAZE::DESCRIPTOR_MLDB);
+    ("KAZEUpright", cv::xfeatures2d::AKAZE::DESCRIPTOR_KAZE_UPRIGHT)
+    ("KAZE",        cv::xfeatures2d::AKAZE::DESCRIPTOR_KAZE)
+    ("MLDBUpright", cv::xfeatures2d::AKAZE::DESCRIPTOR_MLDB_UPRIGHT)
+    ("MLDB",        cv::xfeatures2d::AKAZE::DESCRIPTOR_MLDB);
 
 /// inverse AKAZE descriptor type
 const ConstMap<int, std::string> AKAZEDescriptorTypeInv = ConstMap<int, std::string>
-    (cv::AKAZE::DESCRIPTOR_KAZE_UPRIGHT, "KAZEUpright")
-    (cv::AKAZE::DESCRIPTOR_KAZE,         "KAZE")
-    (cv::AKAZE::DESCRIPTOR_MLDB_UPRIGHT, "MLDBUpright")
-    (cv::AKAZE::DESCRIPTOR_MLDB,         "MLDB");
+    (cv::xfeatures2d::AKAZE::DESCRIPTOR_KAZE_UPRIGHT, "KAZEUpright")
+    (cv::xfeatures2d::AKAZE::DESCRIPTOR_KAZE,         "KAZE")
+    (cv::xfeatures2d::AKAZE::DESCRIPTOR_MLDB_UPRIGHT, "MLDBUpright")
+    (cv::xfeatures2d::AKAZE::DESCRIPTOR_MLDB,         "MLDB");
 
 /// AGAST neighborhood types
 const ConstMap<std::string, int> AgastTypeMap = ConstMap<std::string, int>
-    ("AGAST_5_8",   cv::AgastFeatureDetector::AGAST_5_8)
-    ("AGAST_7_12d", cv::AgastFeatureDetector::AGAST_7_12d)
-    ("AGAST_7_12s", cv::AgastFeatureDetector::AGAST_7_12s)
-    ("OAST_9_16",   cv::AgastFeatureDetector::OAST_9_16);
+    ("AGAST_5_8",   cv::xfeatures2d::AgastFeatureDetector::AGAST_5_8)
+    ("AGAST_7_12d", cv::xfeatures2d::AgastFeatureDetector::AGAST_7_12d)
+    ("AGAST_7_12s", cv::xfeatures2d::AgastFeatureDetector::AGAST_7_12s)
+    ("OAST_9_16",   cv::xfeatures2d::AgastFeatureDetector::OAST_9_16);
 
 /// inverse AGAST neighborhood types
 const ConstMap<int, std::string> AgastTypeInvMap = ConstMap<int, std::string>
-    (cv::AgastFeatureDetector::AGAST_5_8,   "AGAST_5_8")
-    (cv::AgastFeatureDetector::AGAST_7_12d, "AGAST_7_12d")
-    (cv::AgastFeatureDetector::AGAST_7_12s, "AGAST_7_12s")
-    (cv::AgastFeatureDetector::OAST_9_16,   "OAST_9_16");
+    (cv::xfeatures2d::AgastFeatureDetector::AGAST_5_8,   "AGAST_5_8")
+    (cv::xfeatures2d::AgastFeatureDetector::AGAST_7_12d, "AGAST_7_12d")
+    (cv::xfeatures2d::AgastFeatureDetector::AGAST_7_12s, "AGAST_7_12s")
+    (cv::xfeatures2d::AgastFeatureDetector::OAST_9_16,   "OAST_9_16");
 
 #ifdef HAVE_OPENCV_XFEATURES2D
 /// DAISY normalization types
@@ -144,7 +141,7 @@ const ConstMap<int, std::string> BoostDescTypeInv = ConstMap<int, std::string>
  * @param last iterator at the end of the vector range
  * @return smart pointer to an instance cv::BRISK
  */
-cv::Ptr<cv::BRISK> createBRISK(
+cv::Ptr<cv::xfeatures2d::BRISK> createBRISK(
     std::vector<MxArray>::const_iterator first,
     std::vector<MxArray>::const_iterator last);
 
@@ -198,7 +195,7 @@ cv::Ptr<cv::SimpleBlobDetector> createSimpleBlobDetector(
  * @param last iterator at the end of the vector range
  * @return smart pointer to an instance cv::KAZE
  */
-cv::Ptr<cv::KAZE> createKAZE(
+cv::Ptr<cv::xfeatures2d::KAZE> createKAZE(
     std::vector<MxArray>::const_iterator first,
     std::vector<MxArray>::const_iterator last);
 
@@ -207,7 +204,7 @@ cv::Ptr<cv::KAZE> createKAZE(
  * @param last iterator at the end of the vector range
  * @return smart pointer to an instance cv::AKAZE
  */
-cv::Ptr<cv::AKAZE> createAKAZE(
+cv::Ptr<cv::xfeatures2d::AKAZE> createAKAZE(
     std::vector<MxArray>::const_iterator first,
     std::vector<MxArray>::const_iterator last);
 
@@ -216,7 +213,7 @@ cv::Ptr<cv::AKAZE> createAKAZE(
  * @param last iterator at the end of the vector range
  * @return smart pointer to an instance cv::AgastFeatureDetector
  */
-cv::Ptr<cv::AgastFeatureDetector> createAgastFeatureDetector(
+cv::Ptr<cv::xfeatures2d::AgastFeatureDetector> createAgastFeatureDetector(
     std::vector<MxArray>::const_iterator first,
     std::vector<MxArray>::const_iterator last);
 
@@ -348,9 +345,9 @@ cv::Ptr<cv::xfeatures2d::HarrisLaplaceFeatureDetector> createHarrisLaplaceFeatur
  *    - "HarrisLaplaceFeatureDetector" (requires `xfeatures2d` module)
  * @param first iterator at the beginning of the vector range
  * @param last iterator at the end of the vector range
- * @return smart pointer to an instance cv::FeatureDetector
+ * @return smart pointer to an instance cv::Feature2D
  */
-cv::Ptr<cv::FeatureDetector> createFeatureDetector(
+cv::Ptr<cv::Feature2D> createFeatureDetector(
     const std::string& type,
     std::vector<MxArray>::const_iterator first,
     std::vector<MxArray>::const_iterator last);
@@ -372,9 +369,9 @@ cv::Ptr<cv::FeatureDetector> createFeatureDetector(
  *    - "BoostDesc" (requires `xfeatures2d` module)
  * @param first iterator at the beginning of the vector range
  * @param last iterator at the end of the vector range
- * @return smart pointer to an instance cv::DescriptorExtractor
+ * @return smart pointer to an instance cv::Feature2D
  */
-cv::Ptr<cv::DescriptorExtractor> createDescriptorExtractor(
+cv::Ptr<cv::Feature2D> createDescriptorExtractor(
     const std::string& type,
     std::vector<MxArray>::const_iterator first,
     std::vector<MxArray>::const_iterator last);
