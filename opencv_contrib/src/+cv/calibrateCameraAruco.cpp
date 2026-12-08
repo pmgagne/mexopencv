@@ -1,13 +1,16 @@
 /**
  * @file calibrateCameraAruco.cpp
- * @brief mex interface for cv::aruco::calibrateCameraAruco
+ * @brief mex interface for camera calibration with aruco boards
  * @ingroup aruco
  * @author Amro
  * @date 2016
+ *
+ * OpenCV 5 removed cv::aruco::calibrateCameraAruco; this wrapper reimplements
+ * it using Board::matchImagePoints followed by calibrateCamera.
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -86,12 +89,30 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     vector<vector<Point2f> > corners(MxArrayToVectorVectorPoint<float>(rhs[0]));
     vector<int> ids(rhs[1].toVector<int>()),
         counter(rhs[2].toVector<int>());
-    Ptr<Board> board = MxArrayToBoard(rhs[3]);
+    Board board = MxArrayToBoard(rhs[3]);
     Size imageSize(rhs[4].toSize());
+
+    // Group per-view detections into object/image point lists
+    vector<vector<Point3f> > allObjPoints;
+    vector<vector<Point2f> > allImgPoints;
+    int k = 0;
+    for (size_t v=0; v<counter.size(); ++v) {
+        int c = counter[v];
+        vector<vector<Point2f> > viewCorners(corners.begin() + k,
+            corners.begin() + k + c);
+        vector<int> viewIds(ids.begin() + k, ids.begin() + k + c);
+        vector<Point3f> objPoints;
+        vector<Point2f> imgPoints;
+        board.matchImagePoints(viewCorners, viewIds, objPoints, imgPoints);
+        allObjPoints.push_back(objPoints);
+        allImgPoints.push_back(imgPoints);
+        k += c;
+    }
+
     vector<Vec3d> rvecs, tvecs;
     Mat stdDeviationsIntrinsics, stdDeviationsExtrinsics, perViewErrors;
-    double reprojErr = calibrateCameraAruco(corners, ids,
-        counter, board, imageSize, cameraMatrix, distCoeffs,
+    double reprojErr = calibrateCamera(allObjPoints, allImgPoints, imageSize,
+        cameraMatrix, distCoeffs,
         (nlhs>3 ? rvecs : noArray()),
         (nlhs>4 ? tvecs : noArray()),
         (nlhs>5 ? stdDeviationsIntrinsics : noArray()),

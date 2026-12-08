@@ -8,7 +8,7 @@ classdef TestStaticSaliencyFineGrained
             saliency = cv.StaticSaliencyFineGrained();
 
             saliencyMap = saliency.computeSaliency(img);
-            validateattributes(saliencyMap, {'uint8'}, ...
+            validateattributes(saliencyMap, {'single'}, ...
                 {'size',[size(img,1) size(img,2)]});
 
             binaryMap = saliency.computeBinaryMap(saliencyMap);

@@ -1,13 +1,16 @@
 /**
  * @file estimatePoseCharucoBoard.cpp
- * @brief mex interface for cv::aruco::estimatePoseCharucoBoard
+ * @brief mex interface for charuco board pose estimation
  * @ingroup aruco
  * @author Amro
  * @date 2016
+ *
+ * OpenCV 5 removed cv::aruco::estimatePoseCharucoBoard; this wrapper
+ * reimplements it using Board::matchImagePoints followed by solvePnP.
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -48,15 +51,21 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Process
     vector<Point2f> charucoCorners(rhs[0].toVector<Point2f>());
     vector<int> charucoIds(rhs[1].toVector<int>());
-    Ptr<CharucoBoard> board;
-    {
-        vector<MxArray> args(rhs[2].toVector<MxArray>());
-        board = create_CharucoBoard(args.begin(), args.end());
-    }
+    CharucoBoard board = MxArrayToCharucoBoard(rhs[2]);
     Mat cameraMatrix(rhs[3].toMat(CV_64F)),
         distCoeffs(rhs[4].toMat(CV_64F));
-    bool valid = estimatePoseCharucoBoard(charucoCorners, charucoIds, board,
-        cameraMatrix, distCoeffs, rvec, tvec, useExtrinsicGuess);
+
+    vector<Point3f> objPoints;
+    vector<Point2f> imgPoints;
+    board.matchImagePoints(charucoCorners, charucoIds, objPoints, imgPoints);
+    bool valid = !objPoints.empty();
+    if (valid)
+        valid = solvePnP(objPoints, imgPoints, cameraMatrix, distCoeffs,
+            rvec, tvec, useExtrinsicGuess, SOLVEPNP_ITERATIVE);
+    else {
+        rvec = Mat::zeros(3, 1, CV_64F);
+        tvec = Mat::zeros(3, 1, CV_64F);
+    }
     plhs[0] = MxArray(rvec);
     if (nlhs > 1)
         plhs[1] = MxArray(tvec);

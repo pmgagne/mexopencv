@@ -1,13 +1,13 @@
 /**
  * @file refineDetectedMarkers.cpp
- * @brief mex interface for cv::aruco::refineDetectedMarkers
+ * @brief mex interface for cv::aruco::ArucoDetector::refineDetectedMarkers
  * @ingroup aruco
  * @author Amro
  * @date 2016
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -32,7 +32,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     float minRepDistance = 10.0f;
     float errorCorrectionRate = 3.0f;
     bool checkAllOrders = true;
-    Ptr<DetectorParameters> params;
+    DetectorParameters params;
     for (int i=5; i<nrhs; i+=2) {
         string key(rhs[i].toString());
         if (key == "CameraMatrix")
@@ -51,20 +51,21 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             mexErrMsgIdAndTxt("mexopencv:error",
                 "Unrecognized option %s", key.c_str());
     }
-    if (params.empty())
-        params = DetectorParameters::create();
 
     // Process
     Mat image(rhs[0].toMat(CV_8U));
-    Ptr<Board> board = MxArrayToBoard(rhs[1]);
+    Board board = MxArrayToBoard(rhs[1]);
     vector<vector<Point2f> > detectedCorners(MxArrayToVectorVectorPoint<float>(rhs[2])),
         rejectedCorners(MxArrayToVectorVectorPoint<float>(rhs[4]));
     vector<int> detectedIds(rhs[3].toVector<int>()),
         recoveredIdxs;
-    refineDetectedMarkers(image, board, detectedCorners, detectedIds,
-        rejectedCorners, cameraMatrix, distCoeffs, minRepDistance,
-        errorCorrectionRate, checkAllOrders,
-        (nlhs==4) ? recoveredIdxs : noArray(), params);
+    // RefineParameters are configured on the detector; the detector only uses
+    // the dictionary of the board.
+    ArucoDetector detector(board.getDictionary(), params,
+        RefineParameters(minRepDistance, errorCorrectionRate, checkAllOrders));
+    detector.refineDetectedMarkers(image, board, detectedCorners, detectedIds,
+        rejectedCorners, cameraMatrix, distCoeffs,
+        (nlhs==4) ? recoveredIdxs : noArray());
     plhs[0] = MxArray(detectedCorners);
     if (nlhs > 1)
         plhs[1] = MxArray(detectedIds);

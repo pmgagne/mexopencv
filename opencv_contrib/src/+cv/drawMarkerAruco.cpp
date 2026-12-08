@@ -1,13 +1,13 @@
 /**
  * @file drawMarkerAruco.cpp
- * @brief mex interface for cv::aruco::drawMarker
+ * @brief mex interface for cv::aruco::generateImageMarker
  * @ingroup aruco
  * @author Amro
  * @date 2016
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -41,10 +41,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Process
-    Ptr<Dictionary> dictionary = MxArrayToDictionary(rhs[0]);
+    Dictionary dictionary = MxArrayToDictionary(rhs[0]);
     int id = rhs[1].toInt(),
         sidePixels = rhs[2].toInt();
     Mat img;
-    drawMarker(dictionary, id, sidePixels, img, borderBits);
+    generateImageMarker(dictionary, id, sidePixels, img, borderBits);
     plhs[0] = MxArray(img);
 }

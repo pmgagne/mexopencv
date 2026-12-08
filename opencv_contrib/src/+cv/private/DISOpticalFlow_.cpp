@@ -20,9 +20,9 @@ map<int,Ptr<DISOpticalFlow> > obj_;
 
 /// DIS preset types
 const ConstMap<string,int> DISPresetMap = ConstMap<string,int>
-    ("UltraFast", cv::optflow::DISOpticalFlow::PRESET_ULTRAFAST)
-    ("Fast",      cv::optflow::DISOpticalFlow::PRESET_FAST)
-    ("Medium",    cv::optflow::DISOpticalFlow::PRESET_MEDIUM);
+    ("UltraFast", cv::DISOpticalFlow::PRESET_ULTRAFAST)
+    ("Fast",      cv::DISOpticalFlow::PRESET_FAST)
+    ("Medium",    cv::DISOpticalFlow::PRESET_MEDIUM);
 }
 
 /**
@@ -45,7 +45,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // constructor call
     if (method == "new") {
         nargchk(nrhs>=2 && (nrhs%2)==0 && nlhs<=1);
-        int preset = cv::optflow::DISOpticalFlow::PRESET_FAST;
+        int preset = cv::DISOpticalFlow::PRESET_FAST;
         for (int i=2; i<nrhs; i+=2) {
             string key(rhs[i].toString());
             if (key == "Preset")
@@ -54,7 +54,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unrecognized option %s", key.c_str());
         }
-        obj_[++last_id] = createOptFlow_DIS(preset);
+        obj_[++last_id] = cv::DISOpticalFlow::create(preset);
         plhs[0] = MxArray(last_id);
         mexLock();
         return;

@@ -1,13 +1,13 @@
 /**
  * @file detectMarkers.cpp
- * @brief mex interface for cv::aruco::detectMarkers
+ * @brief mex interface for cv::aruco::ArucoDetector::detectMarkers
  * @ingroup aruco
  * @author Amro
  * @date 2016
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -28,30 +28,24 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     vector<MxArray> rhs(prhs, prhs+nrhs);
 
     // Option processing
-    Ptr<DetectorParameters> params;
-    Mat cameraMatrix, distCoeffs;
+    DetectorParameters params;
     for (int i=2; i<nrhs; i+=2) {
         string key(rhs[i].toString());
         if (key == "DetectorParameters")
             params = MxArrayToDetectorParameters(rhs[i+1]);
-        else if (key == "CameraMatrix")
-            cameraMatrix = rhs[i+1].toMat(CV_64F);
-        else if (key == "DistCoeffs")
-            distCoeffs = rhs[i+1].toMat(CV_64F);
         else
             mexErrMsgIdAndTxt("mexopencv:error",
                 "Unrecognized option %s", key.c_str());
     }
-    if (params.empty())
-        params = DetectorParameters::create();
 
     // Process
     Mat image(rhs[0].toMat(CV_8U));
-    Ptr<Dictionary> dictionary = MxArrayToDictionary(rhs[1]);
+    Dictionary dictionary = MxArrayToDictionary(rhs[1]);
+    ArucoDetector detector(dictionary, params);
     vector<vector<Point2f> > corners, rejectedImgPoints;
     vector<int> ids;
-    detectMarkers(image, dictionary, corners, ids, params,
-        (nlhs==3) ? rejectedImgPoints : noArray(), cameraMatrix, distCoeffs);
+    detector.detectMarkers(image, corners, ids,
+        (nlhs==3) ? rejectedImgPoints : noArray());
     plhs[0] = MxArray(corners);
     if (nlhs > 1)
         plhs[1] = MxArray(ids);

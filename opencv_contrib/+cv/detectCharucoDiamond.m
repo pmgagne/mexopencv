@@ -1,6 +1,6 @@
 %DETECTCHARUCODIAMOND  Detect ChArUco Diamond markers
 %
-%     [diamondCorners, diamondIds] = cv.detectCharucoDiamond(img, markerCorners, markerIds, squareMarkerLengthRate)
+%     [diamondCorners, diamondIds] = cv.detectCharucoDiamond(img, markerCorners, markerIds)
 %     [...] = cv.detectCharucoDiamond(..., 'OptionName',optionValue, ...)
 %
 % ## Input
@@ -9,9 +9,6 @@
 % * __markerCorners__ cell array of detected marker corners from
 %   cv.detectMarkers function `{{[x,y],..}, ..}`.
 % * __markerIds__ vector of marker ids in `markerCorners` (0-based).
-% * __squareMarkerLengthRate__ rate between square and marker length:
-%   `squareMarkerLengthRate = squareLength/markerLength`. The real units are
-%   not necessary.
 %
 % ## Output
 % * __diamondCorners__ output list of detected diamond corners (4 corners per

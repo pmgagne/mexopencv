@@ -1,13 +1,13 @@
 /**
  * @file drawCharucoBoard.cpp
- * @brief mex interface for cv::aruco::CharucoBoard::draw
+ * @brief mex interface for cv::aruco::CharucoBoard::generateImage
  * @ingroup aruco
  * @author Amro
  * @date 2016
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -42,13 +42,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Process
-    Ptr<CharucoBoard> board;
-    {
-        vector<MxArray> args(rhs[0].toVector<MxArray>());
-        board = create_CharucoBoard(args.begin(), args.end());
-    }
+    CharucoBoard board = MxArrayToCharucoBoard(rhs[0]);
     Size outSize(rhs[1].toSize());
     Mat img;
-    board->draw(outSize, img, marginSize, borderBits);
+    board.generateImage(outSize, img, marginSize, borderBits);
     plhs[0] = MxArray(img);
 }

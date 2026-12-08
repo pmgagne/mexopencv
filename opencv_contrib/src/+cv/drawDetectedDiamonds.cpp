@@ -7,7 +7,7 @@
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -33,7 +33,6 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     for (int i=2; i<nrhs; i+=2) {
         string key(rhs[i].toString());
         if (key == "IDs")
-            //diamondIds = MxArrayToVectorVec<int,4>(rhs[i+1]);
             diamondIds = rhs[i+1].toVector<Vec4i>();
         else if (key == "BorderColor")
             borderColor = (rhs[i+1].isChar()) ?

@@ -78,6 +78,12 @@ ifneq ($(shell pkg-config --exists --atleast-version=5.1.0 $(PKG_CONFIG_OPENCV);
 endif
 CV_CFLAGS  := $(shell pkg-config --cflags $(PKG_CONFIG_OPENCV))
 CV_LDFLAGS := $(shell pkg-config --libs $(PKG_CONFIG_OPENCV))
+# Some modules (e.g. img_hash) are deliberately excluded from opencv_world and
+# are built as separate libraries; link them if the build produced any.
+OPENCV_LIBDIR := $(shell pkg-config --variable=libdir $(PKG_CONFIG_OPENCV))
+ifneq ($(wildcard $(OPENCV_LIBDIR)/libopencv_img_hash.*),)
+CV_LDFLAGS += -lopencv_img_hash
+endif
 ifdef PKG_CONFIG_CV_HACK
 LIB_SUFFIX := %.so %.dylib %.a %.la %.dll.a %.dll
 CV_LDFLAGS := $(filter-out $(LIB_SUFFIX),$(CV_LDFLAGS)) \

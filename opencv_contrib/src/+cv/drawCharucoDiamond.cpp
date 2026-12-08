@@ -1,13 +1,16 @@
 /**
  * @file drawCharucoDiamond.cpp
- * @brief mex interface for cv::aruco::drawCharucoDiamond
+ * @brief mex interface for drawing a ChArUco diamond marker
  * @ingroup aruco
  * @author Amro
  * @date 2016
+ *
+ * OpenCV 5 removed cv::aruco::drawCharucoDiamond; this wrapper reimplements it
+ * with a 3x3 CharucoBoard carrying the four diamond marker ids.
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -42,12 +45,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Process
-    Ptr<Dictionary> dictionary = MxArrayToDictionary(rhs[0]);
+    Dictionary dictionary = MxArrayToDictionary(rhs[0]);
     Vec4i ids(rhs[1].toVec<int,4>());
     int squareLength = rhs[2].toInt(),
         markerLength = rhs[3].toInt();
+    vector<int> tmpIds(ids.val, ids.val + 4);
+    CharucoBoard board(Size(3, 3), (float)squareLength, (float)markerLength,
+        dictionary, tmpIds);
+    Size outSize(3*squareLength + 2*marginSize,
+                 3*squareLength + 2*marginSize);
     Mat img;
-    drawCharucoDiamond(dictionary, ids, squareLength, markerLength, img,
-        marginSize, borderBits);
+    board.generateImage(outSize, img, marginSize, borderBits);
     plhs[0] = MxArray(img);
 }

@@ -1,13 +1,13 @@
 /**
  * @file getBoardObjectAndImagePoints.cpp
- * @brief mex interface for cv::aruco::getBoardObjectAndImagePoints
+ * @brief mex interface for cv::aruco::Board::matchImagePoints
  * @ingroup aruco
  * @author Amro
  * @date 2017
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -28,12 +28,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     vector<MxArray> rhs(prhs, prhs + nrhs);
 
     // Process
-    Ptr<Board> board = MxArrayToBoard(rhs[0]);
+    Board board = MxArrayToBoard(rhs[0]);
     vector<vector<Point2f> > corners(MxArrayToVectorVectorPoint<float>(rhs[1]));
     vector<int> ids(rhs[2].toVector<int>());
     vector<Point3f> objPoints;
     vector<Point2f> imgPoints;
-    getBoardObjectAndImagePoints(board, corners, ids, objPoints, imgPoints);
+    board.matchImagePoints(corners, ids, objPoints, imgPoints);
     plhs[0] = MxArray(objPoints);
     if (nlhs > 1)
         plhs[1] = MxArray(imgPoints);

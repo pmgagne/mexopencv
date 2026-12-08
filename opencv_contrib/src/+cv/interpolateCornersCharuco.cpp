@@ -1,13 +1,13 @@
 /**
  * @file interpolateCornersCharuco.cpp
- * @brief mex interface for cv::aruco::interpolateCornersCharuco
+ * @brief mex interface for cv::aruco::CharucoDetector::detectBoard
  * @ingroup aruco
  * @author Amro
  * @date 2016
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -47,20 +47,19 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     vector<vector<Point2f> > markerCorners(MxArrayToVectorVectorPoint<float>(rhs[0]));
     vector<int> markerIds(rhs[1].toVector<int>());
     Mat image(rhs[2].toMat(CV_8U));
-    Ptr<CharucoBoard> board;
-    {
-        vector<MxArray> args(rhs[3].toVector<MxArray>());
-        board = create_CharucoBoard(args.begin(), args.end());
-    }
+    CharucoBoard board = MxArrayToCharucoBoard(rhs[3]);
+    CharucoParameters charucoParams;
+    charucoParams.cameraMatrix = cameraMatrix;
+    charucoParams.distCoeffs = distCoeffs;
+    charucoParams.minMarkers = minMarkers;
+    CharucoDetector detector(board, charucoParams);
     vector<Point2f> charucoCorners;
     vector<int> charucoIds;
-    int num = interpolateCornersCharuco(markerCorners, markerIds, image,
-        board, charucoCorners, charucoIds,
-        (!cameraMatrix.empty()) ? cameraMatrix : noArray(),
-        (!distCoeffs.empty()) ? distCoeffs : noArray(), minMarkers);
+    detector.detectBoard(image, charucoCorners, charucoIds,
+        markerCorners, markerIds);
     plhs[0] = MxArray(charucoCorners);
     if (nlhs > 1)
         plhs[1] = MxArray(charucoIds);
     if (nlhs > 2)
-        plhs[2] = MxArray(num);
+        plhs[2] = MxArray(static_cast<int>(charucoIds.size()));
 }

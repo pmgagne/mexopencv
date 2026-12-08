@@ -1,13 +1,13 @@
 /**
  * @file detectCharucoDiamond.cpp
- * @brief mex interface for cv::aruco::detectCharucoDiamond
+ * @brief mex interface for cv::aruco::CharucoDetector::detectDiamonds
  * @ingroup aruco
  * @author Amro
  * @date 2016
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -22,14 +22,14 @@ using namespace cv::aruco;
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
-    nargchk(nrhs>=4 && (nrhs%2)==0 && nlhs<=2);
+    nargchk(nrhs>=3 && (nrhs%2)==1 && nlhs<=2);
 
     // Argument vector
     vector<MxArray> rhs(prhs, prhs+nrhs);
 
     // Option processing
     Mat cameraMatrix, distCoeffs;
-    for (int i=4; i<nrhs; i+=2) {
+    for (int i=3; i<nrhs; i+=2) {
         string key(rhs[i].toString());
         if (key == "CameraMatrix")
             cameraMatrix = rhs[i+1].toMat(CV_64F);
@@ -44,13 +44,18 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     Mat image(rhs[0].toMat(CV_8U));
     vector<vector<Point2f> > markerCorners(MxArrayToVectorVectorPoint<float>(rhs[1]));
     vector<int> markerIds(rhs[2].toVector<int>());
-    float squareMarkerLengthRate = rhs[3].toFloat();
+    // detectDiamonds requires a 3x3 board; it only uses the CharucoParameters
+    // (camera matrix/dist coeffs), so the board itself is otherwise unused.
+    CharucoBoard board(Size(3, 3), 1.0f, 0.5f,
+        getPredefinedDictionary(cv::aruco::DICT_4X4_50));
+    CharucoParameters charucoParams;
+    charucoParams.cameraMatrix = cameraMatrix;
+    charucoParams.distCoeffs = distCoeffs;
+    CharucoDetector detector(board, charucoParams);
     vector<vector<Point2f> > diamondCorners;
     vector<Vec4i> diamondIds;
-    detectCharucoDiamond(image, markerCorners, markerIds, squareMarkerLengthRate,
-        diamondCorners, diamondIds,
-        (!cameraMatrix.empty()) ? cameraMatrix : noArray(),
-        (!distCoeffs.empty()) ? distCoeffs : noArray());
+    detector.detectDiamonds(image, diamondCorners, diamondIds,
+        markerCorners, markerIds);
     plhs[0] = MxArray(diamondCorners);
     if (nlhs > 1)
         plhs[1] = MxArray(diamondIds);

@@ -1,13 +1,16 @@
 /**
  * @file estimatePoseSingleMarkers.cpp
- * @brief mex interface for cv::aruco::estimatePoseSingleMarkers
+ * @brief mex interface for single marker pose estimation
  * @ingroup aruco
  * @author Amro
  * @date 2016
+ *
+ * OpenCV 5 removed cv::aruco::estimatePoseSingleMarkers; this wrapper
+ * reimplements it with solvePnP on the marker's four canonical corners.
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -32,13 +35,27 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     float markerLength = rhs[1].toFloat();
     Mat cameraMatrix(rhs[2].toMat(CV_64F)),
         distCoeffs(rhs[3].toMat(CV_64F));
+
+    // Object points of a marker in its own coordinate system, centered on the
+    // marker with Z perpendicular to the marker plane
+    vector<Point3f> markerObjPoints;
+    float half = markerLength / 2.0f;
+    markerObjPoints.push_back(Point3f(-half,  half, 0));
+    markerObjPoints.push_back(Point3f( half,  half, 0));
+    markerObjPoints.push_back(Point3f( half, -half, 0));
+    markerObjPoints.push_back(Point3f(-half, -half, 0));
+
     vector<Vec3d> rvecs, tvecs;
-    vector<Point3f> objPoints;
-    estimatePoseSingleMarkers(corners, markerLength, cameraMatrix, distCoeffs,
-        rvecs, tvecs, (nlhs > 2) ? objPoints : noArray());
+    for (size_t i=0; i<corners.size(); ++i) {
+        Vec3d rvec, tvec;
+        solvePnP(markerObjPoints, corners[i], cameraMatrix, distCoeffs,
+            rvec, tvec);
+        rvecs.push_back(rvec);
+        tvecs.push_back(tvec);
+    }
     plhs[0] = MxArray(rvecs);
     if (nlhs > 1)
         plhs[1] = MxArray(tvecs);
     if (nlhs > 2)
-        plhs[2] = MxArray(objPoints);
+        plhs[2] = MxArray(markerObjPoints);
 }

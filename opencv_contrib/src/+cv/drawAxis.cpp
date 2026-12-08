@@ -1,13 +1,14 @@
 /**
  * @file drawAxis.cpp
- * @brief mex interface for cv::aruco::drawAxis
+ * @brief mex interface for drawing a coordinate frame (OpenCV 5 removed
+ *   cv::aruco::drawAxis; reimplemented here with projectPoints)
  * @ingroup aruco
  * @author Amro
  * @date 2016
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -34,6 +35,18 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         rvec(rhs[3].toMat(CV_64F)),
         tvec(rhs[4].toMat(CV_64F));
     float length = rhs[5].toFloat();
-    drawAxis(image, cameraMatrix, distCoeffs, rvec, tvec, length);
+
+    // Project the axis endpoints and draw the three lines
+    vector<Point3f> axisPoints;
+    axisPoints.push_back(Point3f(0, 0, 0));
+    axisPoints.push_back(Point3f(length, 0, 0));
+    axisPoints.push_back(Point3f(0, length, 0));
+    axisPoints.push_back(Point3f(0, 0, length));
+    vector<Point2f> imagePoints;
+    projectPoints(axisPoints, rvec, tvec, cameraMatrix, distCoeffs, imagePoints);
+    line(image, imagePoints[0], imagePoints[1], Scalar(0, 0, 255), 3);    // X red
+    line(image, imagePoints[0], imagePoints[2], Scalar(0, 255, 0), 3);    // Y green
+    line(image, imagePoints[0], imagePoints[3], Scalar(255, 0, 0), 3);    // Z blue
+
     plhs[0] = MxArray(image);
 }

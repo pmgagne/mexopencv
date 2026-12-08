@@ -123,7 +123,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             bool cn1 = (src.channels() == 1);
             if (cn1) src = src.reshape(2,0);
             transformFD(src, t, dst, fdContour);
-            if (cn1) dst = dst.reshape(1,0);
+            // OpenCV 5 returns a flat (dims==1) 2-channel Mat; present it as
+            // an N-by-1-by-2 array, consistent with fourierDescriptor output
+            if (dst.channels() > 1)
+                dst = dst.reshape(dst.channels(), dst.total());
             plhs[0] = MxArray(dst);
         }
         return;

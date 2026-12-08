@@ -6,7 +6,7 @@ classdef TestDetectCharucoDiamond
             [img, diamond] = get_image_markers();
             [corners, ids] = cv.detectMarkers(img, diamond.dict);
             [diamondCorners, diamondIds] = cv.detectCharucoDiamond(img, ...
-                corners, ids, diamond.slen / diamond.mlen);
+                corners, ids);
             validateattributes(diamondCorners, {'cell'}, {'vector'});
             cellfun(@(c) validateattributes(c, {'cell'}, ...
                 {'vector', 'numel',4}), diamondCorners);

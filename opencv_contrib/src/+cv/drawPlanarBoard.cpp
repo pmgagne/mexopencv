@@ -1,13 +1,13 @@
 /**
  * @file drawPlanarBoard.cpp
- * @brief mex interface for cv::aruco::drawPlanarBoard
+ * @brief mex interface for cv::aruco::Board::generateImage
  * @ingroup aruco
  * @author Amro
  * @date 2016
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -42,9 +42,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Process
-    Ptr<Board> board = MxArrayToBoard(rhs[0]);
+    Board board = MxArrayToBoard(rhs[0]);
     Size outSize(rhs[1].toSize());
     Mat img;
-    drawPlanarBoard(board, outSize, img, marginSize, borderBits);
+    board.generateImage(outSize, img, marginSize, borderBits);
     plhs[0] = MxArray(img);
 }

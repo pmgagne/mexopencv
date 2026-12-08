@@ -7,7 +7,7 @@
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -29,7 +29,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 
     // Process
     if (rhs[0].isStruct()) {
-        Ptr<Board> board = MxArrayToBoard(rhs[0]);
+        Board board = MxArrayToBoard(rhs[0]);
         plhs[0] = toStruct(board);
     }
     else {
@@ -37,17 +37,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         nargchk(args.size() >= 1);
         string type(args[0].toString());
         if (type == "Board") {
-            Ptr<Board> board = create_Board(args.begin() + 1, args.end());
+            Board board = create_Board(args.begin() + 1, args.end());
             plhs[0] = toStruct(board);
         }
         else if (type == "GridBoard") {
-            Ptr<GridBoard> board = create_GridBoard(
-                args.begin() + 1, args.end());
+            GridBoard board = create_GridBoard(args.begin() + 1, args.end());
             plhs[0] = toStruct(board);
         }
         else if (type == "CharucoBoard") {
-            Ptr<CharucoBoard> board = create_CharucoBoard(
-                args.begin() + 1, args.end());
+            CharucoBoard board = create_CharucoBoard(args.begin() + 1, args.end());
             plhs[0] = toStruct(board);
         }
         else

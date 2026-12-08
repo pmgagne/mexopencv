@@ -6,7 +6,7 @@ classdef TestDrawDetectedDiamonds
             [img, diamond] = get_image_markers();
             [corners, ids] = cv.detectMarkers(img, diamond.dict);
             [diamondCorners, diamondIds] = cv.detectCharucoDiamond(img, ...
-                corners, ids, diamond.slen / diamond.mlen);
+                corners, ids);
             out = cv.drawDetectedDiamonds(img, diamondCorners, ...
                 'IDs',diamondIds, 'BorderColor',[0 0 255]);
             validateattributes(out, {class(img)}, {'size',size(img)});

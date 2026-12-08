@@ -7,7 +7,7 @@
  */
 #include "mexopencv.hpp"
 #include "mexopencv_aruco.hpp"
-#include "opencv2/aruco.hpp"
+#include "opencv2/objdetect.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::aruco;
@@ -28,6 +28,6 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     vector<MxArray> rhs(prhs, prhs+nrhs);
 
     // Process
-    Ptr<Dictionary> dictionary = MxArrayToDictionary(rhs[0]);
+    Dictionary dictionary = MxArrayToDictionary(rhs[0]);
     plhs[0] = toStruct(dictionary);
 }

@@ -292,7 +292,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         nargchk(nrhs==2 && nlhs<=1);
         vector<Rect> rects;
         obj->process(rects);
-        plhs[0] = MxArray(Mat(rects, false).reshape(1,0));  // Nx4
+        plhs[0] = MxArray(vectorToMat(rects));  // Nx4
     }
     else
         mexErrMsgIdAndTxt("mexopencv:error",

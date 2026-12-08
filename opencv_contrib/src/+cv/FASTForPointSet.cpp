@@ -54,6 +54,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Process
     Mat image(rhs[0].toMat(CV_8U));
     vector<KeyPoint> keypoints(rhs[1].toVector<KeyPoint>());
-    FASTForPointSet(image, keypoints, threshold, nonmaxSupression, type);
+    FASTForPointSet(image, keypoints, threshold, nonmaxSupression,
+        static_cast<cv::FastFeatureDetector::DetectorType>(type));
     plhs[0] = MxArray(keypoints);
 }
