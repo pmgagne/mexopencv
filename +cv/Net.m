@@ -535,6 +535,19 @@ classdef Net < handle
             indices = Net_(this.id, 'getUnconnectedOutLayers');
         end
 
+        function names = getUnconnectedOutLayersNames(this)
+            %GETUNCONNECTEDOUTLAYERSNAMES  Returns names of layers with unconnected outputs
+            %
+            %     names = net.getUnconnectedOutLayersNames()
+            %
+            % ## Output
+            % * __names__ cell array of layer names.
+            %
+            % See also: cv.Net.getUnconnectedOutLayers
+            %
+            names = Net_(this.id, 'getUnconnectedOutLayersNames');
+        end
+
         function layersTypes = getLayerTypes(this)
             %GETLAYERTYPES  Returns list of types for layer used in model
             %

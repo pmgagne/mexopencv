@@ -510,6 +510,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         nargchk(nrhs==2 && nlhs<=1);
         plhs[0] = MxArray(obj->getUnconnectedOutLayers());
     }
+    else if (method == "getUnconnectedOutLayersNames") {
+        nargchk(nrhs==2 && nlhs<=1);
+        plhs[0] = MxArray(obj->getUnconnectedOutLayersNames());
+    }
     else if (method == "getLayerTypes") {
         nargchk(nrhs==2 && nlhs<=1);
         vector<String> layersTypes;
