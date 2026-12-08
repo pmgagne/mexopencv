@@ -202,3 +202,7 @@ octave-workspace
 +cv/WBDetector.m
 +cv/weightedMedianFilter.m
 +cv/writeOpticalFlow.m
+
+# unit-test run artifacts
+/UnitTest_*.log
+/tests.xml
