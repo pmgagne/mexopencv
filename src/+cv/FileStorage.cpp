@@ -26,9 +26,9 @@ bool isa(const FileNode& node, const string& type_name)
     if (type_name == "opencv-matrix")
         return has("rows") && has("cols") && has("dt") && has("data");
     if (type_name == "opencv-nd-matrix")
-        return has("dims") && has("data");
+        return false;  // not produced by OpenCV 5 (ND Mats use opencv-matrix)
     if (type_name == "opencv-sparse-matrix")
-        return has("rows") && has("cols") && has("dt") && has("data");
+        return has("sizes") && has("dt") && has("data");
     return false;
 }
 

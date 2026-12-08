@@ -1,0 +1,166 @@
+----------------------------------------------------------------------
+GNU Octave Version: 11.3.0 (hg id: 4e62258d6e20)
+GNU Octave License: GNU General Public License v3+
+Operating System: Darwin 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64
+----------------------------------------------------------------------
+
+[   1/  85] TestDTrees.test_classification1                              OK
+[   2/  85] TestDTrees.test_classification2                              SKIP
+error: toolbox
+error: called from
+    test_classification2 at line 52 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[   3/  85] TestDTrees.test_data_options1                                OK
+[   4/  85] TestDTrees.test_data_options2                                OK
+[   5/  85] TestDTrees.test_regression1                                  OK
+[   6/  85] TestDTrees.test_regression2                                  OK
+[   7/  85] TestDTrees.test_serialization                                OK
+[   8/  85] TestDTrees.test_storage                                      OK
+[   9/  85] TestDct.test_1d                                              OK
+[  10/  85] TestDct.test_2d                                              OK
+[  11/  85] TestDct.test_compare_1d                                      SKIP
+error: toolbox
+error: called from
+    test_compare_1d at line 48 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  12/  85] TestDct.test_compare_2d                                      SKIP
+error: toolbox
+error: called from
+    test_compare_2d at line 65 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  13/  85] TestDct.test_error_argnum                                    OK
+[  14/  85] TestDecolor.test_1                                           OK
+[  15/  85] TestDecolor.test_error_argnum                                OK
+[  16/  85] TestDecomposeEssentialMat.test_1                             OK
+[  17/  85] TestDecomposeEssentialMat.test_error_argnum                  OK
+[  18/  85] TestDecomposeHomographyMat.test_1                            OK
+[  19/  85] TestDecomposeHomographyMat.test_error_argnum                 OK
+[  20/  85] TestDecomposeProjectionMatrix.test_accuracy                  OK
+[  21/  85] TestDecomposeProjectionMatrix.test_error_argnum              OK
+[  22/  85] TestDecomposeProjectionMatrix.test_outputs                   OK
+[  23/  85] TestDemosaicing.test_1                                       OK
+[  24/  85] TestDemosaicing.test_2                                       OK
+[  25/  85] TestDemosaicing.test_3                                       OK
+[  26/  85] TestDemosaicing.test_error_argnum                            OK
+[  27/  85] TestDenoise_TVL1.test_1                                      OK
+[  28/  85] TestDenoise_TVL1.test_2                                      OK
+[  29/  85] TestDenoise_TVL1.test_3                                      OK
+[  30/  85] TestDenoise_TVL1.test_4                                      OK
+[  31/  85] TestDenoise_TVL1.test_error_argnum                           OK
+[  32/  85] TestDescriptorExtractor.test_compute_img                     OK
+[  33/  85] TestDescriptorExtractor.test_compute_imgset                  OK
+[  34/  85] TestDescriptorMatcher.test_1                                 OK
+[  35/  85] TestDescriptorMatcher.test_2                                 OK
+[  36/  85] TestDescriptorMatcher.test_3                                 OK
+[  37/  85] TestDescriptorMatcher.test_4                                 OK
+[  38/  85] TestDetailEnhance.test_1                                     OK
+[  39/  85] TestDetailEnhance.test_2                                     OK
+[  40/  85] TestDetailEnhance.test_error_argnum                          OK
+[  41/  85] TestDetectionBasedTracker.test_1                             SKIP
+error: todo
+error: called from
+    test_1 at line 8 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  42/  85] TestDft.test_1d_complex                                      OK
+[  43/  85] TestDft.test_1d_real                                         OK
+[  44/  85] TestDft.test_2d                                              OK
+[  45/  85] TestDft.test_ccs_1d                                          OK
+[  46/  85] TestDft.test_ccs_2d                                          SKIP
+error: todo
+error: called from
+    test_ccs_2d at line 104 column 13
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  47/  85] TestDft.test_error_argnum                                    OK
+[  48/  85] TestDilate.test_1                                            OK
+[  49/  85] TestDilate.test_2                                            OK
+[  50/  85] TestDilate.test_error_argnum                                 OK
+[  51/  85] TestDistanceTransform.test_correctness                       OK
+[  52/  85] TestDistanceTransform.test_distance_types                    OK
+[  53/  85] TestDistanceTransform.test_error_argnum                      OK
+[  54/  85] TestDistanceTransform.test_label_types                       OK
+[  55/  85] TestDistanceTransform.test_options1                          OK
+[  56/  85] TestDistanceTransform.test_options2                          OK
+[  57/  85] TestDivide.test_2d_matrix                                    OK
+[  58/  85] TestDivide.test_error_argnum                                 OK
+[  59/  85] TestDivide.test_output_depth                                 OK
+[  60/  85] TestDivide.test_rbg_image                                    OK
+[  61/  85] TestDivide.test_saturation                                   OK
+[  62/  85] TestDownhillSolver.test_beale                                SKIP
+error: undefined function
+error: called from
+    test_beale at line 63 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  63/  85] TestDownhillSolver.test_booth                                SKIP
+error: undefined function
+error: called from
+    test_booth at line 37 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  64/  85] TestDownhillSolver.test_error_undefined_function             OK
+[  65/  85] TestDownhillSolver.test_error_unrecognized_option            OK
+[  66/  85] TestDownhillSolver.test_matyas                               SKIP
+error: undefined function
+error: called from
+    test_matyas at line 50 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  67/  85] TestDownhillSolver.test_rosenbrock                           SKIP
+error: undefined function
+error: called from
+    test_rosenbrock at line 8 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  68/  85] TestDownhillSolver.test_sphere                               SKIP
+error: undefined function
+error: called from
+    test_sphere at line 24 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  69/  85] TestDrawChessboardCorners.test_1                             OK
+[  70/  85] TestDrawChessboardCorners.test_2                             OK
+[  71/  85] TestDrawChessboardCorners.test_error_argnum                  OK
+[  72/  85] TestDrawContours.test_1                                      OK
+[  73/  85] TestDrawContours.test_2                                      OK
+[  74/  85] TestDrawContours.test_error_argnum                           OK
+[  75/  85] TestDrawKeypoints.test_1                                     OK
+[  76/  85] TestDrawKeypoints.test_2                                     OK
+[  77/  85] TestDrawKeypoints.test_error_argnum                          OK
+[  78/  85] TestDrawMarker.test_1                                        OK
+[  79/  85] TestDrawMarker.test_error_argnum                             OK
+[  80/  85] TestDrawMarker.test_options                                  OK
+[  81/  85] TestDrawMatches.test_1                                       OK
+[  82/  85] TestDrawMatches.test_2                                       OK
+[  83/  85] TestDrawMatches.test_error_argnum                            OK
+[  84/  85] TestDualTVL1OpticalFlow.test_1                               OK
+[  85/  85] TestDualTVL1OpticalFlow.test_2                               OK
+
+
+Totals:
+  75 Passed, 0 Failed, 10 Incomplete
+  Elapsed time is 3.622586 seconds.

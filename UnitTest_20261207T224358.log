@@ -1,0 +1,97 @@
+----------------------------------------------------------------------
+GNU Octave Version: 11.3.0 (hg id: 4e62258d6e20)
+GNU Octave License: GNU General Public License v3+
+Operating System: Darwin 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64
+----------------------------------------------------------------------
+
+[   1/   8] TestORB.test_detectAndCompute                                OK
+[   2/   8] TestORB.test_detectAndCompute_providedKeypoints              OK
+[   3/   8] TestORB.test_detect_compute_img                              OK
+[   4/   8] TestORB.test_detect_compute_imgset                           OK
+[   5/   8] TestORB.test_detect_mask                                     OK
+[   6/   8] TestORB.test_error_1                                         OK
+[   7/   8] TestOnePassStabilizer.test_0                                 OK
+[   8/   8] TestOnePassStabilizer.test_1                                 SKIP
+error: todo
+error: called from
+    test_1 at line 18 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+
+
+Totals:
+  7 Passed, 0 Failed, 1 Incomplete
+  Elapsed time is 0.227011 seconds.
+----------------------------------------------------------------------
+GNU Octave Version: 11.3.0 (hg id: 4e62258d6e20)
+GNU Octave License: GNU General Public License v3+
+Operating System: Darwin 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64
+----------------------------------------------------------------------
+
+[   1/  53] TestPCA.test_1                                               OK
+[   2/  53] TestPCA.test_2                                               OK
+[   3/  53] TestPCA.test_3                                               OK
+[   4/  53] TestPCA.test_4                                               SKIP
+error: todo
+error: called from
+    test_4 at line 44 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[   5/  53] TestPSNR.test_1                                              OK
+[   6/  53] TestPSNR.test_2                                              OK
+[   7/  53] TestPSNR.test_error_argnum                                   OK
+[   8/  53] TestPencilSketch.test_1                                      OK
+[   9/  53] TestPencilSketch.test_2                                      OK
+[  10/  53] TestPencilSketch.test_error_argnum                           OK
+[  11/  53] TestPerspectiveTransform.test_2d_cell                        OK
+[  12/  53] TestPerspectiveTransform.test_2d_numeric                     OK
+[  13/  53] TestPerspectiveTransform.test_3d_cell                        OK
+[  14/  53] TestPerspectiveTransform.test_3d_numeric                     OK
+[  15/  53] TestPerspectiveTransform.test_error_argnum                   OK
+[  16/  53] TestPhase.test_degrees                                       OK
+[  17/  53] TestPhase.test_error_argnum                                  OK
+[  18/  53] TestPhase.test_radians                                       OK
+[  19/  53] TestPhaseCorrelate.test_1                                    OK
+[  20/  53] TestPhaseCorrelate.test_2                                    OK
+[  21/  53] TestPhaseCorrelate.test_error_argnum                         OK
+[  22/  53] TestPointPolygonTest.test_contour_cellarray                  OK
+[  23/  53] TestPointPolygonTest.test_contour_matrix                     OK
+[  24/  53] TestPointPolygonTest.test_error_argnum                       OK
+[  25/  53] TestPointPolygonTest.test_measure_dist                       OK
+[  26/  53] TestPolarToCart.test_degrees                                 OK
+[  27/  53] TestPolarToCart.test_error_argnum                            OK
+[  28/  53] TestPolarToCart.test_radians                                 OK
+[  29/  53] TestPolylines.test_cell_numeric                              OK
+[  30/  53] TestPolylines.test_draw_polyline                             OK
+[  31/  53] TestPolylines.test_draw_polylines                            OK
+[  32/  53] TestPolylines.test_error_argnum                              OK
+[  33/  53] TestPolylines.test_grayscale                                 OK
+[  34/  53] TestPreCornerDetect.test_1                                   OK
+[  35/  53] TestPreCornerDetect.test_2                                   OK
+[  36/  53] TestPreCornerDetect.test_error_argnum                        OK
+[  37/  53] TestProjectPoints.test_1                                     OK
+[  38/  53] TestProjectPoints.test_error_argnum                          OK
+[  39/  53] TestPutText.test_error_argnum                                OK
+[  40/  53] TestPutText.test_options                                     OK
+[  41/  53] TestPutText.test_simple                                      OK
+[  42/  53] TestPyrDown.test_custom_size                                 OK
+[  43/  53] TestPyrDown.test_double_img                                  OK
+[  44/  53] TestPyrDown.test_error_argnum                                OK
+[  45/  53] TestPyrDown.test_pyramid                                     OK
+[  46/  53] TestPyrDown.test_uint8_img                                   OK
+[  47/  53] TestPyrMeanShiftFiltering.test_1                             OK
+[  48/  53] TestPyrMeanShiftFiltering.test_2                             OK
+[  49/  53] TestPyrMeanShiftFiltering.test_error_argnum                  OK
+[  50/  53] TestPyrUp.test_custom_size                                   OK
+[  51/  53] TestPyrUp.test_double_img                                    OK
+[  52/  53] TestPyrUp.test_error_argnum                                  OK
+[  53/  53] TestPyrUp.test_uint8_img                                     OK
+
+
+Totals:
+  52 Passed, 0 Failed, 1 Incomplete
+  Elapsed time is 1.882843 seconds.

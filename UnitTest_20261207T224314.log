@@ -1,0 +1,97 @@
+----------------------------------------------------------------------
+GNU Octave Version: 11.3.0 (hg id: 4e62258d6e20)
+GNU Octave License: GNU General Public License v3+
+Operating System: Darwin 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64
+----------------------------------------------------------------------
+
+[   1/  72] TestAGAST.test_detect_img                                    OK
+[   2/  72] TestAGAST.test_detect_types                                  OK
+[   3/  72] TestAGAST.test_error_argnum                                  OK
+[   4/  72] TestAKAZE.test_desc_types                                    OK
+[   5/  72] TestAKAZE.test_detectAndCompute                              OK
+[   6/  72] TestAKAZE.test_detectAndCompute_providedKeypoints            OK
+[   7/  72] TestAKAZE.test_detect_compute_img                            OK
+[   8/  72] TestAKAZE.test_detect_compute_imgset                         OK
+[   9/  72] TestAKAZE.test_detect_mask                                   OK
+[  10/  72] TestAKAZE.test_error_1                                       OK
+[  11/  72] TestANN_MLP.test_classification1                             OK
+[  12/  72] TestANN_MLP.test_classification2                             OK
+[  13/  72] TestANN_MLP.test_classification3                             SKIP
+error: toolbox
+error: called from
+    test_classification3 at line 51 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  14/  72] TestANN_MLP.test_data_options                                OK
+[  15/  72] TestANN_MLP.test_regression1                                 OK
+[  16/  72] TestANN_MLP.test_regression2                                 SKIP
+error: toolbox
+error: called from
+    test_regression2 at line 88 column 17
+    UnitTest>testcase_run at line 453 column 17
+    UnitTest>testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+[  17/  72] TestANN_MLP.test_serialization                               OK
+[  18/  72] TestANN_MLP.test_storage                                     OK
+[  19/  72] TestAbsDiff.test_2d_matrix                                   OK
+[  20/  72] TestAbsDiff.test_error_argnum                                OK
+[  21/  72] TestAbsDiff.test_rgb_image                                   OK
+[  22/  72] TestAbsDiff.test_saturation                                  OK
+[  23/  72] TestAccumulate.test_1                                        OK
+[  24/  72] TestAccumulate.test_2                                        OK
+[  25/  72] TestAccumulate.test_3                                        OK
+[  26/  72] TestAccumulate.test_error_argnum                             OK
+[  27/  72] TestAccumulateProduct.test_1                                 OK
+[  28/  72] TestAccumulateProduct.test_2                                 OK
+[  29/  72] TestAccumulateProduct.test_3                                 OK
+[  30/  72] TestAccumulateProduct.test_error_argnum                      OK
+[  31/  72] TestAccumulateSquare.test_1                                  OK
+[  32/  72] TestAccumulateSquare.test_2                                  OK
+[  33/  72] TestAccumulateSquare.test_3                                  OK
+[  34/  72] TestAccumulateSquare.test_error_argnum                       OK
+[  35/  72] TestAccumulateWeighted.test_1                                OK
+[  36/  72] TestAccumulateWeighted.test_2                                OK
+[  37/  72] TestAccumulateWeighted.test_3                                OK
+[  38/  72] TestAccumulateWeighted.test_error_argnum                     OK
+[  39/  72] TestAdaptiveThreshold.test_1                                 OK
+[  40/  72] TestAdaptiveThreshold.test_2                                 OK
+[  41/  72] TestAdaptiveThreshold.test_error_argnum                      OK
+[  42/  72] TestAdd.test_2d_matrix                                       OK
+[  43/  72] TestAdd.test_error_argnum                                    OK
+[  44/  72] TestAdd.test_output_depth                                    OK
+[  45/  72] TestAdd.test_rgb_image                                       OK
+[  46/  72] TestAdd.test_saturation                                      OK
+[  47/  72] TestAddWeighted.test_2d_matrices                             OK
+[  48/  72] TestAddWeighted.test_error_argnum                            OK
+[  49/  72] TestAddWeighted.test_images                                  OK
+[  50/  72] TestAddWeighted.test_output_depth                            OK
+[  51/  72] TestAgastFeatureDetector.test_detect_img                     OK
+[  52/  72] TestAgastFeatureDetector.test_detect_imgset                  OK
+[  53/  72] TestAgastFeatureDetector.test_detect_mask                    OK
+[  54/  72] TestAgastFeatureDetector.test_detect_types                   OK
+[  55/  72] TestAgastFeatureDetector.test_error_1                        OK
+[  56/  72] TestAlignMTB.test_3                                          OK
+[  57/  72] TestAlignMTB.test_align                                      OK
+[  58/  72] TestAlignMTB.test_shifting                                   OK
+[  59/  72] TestApplyColorMap.test_colormaps                             OK
+[  60/  72] TestApplyColorMap.test_error_argnum                          OK
+[  61/  72] TestApplyColorMap.test_gray                                  OK
+[  62/  72] TestApplyColorMap.test_rgb                                   OK
+[  63/  72] TestApproxPolyDP.test_1                                      OK
+[  64/  72] TestApproxPolyDP.test_2                                      OK
+[  65/  72] TestApproxPolyDP.test_3                                      OK
+[  66/  72] TestApproxPolyDP.test_error_argnum                           OK
+[  67/  72] TestArcLength.test_1                                         OK
+[  68/  72] TestArcLength.test_2                                         OK
+[  69/  72] TestArcLength.test_error_argnum                              OK
+[  70/  72] TestArrowedLine.test_1                                       OK
+[  71/  72] TestArrowedLine.test_2                                       OK
+[  72/  72] TestArrowedLine.test_error_argnum                            OK
+
+
+Totals:
+  70 Passed, 0 Failed, 2 Incomplete
+  Elapsed time is 2.108639 seconds.

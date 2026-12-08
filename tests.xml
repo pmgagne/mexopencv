@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="mexopencv" timestamp="2026-12-07T22:31:30" time="0.000012" tests="0" errors="0" failures="0" skip="0">
+<testsuite name="mexopencv" timestamp="2026-12-07T22:44:15" time="0.000009" tests="0" errors="0" failures="0" skip="0">
 <properties>
 <property name="computer" value="aarch64-apple-darwin27.0.0"/>
 <property name="software" value="Octave 11.3.0"/>
