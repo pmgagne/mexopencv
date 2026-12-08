@@ -1,34 +1,495 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="mexopencv" timestamp="2026-12-08T09:29:32" time="0.202574" tests="31" errors="0" failures="0" skip="1">
+<testsuite name="mexopencv" timestamp="2026-12-08T09:33:55" time="24.058402" tests="288" errors="0" failures="0" skip="26">
 <properties>
 <property name="computer" value="aarch64-apple-darwin27.0.0"/>
 <property name="software" value="Octave 11.3.0"/>
 <property name="opencv" value="5.1.0"/>
 </properties>
-<testcase classname="TestBlobFromImage" name="test_1" time="0.064585"></testcase>
-<testcase classname="TestBlobFromImage" name="test_crop" time="0.000228"></testcase>
-<testcase classname="TestBlobFromImage" name="test_depth" time="0.000178"></testcase>
-<testcase classname="TestBlobFromImage" name="test_error_argnum" time="0.000629"></testcase>
-<testcase classname="TestBlobFromImage" name="test_interp" time="0.000207"></testcase>
-<testcase classname="TestBlobFromImage" name="testimg" time="0.001462"></testcase>
-<testcase classname="TestGetAvailableTargets" name="test_1" time="0.003719"></testcase>
-<testcase classname="TestGetAvailableTargets" name="test_default" time="0.000087"></testcase>
-<testcase classname="TestGetAvailableTargets" name="test_error_argnum" time="0.000273"></testcase>
-<testcase classname="TestModel" name="test_class_types" time="0.014141"></testcase>
-<testcase classname="TestModel" name="test_classification" time="0.046795"></testcase>
-<testcase classname="TestModel" name="test_error" time="0.000686"></testcase>
-<testcase classname="TestModel" name="test_model" time="0.013272"></testcase>
-<testcase classname="TestModel" name="test_softmax_option" time="0.004961"></testcase>
-<testcase classname="TestNMSBoxesBatched" name="test_1" time="0.003071"></testcase>
-<testcase classname="TestNMSBoxesBatched" name="test_error_argnum" time="0.000265"></testcase>
-<testcase classname="TestNMSBoxesBatched" name="test_topk" time="0.000126"></testcase>
-<testcase classname="TestReadNetFromONNX" name="test_1" time="0.005062"></testcase>
-<testcase classname="TestReadNetFromONNX" name="test_engine" time="0.010285"></testcase>
-<testcase classname="TestReadNetFromONNX" name="test_error" time="0.000651"></testcase>
-<testcase classname="TestReadNetFromONNX" name="test_error_engine" time="0.000324"></testcase>
-<testcase classname="TestReadTensorFromONNX" name="test_1" time="0.000696">
+<testcase classname="TestAdaptiveManifoldFilter" name="test_1" time="0.219050"></testcase>
+<testcase classname="TestAdaptiveManifoldFilter" name="test_2" time="0.044486"></testcase>
+<testcase classname="TestAffineFeature2D" name="test_detect_img" time="0.000943">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_detect_img at line 14 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestAffineFeature2D" name="test_error_1" time="0.080789"></testcase>
+<testcase classname="TestAnisotropicDiffusion" name="test_1" time="0.091242"></testcase>
+<testcase classname="TestAnisotropicDiffusion" name="test_error_argnum" time="0.000527"></testcase>
+<testcase classname="TestApplyChannelGains" name="test_1" time="0.084903"></testcase>
+<testcase classname="TestApplyChannelGains" name="test_error_argnum" time="0.000480"></testcase>
+<testcase classname="TestBIF" name="test_1" time="0.101725"></testcase>
+<testcase classname="TestBackgroundSubtractorCNT" name="test_1" time="0.082924"></testcase>
+<testcase classname="TestBackgroundSubtractorGMG" name="test_1" time="0.079784"></testcase>
+<testcase classname="TestBackgroundSubtractorGSOC" name="test_1" time="0.099457"></testcase>
+<testcase classname="TestBackgroundSubtractorLSBP" name="test_1" time="0.094163"></testcase>
+<testcase classname="TestBackgroundSubtractorLSBP" name="test_2" time="0.034574"></testcase>
+<testcase classname="TestBackgroundSubtractorMOG" name="test_1" time="0.079741"></testcase>
+<testcase classname="TestBasicFaceRecognizer" name="test_1" time="0.107690"></testcase>
+<testcase classname="TestBasicFaceRecognizer" name="test_labels_info" time="0.000430"></testcase>
+<testcase classname="TestBasicFaceRecognizer" name="test_save_load" time="0.095887"></testcase>
+<testcase classname="TestBilateralTextureFilter" name="test_error_argnum" time="0.084831"></testcase>
+<testcase classname="TestBilateralTextureFilter" name="test_simple" time="0.147783"></testcase>
+<testcase classname="TestBinaryDescriptor" name="test_detectAndCompute" time="0.097324"></testcase>
+<testcase classname="TestBinaryDescriptor" name="test_detectAndCompute_providedKeyLines" time="0.007123"></testcase>
+<testcase classname="TestBinaryDescriptor" name="test_detect_compute_img" time="0.008852"></testcase>
+<testcase classname="TestBinaryDescriptor" name="test_detect_compute_imgset" time="0.013719"></testcase>
+<testcase classname="TestBinaryDescriptor" name="test_detect_mask" time="0.004860"></testcase>
+<testcase classname="TestBinaryDescriptorMatcher" name="test_closest_image" time="0.000486">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_closest_image at line 67 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestBinaryDescriptorMatcher" name="test_matcher" time="0.000422">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_matcher at line 13 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestBinaryDescriptorMatcher" name="test_matcher_mask" time="0.084375"></testcase>
+<testcase classname="TestBm3dDenoising" name="test_1" time="0.523250"></testcase>
+<testcase classname="TestBm3dDenoising" name="test_error_argnum" time="0.000357"></testcase>
+<testcase classname="TestBoardDump" name="test_board" time="0.100557"></testcase>
+<testcase classname="TestBoardDump" name="test_board_charuco" time="0.009987"></testcase>
+<testcase classname="TestBoardDump" name="test_board_grid" time="0.009228"></testcase>
+<testcase classname="TestBoardDump" name="test_board_struct" time="0.007938"></testcase>
+<testcase classname="TestBoardDump" name="test_error_argnum" time="0.000327"></testcase>
+<testcase classname="TestBoostDesc" name="test_compute_img" time="0.152112"></testcase>
+<testcase classname="TestBoostDesc" name="test_compute_imgset" time="0.097829"></testcase>
+<testcase classname="TestBoostDesc" name="test_error_1" time="0.000541"></testcase>
+<testcase classname="TestBriefDescriptorExtractor" name="test_compute_img" time="0.111093"></testcase>
+<testcase classname="TestBriefDescriptorExtractor" name="test_compute_imgset" time="0.021915"></testcase>
+<testcase classname="TestBriefDescriptorExtractor" name="test_error_1" time="0.000566"></testcase>
+<testcase classname="TestBrightEdges" name="test_1" time="0.091281"></testcase>
+<testcase classname="TestCalcGlobalOrientation" name="test_1" time="0.000089"></testcase>
+<testcase classname="TestCalcGlobalOrientation" name="test_error_argnum" time="0.081781"></testcase>
+<testcase classname="TestCalcMotionGradient" name="test_1" time="0.000116"></testcase>
+<testcase classname="TestCalcMotionGradient" name="test_error_argnum" time="0.083765"></testcase>
+<testcase classname="TestCalcOpticalFlowDF" name="test_1" time="0.098042"></testcase>
+<testcase classname="TestCalcOpticalFlowDF" name="test_2" time="0.203453"></testcase>
+<testcase classname="TestCalcOpticalFlowDF" name="test_error_argnum" time="0.000367"></testcase>
+<testcase classname="TestCalcOpticalFlowSF" name="test_1" time="0.085019"></testcase>
+<testcase classname="TestCalcOpticalFlowSF" name="test_2" time="0.097528"></testcase>
+<testcase classname="TestCalcOpticalFlowSF" name="test_error_argnum" time="0.000359"></testcase>
+<testcase classname="TestCalcOpticalFlowSparseToDense" name="test_1" time="0.000405">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_1 at line 8 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestCalcOpticalFlowSparseToDense" name="test_2" time="0.103815"></testcase>
+<testcase classname="TestCalcOpticalFlowSparseToDense" name="test_error_argnum" time="0.000428"></testcase>
+<testcase classname="TestCalibrateCameraAruco" name="test_1" time="0.109196"></testcase>
+<testcase classname="TestCalibrateCameraAruco" name="test_error_argnum" time="0.000491"></testcase>
+<testcase classname="TestCalibrateCameraCharuco" name="test_1" time="0.089136"></testcase>
+<testcase classname="TestCalibrateCameraCharuco" name="test_error_argnum" time="0.000493"></testcase>
+<testcase classname="TestContourFitting" name="test_contourSampling" time="0.089269"></testcase>
+<testcase classname="TestContourFitting" name="test_estimateTransformation" time="0.008475"></testcase>
+<testcase classname="TestContourFitting" name="test_estimateTransformation_2" time="0.014058"></testcase>
+<testcase classname="TestContourFitting" name="test_fourierDescriptor" time="0.005503"></testcase>
+<testcase classname="TestContourFitting" name="test_transformFD" time="0.007377"></testcase>
+<testcase classname="TestContourFitting" name="test_transformFD_2" time="0.003584"></testcase>
+<testcase classname="TestCovarianceEstimation" name="test_1" time="0.078587"></testcase>
+<testcase classname="TestCovarianceEstimation" name="test_2" time="0.000423"></testcase>
+<testcase classname="TestCovarianceEstimation" name="test_error_argnum" time="0.000410"></testcase>
+<testcase classname="TestDAISY" name="test_compute_all" time="0.000582">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_compute_all at line 40 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestDAISY" name="test_compute_img" time="0.115893"></testcase>
+<testcase classname="TestDAISY" name="test_compute_imgset" time="0.037313"></testcase>
+<testcase classname="TestDAISY" name="test_error_1" time="0.000560"></testcase>
+<testcase classname="TestDISOpticalFlow" name="test_1" time="0.000391">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_1 at line 8 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestDISOpticalFlow" name="test_2" time="0.096203"></testcase>
+<testcase classname="TestDPMDetector" name="test_cat" time="0.640503"></testcase>
+<testcase classname="TestDPMDetector" name="test_multiple_models" time="0.000502">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_multiple_models at line 35 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestDTFilter" name="test_1" time="0.091623"></testcase>
+<testcase classname="TestDTFilter" name="test_2" time="0.003779"></testcase>
+<testcase classname="TestDataset" name="test_1" time="0.087390"></testcase>
+<testcase classname="TestDataset" name="test_mnist" time="0.000695">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_mnist at line 23 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestDctDenoising" name="test_error_argnum" time="0.084695"></testcase>
+<testcase classname="TestDctDenoising" name="test_gray" time="0.056190"></testcase>
+<testcase classname="TestDctDenoising" name="test_rgb1" time="0.078076"></testcase>
+<testcase classname="TestDctDenoising" name="test_rgb2" time="0.217731"></testcase>
+<testcase classname="TestDetectCharucoDiamond" name="test_1" time="0.276051"></testcase>
+<testcase classname="TestDetectCharucoDiamond" name="test_error_argnum" time="0.000665"></testcase>
+<testcase classname="TestDetectMarkers" name="test_1" time="0.096553"></testcase>
+<testcase classname="TestDetectMarkers" name="test_error_argnum" time="0.000747"></testcase>
+<testcase classname="TestDictionaryDump" name="test_dict_custom_deterministic" time="0.155445"></testcase>
+<testcase classname="TestDictionaryDump" name="test_dict_custom_struct" time="0.019026"></testcase>
+<testcase classname="TestDictionaryDump" name="test_dict_manual" time="0.001990"></testcase>
+<testcase classname="TestDictionaryDump" name="test_dict_manual_struct" time="0.002068"></testcase>
+<testcase classname="TestDictionaryDump" name="test_dict_predefined" time="0.008521"></testcase>
+<testcase classname="TestDictionaryDump" name="test_dict_predefined_manual" time="0.008480"></testcase>
+<testcase classname="TestDictionaryDump" name="test_dict_predefined_string" time="0.019759"></testcase>
+<testcase classname="TestDictionaryDump" name="test_dict_predefined_string_all" time="0.018108"></testcase>
+<testcase classname="TestDictionaryDump" name="test_dict_predefined_struct" time="0.008183"></testcase>
+<testcase classname="TestDictionaryDump" name="test_error_argnum" time="0.000359"></testcase>
+<testcase classname="TestDisparityWLSFilter" name="test_create_matcher" time="0.114404"></testcase>
+<testcase classname="TestDisparityWLSFilter" name="test_filter_conf" time="0.030308"></testcase>
+<testcase classname="TestDisparityWLSFilter" name="test_filter_no_conf" time="0.010580"></testcase>
+<testcase classname="TestDisparityWLSFilter" name="test_ground_truth" time="0.037124"></testcase>
+<testcase classname="TestDrawAxis" name="test_1" time="0.080336"></testcase>
+<testcase classname="TestDrawAxis" name="test_error_argnum" time="0.000436"></testcase>
+<testcase classname="TestDrawCharucoBoard" name="test_1" time="0.085561"></testcase>
+<testcase classname="TestDrawCharucoBoard" name="test_error_argnum" time="0.000555"></testcase>
+<testcase classname="TestDrawCharucoDiamond" name="test_1" time="0.000392"></testcase>
+<testcase classname="TestDrawCharucoDiamond" name="test_2" time="0.000354"></testcase>
+<testcase classname="TestDrawCharucoDiamond" name="test_error_argnum" time="0.000457"></testcase>
+<testcase classname="TestDrawDetectedCornersCharuco" name="test_1" time="0.190525"></testcase>
+<testcase classname="TestDrawDetectedCornersCharuco" name="test_error_argnum" time="0.000767"></testcase>
+<testcase classname="TestDrawDetectedDiamonds" name="test_1" time="0.089456"></testcase>
+<testcase classname="TestDrawDetectedDiamonds" name="test_error_argnum" time="0.000803"></testcase>
+<testcase classname="TestDrawDetectedMarkers" name="test_1" time="0.088111"></testcase>
+<testcase classname="TestDrawDetectedMarkers" name="test_error_argnum" time="0.000778"></testcase>
+<testcase classname="TestDrawKeylines" name="test_1" time="0.214454"></testcase>
+<testcase classname="TestDrawKeylines" name="test_2" time="0.027847"></testcase>
+<testcase classname="TestDrawKeylines" name="test_error_argnum" time="0.000461"></testcase>
+<testcase classname="TestDrawLineMatches" name="test_1" time="0.132915"></testcase>
+<testcase classname="TestDrawLineMatches" name="test_2" time="0.033148"></testcase>
+<testcase classname="TestDrawLineMatches" name="test_error_argnum" time="0.000427"></testcase>
+<testcase classname="TestDrawMarkerAruco" name="test_1" time="0.000195"></testcase>
+<testcase classname="TestDrawMarkerAruco" name="test_2" time="0.000157"></testcase>
+<testcase classname="TestDrawMarkerAruco" name="test_error_argnum" time="0.000259"></testcase>
+<testcase classname="TestDrawPlanarBoard" name="test_1" time="0.084638"></testcase>
+<testcase classname="TestDrawPlanarBoard" name="test_error_argnum" time="0.000471"></testcase>
+<testcase classname="TestEdgeAwareInterpolator" name="test_1" time="0.105620"></testcase>
+<testcase classname="TestEdgeBoxes" name="test_1" time="0.711565"></testcase>
+<testcase classname="TestEstimatePoseBoard" name="test_1" time="0.205099"></testcase>
+<testcase classname="TestEstimatePoseBoard" name="test_error_argnum" time="0.000734"></testcase>
+<testcase classname="TestEstimatePoseCharucoBoard" name="test_1" time="0.093450"></testcase>
+<testcase classname="TestEstimatePoseCharucoBoard" name="test_error_argnum" time="0.000786"></testcase>
+<testcase classname="TestEstimatePoseSingleMarkers" name="test_1" time="0.093393"></testcase>
+<testcase classname="TestEstimatePoseSingleMarkers" name="test_error_argnum" time="0.000815"></testcase>
+<testcase classname="TestFASTForPointSet" name="test_1" time="0.101991"></testcase>
+<testcase classname="TestFASTForPointSet" name="test_error_argnum" time="0.000585"></testcase>
+<testcase classname="TestFREAK" name="test_compute_img" time="0.116781"></testcase>
+<testcase classname="TestFREAK" name="test_compute_imgset" time="0.035107"></testcase>
+<testcase classname="TestFREAK" name="test_error_1" time="0.000594"></testcase>
+<testcase classname="TestFacemark" name="test_create" time="0.176965"></testcase>
+<testcase classname="TestFacemark" name="test_custom_detector" time="0.001031">
+<skipped type="mexopencv:testskip" message="undefined function">
+error: undefined function
+error: called from
+    test_custom_detector at line 43 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestFacemark" name="test_default_detector" time="0.008770"></testcase>
+<testcase classname="TestFacemark" name="test_detect" time="0.399543"></testcase>
+<testcase classname="TestFacemark" name="test_haar_detect" time="0.003182"></testcase>
+<testcase classname="TestFacemark" name="test_load_data_1" time="0.000443">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_load_data_1 at line 143 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestFacemark" name="test_load_data_2" time="0.000386">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_load_data_2 at line 161 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestFacemark" name="test_load_data_3" time="0.000392">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_load_data_3 at line 178 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestFacemark" name="test_load_dataset_list" time="0.000394">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_load_dataset_list at line 127 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestFacemark" name="test_train" time="0.000396">
+<skipped type="mexopencv:testskip" message="slow">
+error: slow
+error: called from
+    test_train at line 66 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestFacemarkKazemi" name="test_create" time="0.088620"></testcase>
+<testcase classname="TestFacemarkKazemi" name="test_custom_detector" time="0.000762">
+<skipped type="mexopencv:testskip" message="undefined function">
+error: undefined function
+error: called from
+    test_custom_detector at line 18 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestFacemarkKazemi" name="test_detect" time="0.000654">
+<skipped type="mexopencv:testskip" message="undefined function">
+error: undefined function
+error: called from
+    test_detect at line 65 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestFacemarkKazemi" name="test_train" time="0.000564">
+<skipped type="mexopencv:testskip" message="slow">
+error: slow
+error: called from
+    test_train at line 36 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestFastGlobalSmootherFilter" name="test_1" time="0.095604"></testcase>
+<testcase classname="TestFastGlobalSmootherFilter" name="test_2" time="0.011729"></testcase>
+<testcase classname="TestFastHoughTransform" name="test_1" time="0.092680"></testcase>
+<testcase classname="TestFastHoughTransform" name="test_error_argnum" time="0.000491"></testcase>
+<testcase classname="TestFastLineDetector" name="test_1" time="0.089578"></testcase>
+<testcase classname="TestGPCForest" name="test_1" time="4.337879"></testcase>
+<testcase classname="TestGetBoardObjectAndImagePoints" name="test_1" time="0.128878"></testcase>
+<testcase classname="TestGetBoardObjectAndImagePoints" name="test_error_argnum" time="0.000443"></testcase>
+<testcase classname="TestGradientDeriche" name="test_1" time="0.114452"></testcase>
+<testcase classname="TestGradientDeriche" name="test_error_argnum" time="0.000442"></testcase>
+<testcase classname="TestGradientPaillou" name="test_1" time="0.126994"></testcase>
+<testcase classname="TestGradientPaillou" name="test_error_argnum" time="0.000461"></testcase>
+<testcase classname="TestGraphSegmentation" name="test_1" time="0.184638"></testcase>
+<testcase classname="TestGrayworldWB" name="test_1" time="0.083044"></testcase>
+<testcase classname="TestGuidedFilter" name="test_1" time="0.087575"></testcase>
+<testcase classname="TestGuidedFilter" name="test_2" time="0.004745"></testcase>
+<testcase classname="TestHarrisLaplaceFeatureDetector" name="test_detect_img" time="0.115359"></testcase>
+<testcase classname="TestHarrisLaplaceFeatureDetector" name="test_detect_imgset" time="0.034354"></testcase>
+<testcase classname="TestHarrisLaplaceFeatureDetector" name="test_detect_mask" time="0.016880"></testcase>
+<testcase classname="TestHarrisLaplaceFeatureDetector" name="test_error_1" time="0.000616"></testcase>
+<testcase classname="TestHfsSegment" name="test_1" time="0.160402"></testcase>
+<testcase classname="TestHoughPoint2Line" name="test_1" time="0.087636"></testcase>
+<testcase classname="TestHoughPoint2Line" name="test_error_argnum" time="0.000484"></testcase>
+<testcase classname="TestImgHash" name="test_1" time="0.104148"></testcase>
+<testcase classname="TestImgHash" name="test_2" time="0.010393"></testcase>
+<testcase classname="TestInferBbox" name="test_1" time="0.001570">
 <skipped type="mexopencv:testskip" message="missing data">
 error: missing data
+error: called from
+    load_squeezedet at line 59 column 9
+    test_1 at line 10 column 13
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestInferBbox" name="test_error_argnum" time="0.079880"></testcase>
+<testcase classname="TestInpaint2" name="test_CIE_Lab" time="0.300345"></testcase>
+<testcase classname="TestInpaint2" name="test_error_argnum" time="0.000394"></testcase>
+<testcase classname="TestInpaint2" name="test_grayscale" time="0.000393">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_grayscale at line 30 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestInterpolateCornersCharuco" name="test_1" time="0.003285"></testcase>
+<testcase classname="TestInterpolateCornersCharuco" name="test_error_argnum" time="0.000287"></testcase>
+<testcase classname="TestJointBilateralFilter" name="test_1" time="0.089671"></testcase>
+<testcase classname="TestJointBilateralFilter" name="test_error_argnum" time="0.000472"></testcase>
+<testcase classname="TestL0Smooth" name="test_1" time="0.129592"></testcase>
+<testcase classname="TestL0Smooth" name="test_error_argnum" time="0.000450"></testcase>
+<testcase classname="TestLATCH" name="test_compute_img" time="0.115337"></testcase>
+<testcase classname="TestLATCH" name="test_compute_imgset" time="0.041672"></testcase>
+<testcase classname="TestLATCH" name="test_error_1" time="0.000615"></testcase>
+<testcase classname="TestLBPHFaceRecognizer" name="test_1" time="0.116423"></testcase>
+<testcase classname="TestLBPHFaceRecognizer" name="test_labels_info" time="0.000371"></testcase>
+<testcase classname="TestLBPHFaceRecognizer" name="test_save_load" time="0.036313"></testcase>
+<testcase classname="TestLSDDetector" name="test_detect_img" time="0.014138"></testcase>
+<testcase classname="TestLSDDetector" name="test_detect_imgset" time="0.025174"></testcase>
+<testcase classname="TestLSDDetector" name="test_detect_mask" time="0.012894"></testcase>
+<testcase classname="TestLUCID" name="test_compute_img" time="0.098187"></testcase>
+<testcase classname="TestLUCID" name="test_compute_imgset" time="0.017495"></testcase>
+<testcase classname="TestLUCID" name="test_error_1" time="0.000651"></testcase>
+<testcase classname="TestLearningBasedWB" name="test_1" time="0.083505"></testcase>
+<testcase classname="TestMSDDetector" name="test_detect_img" time="0.142817"></testcase>
+<testcase classname="TestMSDDetector" name="test_detect_imgset" time="0.096579"></testcase>
+<testcase classname="TestMSDDetector" name="test_detect_mask" time="0.049600"></testcase>
+<testcase classname="TestMSDDetector" name="test_error_1" time="0.000613"></testcase>
+<testcase classname="TestMatchGMS" name="test_1" time="0.251814"></testcase>
+<testcase classname="TestMatchGMS" name="test_error_argnum" time="0.000448"></testcase>
+<testcase classname="TestMotionSaliencyBinWangApr2014" name="test_1" time="0.195634"></testcase>
+<testcase classname="TestNiBlackThreshold" name="test_1" time="0.085084"></testcase>
+<testcase classname="TestNiBlackThreshold" name="test_2" time="0.003401"></testcase>
+<testcase classname="TestNiBlackThreshold" name="test_error_argnum" time="0.000751"></testcase>
+<testcase classname="TestObjectnessBING" name="test_1" time="0.655973"></testcase>
+<testcase classname="TestOpticalFlowPCAFlow" name="test_1" time="0.000408">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_1 at line 8 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestOpticalFlowPCAFlow" name="test_2" time="0.105042"></testcase>
+<testcase classname="TestPCTSignatures" name="test_1" time="0.111716"></testcase>
+<testcase classname="TestPCTSignatures" name="test_2" time="0.000287"></testcase>
+<testcase classname="TestPCTSignaturesSQFD" name="test_1" time="0.111919"></testcase>
+<testcase classname="TestPeiLinNormalization" name="test_1" time="0.084052"></testcase>
+<testcase classname="TestPeiLinNormalization" name="test_error_argnum" time="0.000519"></testcase>
+<testcase classname="TestPlot2d" name="test_error_argnum" time="0.088426"></testcase>
+<testcase classname="TestPlot2d" name="test_xy" time="0.002041"></testcase>
+<testcase classname="TestPlot2d" name="test_y" time="0.002537"></testcase>
+<testcase classname="TestReadOpticalFlow" name="test_1" time="0.087627"></testcase>
+<testcase classname="TestReadOpticalFlow" name="test_error_argnum" time="0.000605"></testcase>
+<testcase classname="TestRefineDetectedMarkers" name="test_1" time="0.147392"></testcase>
+<testcase classname="TestRefineDetectedMarkers" name="test_error_argnum" time="0.000475"></testcase>
+<testcase classname="TestRetina" name="test_methods" time="0.087577"></testcase>
+<testcase classname="TestRetina" name="test_params" time="0.005432"></testcase>
+<testcase classname="TestRetina" name="test_run" time="0.058217"></testcase>
+<testcase classname="TestRetina" name="test_tonemap" time="0.042196"></testcase>
+<testcase classname="TestRetinaFastToneMapping" name="test_tonemap" time="0.000474">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_tonemap at line 8 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestRidgeDetectionFilter" name="test_1" time="0.081547"></testcase>
+<testcase classname="TestRollingGuidanceFilter" name="test_1" time="0.096794"></testcase>
+<testcase classname="TestRollingGuidanceFilter" name="test_error_argnum" time="0.000555"></testcase>
+<testcase classname="TestSIFT" name="test_detectAndCompute" time="0.114340"></testcase>
+<testcase classname="TestSIFT" name="test_detectAndCompute_providedKeypoints" time="0.023444"></testcase>
+<testcase classname="TestSIFT" name="test_detect_compute_img" time="0.028075"></testcase>
+<testcase classname="TestSIFT" name="test_detect_compute_imgset" time="0.050768"></testcase>
+<testcase classname="TestSIFT" name="test_detect_mask" time="0.012853"></testcase>
+<testcase classname="TestSIFT" name="test_error_1" time="0.000611"></testcase>
+<testcase classname="TestSURF" name="test_detectAndCompute" time="0.108711"></testcase>
+<testcase classname="TestSURF" name="test_detectAndCompute_providedKeypoints" time="0.013691"></testcase>
+<testcase classname="TestSURF" name="test_detect_compute_img" time="0.028675"></testcase>
+<testcase classname="TestSURF" name="test_detect_compute_imgset" time="0.053017"></testcase>
+<testcase classname="TestSURF" name="test_detect_mask" time="0.009151"></testcase>
+<testcase classname="TestSURF" name="test_error_1" time="0.000620"></testcase>
+<testcase classname="TestSegmentMotion" name="test_1" time="0.000056"></testcase>
+<testcase classname="TestSegmentMotion" name="test_error_argnum" time="0.085253"></testcase>
+<testcase classname="TestSelectiveSearchSegmentation" name="test_1" time="0.835619"></testcase>
+<testcase classname="TestSimpleWB" name="test_32f" time="0.092109"></testcase>
+<testcase classname="TestSimpleWB" name="test_8u" time="0.003045"></testcase>
+<testcase classname="TestStarDetector" name="test_detect_img" time="0.096034"></testcase>
+<testcase classname="TestStarDetector" name="test_detect_imgset" time="0.013468"></testcase>
+<testcase classname="TestStarDetector" name="test_detect_mask" time="0.006907"></testcase>
+<testcase classname="TestStarDetector" name="test_error_1" time="0.000810"></testcase>
+<testcase classname="TestStaticSaliencyFineGrained" name="test_1" time="0.152534"></testcase>
+<testcase classname="TestStaticSaliencySpectralResidual" name="test_1" time="0.112487"></testcase>
+<testcase classname="TestStructuredEdgeDetection" name="test_1" time="0.510296"></testcase>
+<testcase classname="TestStructuredEdgeDetection" name="test_custom_feat_extract" time="0.000600">
+<skipped type="mexopencv:testskip" message="undefined function">
+error: undefined function
+error: called from
+    test_custom_feat_extract at line 32 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestStructuredEdgeDetection" name="test_get_features" time="0.012136"></testcase>
+<testcase classname="TestSuperpixelLSC" name="test_1" time="0.000458">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
 error: called from
     test_1 at line 9 column 17
     UnitTest&gt;testcase_run at line 453 column 17
@@ -37,13 +498,61 @@ error: called from
 
 </skipped>
 </testcase>
-<testcase classname="TestReadTensorFromONNX" name="test_error" time="0.003041"></testcase>
-<testcase classname="TestSoftNMSBoxes" name="test_1" time="0.002759"></testcase>
-<testcase classname="TestSoftNMSBoxes" name="test_error_argnum" time="0.000241"></testcase>
-<testcase classname="TestSoftNMSBoxes" name="test_linear" time="0.000143"></testcase>
-<testcase classname="TestTextModel" name="test_db" time="0.005337"></testcase>
-<testcase classname="TestTextModel" name="test_east" time="0.005388"></testcase>
-<testcase classname="TestTextModel" name="test_error" time="0.001062"></testcase>
-<testcase classname="TestTextModel" name="test_text_recognition" time="0.005176"></testcase>
-<testcase classname="TestTextModel" name="test_tokenizer" time="0.003129"></testcase>
+<testcase classname="TestSuperpixelSEEDS" name="test_1" time="0.093837"></testcase>
+<testcase classname="TestSuperpixelSLIC" name="test_1" time="0.000624">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_1 at line 8 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestSyntheticSequenceGenerator" name="test_1" time="0.132653"></testcase>
+<testcase classname="TestTextDetectorCNN" name="test_1" time="0.002669">
+<skipped type="mexopencv:testskip" message="missing data">
+error: missing data
+error: called from
+    load_textdetecotr_cnn at line 30 column 9
+    test_1 at line 9 column 13
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestThinning" name="test_1" time="0.085271"></testcase>
+<testcase classname="TestThinning" name="test_error_argnum" time="0.000478"></testcase>
+<testcase classname="TestTracker" name="test_csrt" time="0.021504"></testcase>
+<testcase classname="TestTracker" name="test_error" time="0.000699"></testcase>
+<testcase classname="TestTracker" name="test_kcf" time="0.001794"></testcase>
+<testcase classname="TestTracker" name="test_mil" time="0.063496"></testcase>
+<testcase classname="TestTracker" name="test_params" time="0.006410"></testcase>
+<testcase classname="TestTransientAreasSegmentationModule" name="test_params" time="0.087087"></testcase>
+<testcase classname="TestTransientAreasSegmentationModule" name="test_run" time="0.139585"></testcase>
+<testcase classname="TestUpdateMotionHistory" name="test_1" time="0.000064"></testcase>
+<testcase classname="TestUpdateMotionHistory" name="test_error_argnum" time="0.086317"></testcase>
+<testcase classname="TestVGG" name="test_compute_img" time="0.470533"></testcase>
+<testcase classname="TestVGG" name="test_compute_imgset" time="0.762158"></testcase>
+<testcase classname="TestVGG" name="test_error_1" time="0.000672"></testcase>
+<testcase classname="TestVariationalRefinement" name="test_1" time="0.081708"></testcase>
+<testcase classname="TestVariationalRefinement" name="test_2" time="0.016361"></testcase>
+<testcase classname="TestWBDetector" name="test_1" time="0.078325"></testcase>
+<testcase classname="TestWBDetector" name="test_2" time="0.000654">
+<skipped type="mexopencv:testskip" message="todo">
+error: todo
+error: called from
+    test_2 at line 14 column 17
+    UnitTest&gt;testcase_run at line 453 column 17
+    UnitTest&gt;testsuite_run at line 420 column 9
+    UnitTest at line 78 column 6
+
+</skipped>
+</testcase>
+<testcase classname="TestWeightedMedianFilter" name="test_1" time="0.302996"></testcase>
+<testcase classname="TestWeightedMedianFilter" name="test_error_argnum" time="0.000440"></testcase>
+<testcase classname="TestWriteOpticalFlow" name="test_1" time="0.000665"></testcase>
+<testcase classname="TestWriteOpticalFlow" name="test_error_argnum" time="0.000292"></testcase>
 </testsuite>
