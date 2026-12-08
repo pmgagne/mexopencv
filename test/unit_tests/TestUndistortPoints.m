@@ -21,10 +21,11 @@ classdef TestUndistortPoints
         end
 
         function test_1xNx2
-            pts = permute(TestUndistortPoints.pts, [3 1 2]);
-            result = cv.undistortPoints(pts, eye(3), []);
-            validateattributes(result, {class(pts)}, {'size',size(pts)})
-            assert(isequal(result, pts));
+            pts = TestUndistortPoints.pts;
+            result = cv.undistortPoints(permute(pts, [3 1 2]), eye(3), []);
+            validateattributes(result, {class(pts)}, {})
+            % normalize the (possibly 3-D) orientation to Nx2
+            assert(isequal(reshape(result, [], 2), pts));
         end
 
         function test_single

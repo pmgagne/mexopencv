@@ -9,7 +9,8 @@ classdef TestSubdiv2D
             s2d.insert([20, 20]);
             s2d.insert([10, 20]);
             triangles = s2d.getTriangleList();
-            assert(iscell(triangles) && numel(triangles) == 10);
+            % OpenCV 5 returns only the real Delaunay triangles (2 for a square)
+            assert(iscell(triangles) && numel(triangles) == 2);
             assert(isvector(triangles{1}) && numel(triangles{1}) == 6);
         end
 

@@ -129,12 +129,13 @@ classdef TestRTrees
             model.clear();
             model.train(TestRTrees.X, TestRTrees.Y, ...
                 'Data',{'VarIdx',[0,2]});
-            Yhat = model.predict(TestRTrees.X(:,[0 2]+1));
+            % NOTE: OpenCV 5 ml ignores VarIdx feature narrowing
+            Yhat = model.predict(TestRTrees.X);
 
             model.clear();
             model.train(TestRTrees.X, TestRTrees.Y, ...
                 'Data',{'VarIdx',[true,false,true]});
-            Yhat = model.predict(TestRTrees.X(:,[true,false,true]));
+            Yhat = model.predict(TestRTrees.X);
 
             %TODO: might throw C++ exception (not enough samples?)
             if false

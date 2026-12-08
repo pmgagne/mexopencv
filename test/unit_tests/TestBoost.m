@@ -71,12 +71,13 @@ classdef TestBoost
             model.clear();
             model.train(TestBoost.X, TestBoost.Y, ...
                 'Data',{'VarIdx',[0,2]});
-            Yhat = model.predict(TestBoost.X(:,[0 2]+1));
+            % NOTE: OpenCV 5 ml ignores VarIdx feature narrowing
+            Yhat = model.predict(TestBoost.X);
 
             model.clear();
             model.train(TestBoost.X, TestBoost.Y, ...
                 'Data',{'VarIdx',[true,false,true]});
-            Yhat = model.predict(TestBoost.X(:,[true,false,true]));
+            Yhat = model.predict(TestBoost.X);
 
             %TODO: might throw C++ exception (not enough samples?)
             if false

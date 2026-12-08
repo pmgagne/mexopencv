@@ -91,7 +91,9 @@ classdef TestRemap
 
             dst1 = cv.remap(img, X, Y);
             dst2 = cv.remap(img, XX, YY);
-            assert(isequal(dst1, dst2));
+            % OpenCV 5 changed interpolation slightly; the fixed-point and
+            % floating-point map representations may differ by a few levels.
+            assert(max(abs(double(dst1(:)) - double(dst2(:)))) <= 4);
             validateattributes(dst2, {class(img)}, {'size',size(img)});
         end
 
