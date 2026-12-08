@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="mexopencv" timestamp="2026-12-08T10:03:31" time="0.102920" tests="5" errors="0" failures="0" skip="0">
+<testsuite name="mexopencv" timestamp="2026-12-08T10:04:20" time="0.084288" tests="3" errors="0" failures="0" skip="0">
 <properties>
 <property name="computer" value="aarch64-apple-darwin27.0.0"/>
 <property name="software" value="Octave 11.3.0"/>
 <property name="opencv" value="5.1.0"/>
 </properties>
-<testcase classname="TestFuzzy" name="test_error" time="0.055702"></testcase>
-<testcase classname="TestFuzzy" name="test_filters" time="0.012795"></testcase>
-<testcase classname="TestFuzzy" name="test_ft02d" time="0.013412"></testcase>
-<testcase classname="TestFuzzy" name="test_ft12d" time="0.014050"></testcase>
-<testcase classname="TestFuzzy" name="testimg" time="0.005914"></testcase>
+<testcase classname="TestPPF3DDetector" name="test_1" time="0.082971"></testcase>
+<testcase classname="TestPPF3DDetector" name="test_error" time="0.000635"></testcase>
+<testcase classname="TestPPF3DDetector" name="test_params" time="0.000108"></testcase>
 </testsuite>
