@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="mexopencv" timestamp="2026-12-08T10:04:20" time="0.084288" tests="3" errors="0" failures="0" skip="0">
+<testsuite name="mexopencv" timestamp="2026-12-08T10:04:50" time="0.061570" tests="3" errors="0" failures="0" skip="0">
 <properties>
 <property name="computer" value="aarch64-apple-darwin27.0.0"/>
 <property name="software" value="Octave 11.3.0"/>
 <property name="opencv" value="5.1.0"/>
 </properties>
-<testcase classname="TestPPF3DDetector" name="test_1" time="0.082971"></testcase>
-<testcase classname="TestPPF3DDetector" name="test_error" time="0.000635"></testcase>
-<testcase classname="TestPPF3DDetector" name="test_params" time="0.000108"></testcase>
+<testcase classname="TestGrayCodePattern" name="test_1" time="0.059922"></testcase>
+<testcase classname="TestGrayCodePattern" name="test_error" time="0.000593"></testcase>
+<testcase classname="TestGrayCodePattern" name="test_thresholds" time="0.000269"></testcase>
 </testsuite>
