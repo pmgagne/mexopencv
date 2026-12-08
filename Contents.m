@@ -1,5 +1,5 @@
 % mexopencv
-% Version 3.4.12 (R2020b) 23-October-2020
+% Version 5.1.0 (OpenCV 5.1.0)
 %
 %% opencv:
 %

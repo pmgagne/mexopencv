@@ -7,7 +7,7 @@ mexopencv
 About this fork
 ---------------
 
-This fork was made in order to compile mexopencv with opencv 3.4.12.
+This fork was made in order to compile mexopencv with OpenCV 5.1.0.
 
 Compilation
 -----------
@@ -46,9 +46,9 @@ MATLAB's native data type and OpenCV data types. The package is suitable for
 fast prototyping of OpenCV application in MATLAB, use of OpenCV as an external
 toolbox in MATLAB, and development of custom MEX functions.
 
-The current version of mexopencv is compatible with OpenCV 3.4.11.
+The current version of mexopencv is compatible with OpenCV 5.1.0.
 
-For previous OpenCV 3.x versions, checkout the corresponding tags:
+For OpenCV 3.x versions, checkout the `master` branch (last tested with 3.4.11):
 
 - [v3.4.0][24]
 - [v3.3.1][23]
@@ -105,7 +105,7 @@ Build
 Prerequisite
 
 - [MATLAB][4] or [Octave][5] (>= 4.0.0)
-- [OpenCV][6] (3.4.11)
+- [OpenCV][6] (5.1.0)
 
 Depending on your platform, you also need the required build tools:
 
@@ -121,7 +121,7 @@ Refer to the [wiki][3] for detailed build instructions.
 OpenCV
 ------
 
-Currently, mexopencv targets the final **3.4.11** stable version of OpenCV. You
+Currently, mexopencv targets the final **5.1.0** stable version of OpenCV. You
 must build it against this exact version, rather than using the bleeding-edge
 dev-version of `opencv` and `opencv_contrib`. UNIX users should consider using
 a package manager to install OpenCV if available.
@@ -130,17 +130,17 @@ a package manager to install OpenCV if available.
 - [OpenCV contributed modules][8]
 
 **DO NOT use the "master" branch of `opencv` and `opencv_contrib`!**
-**Only the 3.4.11 release is supported by mexopencv.**
+**Only the 5.1.0 release is supported by mexopencv.**
 
 Linux
 -----
 
-First make sure you have OpenCV 3.4.11 installed in the system:
+First make sure you have OpenCV 5.1.0 installed in the system:
 
-- if applicable, install OpenCV 3 package available in your package manager
+- if applicable, install the OpenCV package available in your package manager
   (e.g., `libopencv-dev` in Debian/Ubuntu, `opencv-devel` in Fedora).
   Note that these packages are not always up-to-date, so you might need to use
-  older mexopencv versions to match their [opencv package][9] version.
+  another mexopencv branch to match their [opencv package][9] version.
 - otherwise, you can always build and install OpenCV from [source][7]:
 
         $ cd <opencv_build_dir>
@@ -152,7 +152,7 @@ At this point, you should make sure that the [`pkg-config`][10] command can
 identify and locate OpenCV libraries (if needed, set the `PKG_CONFIG_PATH`
 environment variable to help it find the `opencv.pc` file):
 
-    $ pkg-config --cflags --libs opencv
+    $ pkg-config --cflags --libs opencv5
 
 If you have all the prerequisites, go to the mexopencv directory and type:
 
@@ -191,10 +191,9 @@ OS X
 
 Currently, the recommended approach to install OpenCV in OS X is
 [Homebrew][11]. Install Homebrew first, and do the following to install
-OpenCV 3:
+OpenCV 5:
 
-    $ brew install pkg-config homebrew/science/opencv3
-    $ brew link opencv3
+    $ brew install pkg-config opencv
 
 Otherwise, you can build OpenCV from [source][7], similar to the Linux case.
 
