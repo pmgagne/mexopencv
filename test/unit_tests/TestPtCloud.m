@@ -3,9 +3,11 @@ classdef TestPtCloud
 
     methods (Static)
         function P = cloud()
-            % a small random point cloud (Nx3)
-            N = 100;
-            P = single([randn(N,3) + 1; randn(N,3) - 1]);
+            % a small deterministic point cloud (Nx3); avoids perturbing the
+            % global RNG state that other tests rely on
+            N = 60;
+            t = (1:N)';
+            P = single([sin(t) cos(t) t/N; sin(t)+0.5 cos(t)-0.5 t/N-0.5]);
         end
     end
 
