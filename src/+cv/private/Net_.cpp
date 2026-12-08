@@ -241,6 +241,16 @@ Ptr<Net> readNetFrom(const string &type,
         string bin(len==2 ? first->toString() : string());
         net = readNetFromModelOptimizer(xml, bin);
     }
+    else if (type == "ReadNet" || type == "Auto") {
+        nargchk(len>=1 && len<=4);
+        string model(first->toString()); ++first;
+        string config((len>=2) ? first->toString() : string());
+        if (len>=2) ++first;
+        string framework((len>=3) ? first->toString() : string());
+        if (len>=3) ++first;
+        int engine = (len>=4) ? first->toInt() : ENGINE_AUTO;
+        net = readNet(model, config, framework, engine);
+    }
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized network type %s", type.c_str());
