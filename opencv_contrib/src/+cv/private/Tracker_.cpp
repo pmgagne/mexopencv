@@ -47,6 +47,11 @@ void setField<string>(const MxArray& s, const char* name, string& out)
 {
     if (s.isField(name)) out = s.at(name).toString();
 }
+template <>
+void setField<Scalar>(const MxArray& s, const char* name, Scalar& out)
+{
+    if (s.isField(name)) out = s.at(name).toScalar();
+}
 
 TrackerMIL::Params toMILParams(const MxArray& arr)
 {
@@ -94,6 +99,45 @@ TrackerCSRT::Params toCSRTParams(const MxArray& arr)
         setField(arr, "scale_lr", p.scale_lr);
         setField(arr, "scale_step", p.scale_step);
         setField(arr, "psr_threshold", p.psr_threshold);
+    }
+    return p;
+}
+
+TrackerDaSiamRPN::Params toDaSiamRPNParams(const MxArray& arr)
+{
+    TrackerDaSiamRPN::Params p;
+    if (arr.isStruct() && arr.numel()==1) {
+        setField(arr, "model", p.model);
+        setField(arr, "kernel_cls1", p.kernel_cls1);
+        setField(arr, "kernel_r1", p.kernel_r1);
+        setField(arr, "backend", p.backend);
+        setField(arr, "target", p.target);
+    }
+    return p;
+}
+
+TrackerNano::Params toNanoParams(const MxArray& arr)
+{
+    TrackerNano::Params p;
+    if (arr.isStruct() && arr.numel()==1) {
+        setField(arr, "backbone", p.backbone);
+        setField(arr, "neckhead", p.neckhead);
+        setField(arr, "backend", p.backend);
+        setField(arr, "target", p.target);
+    }
+    return p;
+}
+
+TrackerVit::Params toVitParams(const MxArray& arr)
+{
+    TrackerVit::Params p;
+    if (arr.isStruct() && arr.numel()==1) {
+        setField(arr, "net", p.net);
+        setField(arr, "backend", p.backend);
+        setField(arr, "target", p.target);
+        setField(arr, "meanvalue", p.meanvalue);
+        setField(arr, "stdvalue", p.stdvalue);
+        setField(arr, "tracking_score_threshold", p.tracking_score_threshold);
     }
     return p;
 }
@@ -153,6 +197,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         else if (type == "KCF")
             obj = TrackerKCF::create(hasParams ?
                 toKCFParams(rhs[3]) : TrackerKCF::Params());
+        else if (type == "DaSiamRPN")
+            obj = TrackerDaSiamRPN::create(hasParams ?
+                toDaSiamRPNParams(rhs[3]) : TrackerDaSiamRPN::Params());
+        else if (type == "Nano")
+            obj = TrackerNano::create(hasParams ?
+                toNanoParams(rhs[3]) : TrackerNano::Params());
+        else if (type == "Vit")
+            obj = TrackerVit::create(hasParams ?
+                toVitParams(rhs[3]) : TrackerVit::Params());
         else
             mexErrMsgIdAndTxt("mexopencv:error",
                 "Unrecognized tracker type %s", type.c_str());

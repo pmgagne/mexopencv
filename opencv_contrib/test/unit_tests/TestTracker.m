@@ -49,6 +49,19 @@ classdef TestTracker
             validateattributes(score, {'numeric'}, {'scalar'});
         end
 
+        function test_dnn_trackers_error
+            % DNN-based trackers need external model files; constructing
+            % them without models should raise an OpenCV error
+            for t = {'TrackerDaSiamRPN', 'TrackerNano', 'TrackerVit'}
+                try
+                    cv.(t{1})();
+                    throw('UnitTest:Fail');
+                catch e
+                    assert(strcmp(e.identifier,'mexopencv:error'));
+                end
+            end
+        end
+
         function test_error
             try
                 cv.Tracker('NoSuchTracker');
