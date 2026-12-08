@@ -49,6 +49,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     Mat src(rhs[0].toMat()), dst;
     Point2f center(rhs[1].toPoint2f());
     double M = rhs[2].toDouble();
-    logPolar(src, dst, center, M, flags);
+    flags |= cv::WARP_POLAR_LOG;
+    warpPolar(src, dst, src.size(), center, M, flags);
     plhs[0] = MxArray(dst);
 }

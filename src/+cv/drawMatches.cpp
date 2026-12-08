@@ -30,7 +30,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     Scalar matchColor(Scalar::all(-1));
     Scalar singlePointColor(Scalar::all(-1));
     vector<char> matchesMask;
-    int flags = DrawMatchesFlags::DEFAULT;
+    int flags = static_cast<int>(DrawMatchesFlags::DEFAULT);
     for (int i=5; i<nrhs; i+=2) {
         string key(rhs[i].toString());
         if (key == "MatchColor")
@@ -43,13 +43,13 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             rhs[i+1].toMat(CV_8S).reshape(1,1).copyTo(matchesMask);
         else if (key == "NotDrawSinglePoints")
             UPDATE_FLAG(flags, rhs[i+1].toBool(),
-                DrawMatchesFlags::NOT_DRAW_SINGLE_POINTS);
+                static_cast<int>(DrawMatchesFlags::NOT_DRAW_SINGLE_POINTS));
         else if (key == "DrawRichKeypoints")
             UPDATE_FLAG(flags, rhs[i+1].toBool(),
-                DrawMatchesFlags::DRAW_RICH_KEYPOINTS);
+                static_cast<int>(DrawMatchesFlags::DRAW_RICH_KEYPOINTS));
         else if (key == "OutImage") {
             outImg = rhs[i+1].toMat(CV_8U);
-            flags |= DrawMatchesFlags::DRAW_OVER_OUTIMG;
+            flags |= static_cast<int>(DrawMatchesFlags::DRAW_OVER_OUTIMG);
         }
         else
             mexErrMsgIdAndTxt("mexopencv:error",
@@ -63,6 +63,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                      keypoints2(rhs[3].toVector<KeyPoint>());
     vector<DMatch> matches1to2(rhs[4].toVector<DMatch>());
     drawMatches(img1, keypoints1, img2, keypoints2, matches1to2, outImg,
-        matchColor, singlePointColor, matchesMask, flags);
+        matchColor, singlePointColor, matchesMask,
+        static_cast<DrawMatchesFlags>(flags));
     plhs[0] = MxArray(outImg);
 }

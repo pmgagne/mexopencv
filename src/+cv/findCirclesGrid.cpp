@@ -18,16 +18,16 @@ const ConstMap<string,cv::CirclesGridFinderParameters::GridType> GridTypesMap =
     ("Symmetric",  cv::CirclesGridFinderParameters::SYMMETRIC_GRID)
     ("Asymmetric", cv::CirclesGridFinderParameters::ASYMMETRIC_GRID);
 
-/** Convert MxArray to cv::CirclesGridFinderParameters2
+/** Convert MxArray to cv::CirclesGridFinderParameters
  * @param arr MxArray object. In one of the following forms:
  * - a scalar struct
  * - a cell-array of the form: <tt>{GridType, ...}</tt> starting with the grid
  *   type ("Symmetric" or "Asymmetric") followed by pairs of key-value options
- * @return instance of CirclesGridFinderParameters2 object
+ * @return instance of CirclesGridFinderParameters object
  */
-CirclesGridFinderParameters2 MxArrayToFinderParameters(const MxArray &arr)
+CirclesGridFinderParameters MxArrayToFinderParameters(const MxArray &arr)
 {
-    CirclesGridFinderParameters2 params;
+    CirclesGridFinderParameters params;
     if (arr.isStruct()) {
         params.gridType = GridTypesMap[arr.at("gridType").toString()];
         if (arr.isField("densityNeighborhoodSize"))
@@ -99,7 +99,7 @@ CirclesGridFinderParameters2 MxArrayToFinderParameters(const MxArray &arr)
                 params.maxRectifiedDistance = args[i+1].toFloat();
             else
                 mexErrMsgIdAndTxt("mexopencv:error",
-                    "Unrecognized CirclesGridFinderParameters2 option %s", key.c_str());
+                    "Unrecognized CirclesGridFinderParameters option %s", key.c_str());
         }
     }
     return params;
@@ -125,7 +125,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     bool symmetricGrid = true;
     bool clustering = false;
     Ptr<FeatureDetector> blobDetector;
-    CirclesGridFinderParameters2 params;
+    CirclesGridFinderParameters params;
     for (int i=2; i<nrhs; i+=2) {
         string key(rhs[i].toString());
         if (key == "SymmetricGrid")
@@ -161,7 +161,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     Mat image(rhs[0].toMat(CV_8U));
     Size patternSize(rhs[1].toSize());
     vector<Point2f> centers;
-    bool patternFound = findCirclesGrid2(image, patternSize, centers, flags,
+    bool patternFound = findCirclesGrid(image, patternSize, centers, flags,
         blobDetector, params);
     plhs[0] = MxArray(centers);
     if (nlhs > 1)

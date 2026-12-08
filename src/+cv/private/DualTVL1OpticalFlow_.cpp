@@ -7,8 +7,10 @@
  */
 #include "mexopencv.hpp"
 #include "opencv2/video.hpp"
+#include "opencv2/optflow.hpp"
 using namespace std;
 using namespace cv;
+using namespace cv::optflow;
 
 // Persistent objects
 namespace {

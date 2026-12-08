@@ -28,7 +28,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Option processing
     Mat outImg;
     Scalar color(Scalar::all(-1));
-    int flags = DrawMatchesFlags::DEFAULT;
+    int flags = static_cast<int>(DrawMatchesFlags::DEFAULT);
     for (int i=2; i<nrhs; i+=2) {
         string key(rhs[i].toString());
         if (key == "Color")
@@ -36,10 +36,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 ColorType[rhs[i+1].toString()] : rhs[i+1].toScalar();
         else if (key == "DrawRichKeypoints")
             UPDATE_FLAG(flags, rhs[i+1].toBool(),
-                DrawMatchesFlags::DRAW_RICH_KEYPOINTS);
+                static_cast<int>(DrawMatchesFlags::DRAW_RICH_KEYPOINTS));
         else if (key == "OutImage") {
             outImg = rhs[i+1].toMat(CV_8U);
-            flags |= DrawMatchesFlags::DRAW_OVER_OUTIMG;
+            flags |= static_cast<int>(DrawMatchesFlags::DRAW_OVER_OUTIMG);
         }
         else
             mexErrMsgIdAndTxt("mexopencv:error",
@@ -49,6 +49,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Process
     Mat image(rhs[0].toMat(CV_8U));
     vector<KeyPoint> keypoints(rhs[1].toVector<KeyPoint>());
-    drawKeypoints(image, keypoints, outImg, color, flags);
+    drawKeypoints(image, keypoints, outImg, color,
+        static_cast<DrawMatchesFlags>(flags));
     plhs[0] = MxArray(outImg);
 }

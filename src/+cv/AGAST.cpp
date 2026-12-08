@@ -7,16 +7,18 @@
  */
 #include "mexopencv.hpp"
 #include "opencv2/features2d.hpp"
+#include "opencv2/xfeatures2d.hpp"
 using namespace std;
 using namespace cv;
+using namespace cv::xfeatures2d;
 
 namespace {
 /// AGAST neighborhood types
 const ConstMap<std::string, int> AgastTypeMap = ConstMap<std::string, int>
-    ("AGAST_5_8",   cv::AgastFeatureDetector::AGAST_5_8)
-    ("AGAST_7_12d", cv::AgastFeatureDetector::AGAST_7_12d)
-    ("AGAST_7_12s", cv::AgastFeatureDetector::AGAST_7_12s)
-    ("OAST_9_16",   cv::AgastFeatureDetector::OAST_9_16);
+    ("AGAST_5_8",   cv::xfeatures2d::AgastFeatureDetector::AGAST_5_8)
+    ("AGAST_7_12d", cv::xfeatures2d::AgastFeatureDetector::AGAST_7_12d)
+    ("AGAST_7_12s", cv::xfeatures2d::AgastFeatureDetector::AGAST_7_12s)
+    ("OAST_9_16",   cv::xfeatures2d::AgastFeatureDetector::OAST_9_16);
 }
 
 /**
@@ -37,7 +39,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Option processing
     int threshold = 10;
     bool nonmaxSupression = true;
-    int type = cv::AgastFeatureDetector::OAST_9_16;
+    int type = cv::xfeatures2d::AgastFeatureDetector::OAST_9_16;
     for (int i=1; i<nrhs; i+=2) {
         string key(rhs[i].toString());
         if (key == "Threshold")
@@ -54,6 +56,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Process
     Mat image(rhs[0].toMat(CV_8U));
     vector<KeyPoint> keypoints;
-    AGAST(image, keypoints, threshold, nonmaxSupression, type);
+    Ptr<AgastFeatureDetector> detector = AgastFeatureDetector::create(
+        threshold, nonmaxSupression,
+        static_cast<AgastFeatureDetector::DetectorType>(type));
+    detector->detect(image, keypoints);
     plhs[0] = MxArray(keypoints);
 }

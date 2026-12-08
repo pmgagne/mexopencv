@@ -39,7 +39,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Process
     Rect r1(rhs[0].toRect()),
          r2(rhs[1].toRect());
-    SimilarRects obj(eps);
-    bool b = obj(r1, r2);
+    // OpenCV 5 removed cv::SimilarRects; inline the equivalent test.
+    const double delta = eps *
+        (std::min(r1.width, r2.width) + std::min(r1.height, r2.height)) * 0.5;
+    bool b = (std::abs(r1.x - r2.x) <= delta &&
+              std::abs(r1.y - r2.y) <= delta &&
+              std::abs(r1.x + r1.width - r2.x - r2.width) <= delta &&
+              std::abs(r1.y + r1.height - r2.y - r2.height) <= delta);
     plhs[0] = MxArray(b);
 }

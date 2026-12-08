@@ -61,7 +61,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unrecognized option %s", key.c_str());
         }
-        obj_[++last_id] = Stitcher::create(mode, try_use_gpu);
+        obj_[++last_id] = Stitcher::create(mode);
         plhs[0] = MxArray(last_id);
         mexLock();
         return;
@@ -136,7 +136,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     else if (method == "setFeaturesFinder") {
         nargchk(nrhs>=3 && nlhs==0);
-        Ptr<FeaturesFinder> p = createFeaturesFinder(
+        Ptr<Feature2D> p = createFeaturesFinder(
             rhs[2].toString(), rhs.begin() + 3, rhs.end());
         obj->setFeaturesFinder(p);
     }
@@ -186,7 +186,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     else if (method == "getFeaturesFinder") {
         nargchk(nrhs==2 && nlhs<=1);
-        const Ptr<FeaturesFinder> p = obj->featuresFinder();
+        const Ptr<Feature2D> p = obj->featuresFinder();
         plhs[0] = toStruct(p);
     }
     else if (method == "getFeaturesMatcher") {

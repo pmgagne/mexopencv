@@ -74,7 +74,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unrecognized option %s", key.c_str());
         }
-        obj_[++last_id] = createLineSegmentDetector(refine, scale,
+        obj_[++last_id] = createLineSegmentDetector(
+            static_cast<LineSegmentDetectorModes>(refine), scale,
             sigma_scale, quant, ang_th, log_eps, density_th, n_bins);
         plhs[0] = MxArray(last_id);
         mexLock();

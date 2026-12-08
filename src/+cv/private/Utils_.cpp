@@ -444,18 +444,6 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         nargchk(nrhs==2 && nlhs==0);
         ipp::setUseIPP_NE(rhs[1].toBool());
     }
-    else if (method == "haveOpenVX") {
-        nargchk(nrhs==1 && nlhs<=1);
-        plhs[0] = MxArray(haveOpenVX());
-    }
-    else if (method == "useOpenVX") {
-        nargchk(nrhs==1 && nlhs<=1);
-        plhs[0] = MxArray(useOpenVX());
-    }
-    else if (method == "setUseOpenVX") {
-        nargchk(nrhs==2 && nlhs==0);
-        setUseOpenVX(rhs[1].toBool());
-    }
     else if (method == "haveOpenCL") {
         nargchk(nrhs==1 && nlhs<=1);
         plhs[0] = MxArray(ocl::haveOpenCL());

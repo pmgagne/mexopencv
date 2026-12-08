@@ -59,13 +59,13 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         Mat points1(rhs[0].toMat(CV_64F)),
             points2(rhs[1].toMat(CV_64F));
         E = findEssentialMat(points1, points2, cameraMatrix, method,
-            prob, threshold, (nlhs>1 ? mask : noArray()));
+            prob, threshold, 1000, (nlhs>1 ? mask : noArray()));
     }
     else if (rhs[0].isCell() && rhs[1].isCell()) {
         vector<Point2d> points1(rhs[0].toVector<Point2d>()),
                         points2(rhs[1].toVector<Point2d>());
         E = findEssentialMat(points1, points2, cameraMatrix, method,
-            prob, threshold, (nlhs>1 ? mask : noArray()));
+            prob, threshold, 1000, (nlhs>1 ? mask : noArray()));
     }
     else
         mexErrMsgIdAndTxt("mexopencv:error", "Invalid points argument");

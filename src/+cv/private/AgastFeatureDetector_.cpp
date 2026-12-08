@@ -11,6 +11,7 @@
 #include <typeinfo>
 using namespace std;
 using namespace cv;
+using namespace cv::xfeatures2d;
 
 // Persistent objects
 namespace {
@@ -163,7 +164,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         else if (prop == "Threshold")
             obj->setThreshold(rhs[3].toInt());
         else if (prop == "Type")
-            obj->setType(AgastTypeMap[rhs[3].toString()]);
+            obj->setType(static_cast<AgastFeatureDetector::DetectorType>(
+                AgastTypeMap[rhs[3].toString()]));
         else
             mexErrMsgIdAndTxt("mexopencv:error",
                 "Unrecognized property %s", prop.c_str());

@@ -13,7 +13,7 @@ using namespace cv;
 namespace {
 /// KSize map for option processing
 const ConstMap<string,int> KSizeMap = ConstMap<string,int>
-    ("Scharr", CV_SCHARR);
+    ("Scharr", cv::FILTER_SCHARR);
 }
 
 /**

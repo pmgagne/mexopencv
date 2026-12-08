@@ -37,7 +37,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     for (int i=3; i<nrhs; i+=2) {
         string key(rhs[i].toString());
         if (key == "FontFace")
-            fontFace = FontFace[rhs[i+1].toString()];
+            fontFace = ::FontFace[rhs[i+1].toString()];
         else if (key == "FontStyle")
             fontStyle = FontStyle[rhs[i+1].toString()];
         else if (key == "FontScale")

@@ -18,9 +18,18 @@ namespace {
  */
 bool isa(const FileNode& node, const string& type_name)
 {
-    const CvFileNode* pnode = (*node);
-    return (pnode && pnode->info && pnode->info->type_name) ?
-        (string(pnode->info->type_name) == type_name) : false;
+    // OpenCV 5 removed the internal CvFileNode/type_name introspection.
+    // Recognize the well-known OpenCV matrix layouts from their fields instead.
+    if (!node.isMap())
+        return false;
+    auto has = [&](const char* k) { return !node[k].empty(); };
+    if (type_name == "opencv-matrix")
+        return has("rows") && has("cols") && has("dt") && has("data");
+    if (type_name == "opencv-nd-matrix")
+        return has("dims") && has("data");
+    if (type_name == "opencv-sparse-matrix")
+        return has("rows") && has("cols") && has("dt") && has("data");
+    return false;
 }
 
 /** Recursive function to output to a file storage

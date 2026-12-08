@@ -7,6 +7,8 @@
  */
 #include "mexopencv.hpp"
 #include "opencv2/objdetect.hpp"
+#include "opencv2/xobjdetect.hpp"
+#include "opencv2/xobjdetect/detection_based_tracker.hpp"
 using namespace std;
 using namespace cv;
 

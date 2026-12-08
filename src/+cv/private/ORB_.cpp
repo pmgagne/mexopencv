@@ -250,7 +250,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         else if (prop == "ScaleFactor")
             obj->setScaleFactor(rhs[3].toDouble());
         else if (prop == "ScoreType")
-            obj->setScoreType(ORBScoreType[rhs[3].toString()]);
+            obj->setScoreType(static_cast<ORB::ScoreType>(
+                ORBScoreType[rhs[3].toString()]));
         else if (prop == "WTA_K")
             obj->setWTA_K(rhs[3].toInt());
         else

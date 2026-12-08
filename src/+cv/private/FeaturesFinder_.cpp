@@ -1,9 +1,13 @@
 /**
  * @file FeaturesFinder_.cpp
- * @brief mex interface for cv::detail::FeaturesFinder
+ * @brief mex interface for a feature finder (cv::Feature2D)
  * @ingroup stitching
  * @author Amro
  * @date 2016
+ *
+ * OpenCV 5 removed the cv::detail::FeaturesFinder hierarchy; feature finders
+ * are now plain cv::Feature2D detectors, and images are described through the
+ * free function cv::detail::computeImageFeatures().
  */
 #include "mexopencv.hpp"
 #include "mexopencv_stitching.hpp"
@@ -18,7 +22,7 @@ namespace {
 /// Last object id to allocate
 int last_id = 0;
 /// Object container
-map<int,Ptr<FeaturesFinder> > obj_;
+map<int,Ptr<Feature2D> > obj_;
 }
 
 /**
@@ -49,7 +53,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Big operation switch
-    Ptr<FeaturesFinder> obj = obj_[id];
+    Ptr<Feature2D> obj = obj_[id];
     if (obj.empty())
         mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
     if (method == "delete") {
@@ -61,42 +65,18 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         nargchk(nrhs==2 && nlhs<=1);
         plhs[0] = MxArray(string(typeid(*obj).name()));
     }
-    else if (method == "collectGarbage") {
-        nargchk(nrhs==2 && nlhs==0);
-        obj->collectGarbage();
-    }
-    /*
-    else if (method == "isThreadSafe") {
-        nargchk(nrhs==2 && nlhs<=1);
-        bool tf = obj->isThreadSafe();
-        plhs[0] = MxArray(tf);
-    }
-    */
     else if (method == "find") {
-        nargchk((nrhs==3 || nrhs==4) && nlhs<=1);
+        nargchk(nrhs==3 && nlhs<=1);
         Mat image(rhs[2].toMat());
         ImageFeatures features;
-        if (nrhs == 4) {
-            vector<Rect> rois(rhs[3].toVector<Rect>());
-            obj->operator()(image, features, rois);
-        }
-        else
-            obj->operator()(image, features);
+        computeImageFeatures(obj, image, features);
         plhs[0] = toStruct(features);
     }
     else if (method == "findParallel") {
-        nargchk((nrhs==3 || nrhs==4) && nlhs<=1);
+        nargchk(nrhs==3 && nlhs<=1);
         vector<Mat> images(rhs[2].toVector<Mat>());
         vector<ImageFeatures> features;
-        if (nrhs == 4) {
-            //vector<vector<Rect> > rois(rhs[3].toVector<vector<Rect>>());
-            vector<vector<Rect> > rois(rhs[3].toVector(
-                std::mem_fn(
-                    &MxArray::toVector<Rect>)));
-            obj->operator()(images, features, rois);
-        }
-        else
-            obj->operator()(images, features);
+        computeImageFeatures(obj, images, features);
         plhs[0] = toStruct(features);
     }
     else

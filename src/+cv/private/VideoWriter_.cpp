@@ -20,8 +20,6 @@ map<int,Ptr<VideoWriter> > obj_;
 /// API backends map for option processing
 const ConstMap<string,int> ApiPreferenceMap = ConstMap<string,int>
     ("Any",             cv::CAP_ANY)
-    ("VfW",             cv::CAP_VFW)
-    ("QuickTime",       cv::CAP_QT)
     ("AVFoundation",    cv::CAP_AVFOUNDATION)
     ("MediaFoundation", cv::CAP_MSMF)
     ("GStreamer",       cv::CAP_GSTREAMER)

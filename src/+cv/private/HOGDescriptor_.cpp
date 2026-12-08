@@ -7,6 +7,7 @@
  */
 #include "mexopencv.hpp"
 #include "opencv2/objdetect.hpp"
+#include "opencv2/xobjdetect.hpp"
 using namespace std;
 using namespace cv;
 
@@ -142,8 +143,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         }
         obj_[++last_id] = makePtr<HOGDescriptor>(
             winSize, blockSize, blockStride, cellSize, nbins, derivAperture,
-            winSigma, histogramNormType, L2HysThreshold, gammaCorrection,
-            nlevels, signedGradient);
+            winSigma,
+            static_cast<HOGDescriptor::HistogramNormType>(histogramNormType),
+            L2HysThreshold, gammaCorrection, nlevels, signedGradient);
         plhs[0] = MxArray(last_id);
         mexLock();
         return;
@@ -172,11 +174,6 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         nargchk(nrhs==2 && nlhs<=1);
         double ws = obj->getWinSigma();
         plhs[0] = MxArray(ws);
-    }
-    else if (method == "readALTModel") {
-        nargchk(nrhs==3 && nlhs==0);
-        string modelfile(rhs[2].toString());
-        obj->readALTModel(modelfile);
     }
     else if (method == "load") {
         nargchk(nrhs>=3 && (nrhs%2)==1 && nlhs<=1);
@@ -464,7 +461,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         else if (prop == "WinSigma")
             obj->winSigma = rhs[3].toDouble();
         else if (prop == "HistogramNormType")
-            obj->histogramNormType = HistogramNormType[rhs[3].toString()];
+            obj->histogramNormType = static_cast<HOGDescriptor::HistogramNormType>(
+                HistogramNormType[rhs[3].toString()]);
         else if (prop == "L2HysThreshold")
             obj->L2HysThreshold = rhs[3].toDouble();
         else if (prop == "GammaCorrection")

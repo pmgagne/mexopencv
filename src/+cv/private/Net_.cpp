@@ -21,7 +21,7 @@ map<int,Ptr<Net> > obj_;
 /// Computation backends for option processing
 const ConstMap<string,int> BackendsMap = ConstMap<string,int>
     ("Default",         cv::dnn::DNN_BACKEND_DEFAULT)
-    ("Halide",          cv::dnn::DNN_BACKEND_HALIDE)
+    ("OpenCV",          cv::dnn::DNN_BACKEND_OPENCV)
     ("InferenceEngine", cv::dnn::DNN_BACKEND_INFERENCE_ENGINE);
 
 /// Computation target devices for option processing
@@ -87,11 +87,13 @@ vector<Net::LayerId> MxArrayToVectorLayerId(const MxArray &arr)
     if (arr.isNumeric()) {
         if (arr.isFloat()) {
             vector<double> nums(arr.toVector<double>());
-            v.assign(nums.begin(), nums.end());
+            for (size_t i = 0; i < nums.size(); ++i)
+                v.push_back(Net::LayerId(nums[i]));
         }
         else {
             vector<int> nums(arr.toVector<int>());
-            v.assign(nums.begin(), nums.end());
+            for (size_t i = 0; i < nums.size(); ++i)
+                v.push_back(Net::LayerId(nums[i]));
         }
     }
     else if (arr.isCell())
@@ -205,13 +207,15 @@ MxArray toMxArray(int64_t i)
 
 /** Create an instance of Net using options in arguments
  * @param type type of network to import, one of:
- *    - "Caffe"
- *    - "Tensorflow"
- *    - "Torch"
- *    - "Darknet"
+ *    - "ONNX"
+ *    - "TFLite"
+ *    - "ModelOptimizer" (OpenVINO IR)
  * @param first iterator at the beginning of the vector range
  * @param last iterator at the end of the vector range
  * @return smart pointer to created Net
+ *
+ * OpenCV 5 removed the Caffe/Tensorflow/Torch/Darknet importers; only the
+ * ONNX, TFLite and OpenVINO IR readers remain.
  */
 Ptr<Net> readNetFrom(const string &type,
     vector<MxArray>::const_iterator first,
@@ -219,29 +223,23 @@ Ptr<Net> readNetFrom(const string &type,
 {
     ptrdiff_t len = std::distance(first, last);
     Net net;
-    if (type == "Caffe") {
+    if (type == "ONNX" || type == "Onnx") {
         nargchk(len==1 || len==2);
-        string prototxt(first->toString()); ++first;
-        string caffeModel(len==2 ? first->toString() : string());
-        net = readNetFromCaffe(prototxt, caffeModel);
+        string onnxFile(first->toString()); ++first;
+        int engine = (len==2) ? first->toInt() : ENGINE_AUTO;
+        net = readNetFromONNX(onnxFile, engine);
     }
-    else if (type == "Tensorflow") {
+    else if (type == "TFLite" || type == "TensorflowLite") {
         nargchk(len==1 || len==2);
         string model(first->toString()); ++first;
-        string config(len==2 ? first->toString() : string());
-        net = readNetFromTensorflow(model, config);
+        int engine = (len==2) ? first->toInt() : ENGINE_AUTO;
+        net = readNetFromTFLite(model, engine);
     }
-    else if (type == "Torch") {
+    else if (type == "ModelOptimizer") {
         nargchk(len==1 || len==2);
-        string filename(first->toString()); ++first;
-        bool isBinary = (len==2 ? first->toBool() : true);
-        net = readNetFromTorch(filename, isBinary);
-    }
-    else if (type == "Darknet") {
-        nargchk(len==1 || len==2);
-        string cfgFile(first->toString()); ++first;
-        string darknetModel(len==2 ? first->toString() : string());
-        net = readNetFromDarknet(cfgFile, darknetModel);
+        string xml(first->toString()); ++first;
+        string bin(len==2 ? first->toString() : string());
+        net = readNetFromModelOptimizer(xml, bin);
     }
     else
         mexErrMsgIdAndTxt("mexopencv:error",
@@ -278,22 +276,6 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         return;
     }
     // static method calls
-    else if (method == "readTorchBlob") {
-        nargchk(nrhs>=3 && (nrhs%2)==1 && nlhs<=1);
-        bool isBinary = true;
-        for (int i=3; i<nrhs; i+=2) {
-            string key(rhs[i].toString());
-            if (key == "IsBinary")
-                isBinary = rhs[i+1].toBool();
-            else
-                mexErrMsgIdAndTxt("mexopencv:error",
-                    "Unrecognized option %s", key.c_str());
-        }
-        string filename(rhs[2].toString());
-        MatND blob = readTorchBlob(filename, isBinary);
-        plhs[0] = MxArray(blob);
-        return;
-    }
     else if (method == "blobFromImages") {
         nargchk(nrhs>=3 && (nrhs%2)==1 && nlhs<=1);
         double scalefactor = 1.0;
@@ -342,23 +324,6 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         vector<Mat> images;
         imagesFromBlob(blob, images);
         plhs[0] = MxArray(images);
-        return;
-    }
-    else if (method == "shrinkCaffeModel") {
-        nargchk(nrhs>=4 && (nrhs%2)==0 && nlhs==0);
-        vector<string> layersTypes;
-        for (int i=4; i<nrhs; i+=2) {
-            string key(rhs[i].toString());
-            if (key == "LayersTypes")
-                layersTypes = rhs[i+1].toVector<string>();
-            else
-                mexErrMsgIdAndTxt("mexopencv:error",
-                    "Unrecognized option %s", key.c_str());
-        }
-        string src(rhs[2].toString()),
-            dst(rhs[3].toString());
-        shrinkCaffeModel(src, dst,
-            vector<String>(layersTypes.begin(), layersTypes.end()));
         return;
     }
     else if (method == "NMSBoxes") {
@@ -432,7 +397,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     else if (method == "getLayerInputs") {
         nargchk(nrhs==3 && nlhs<=1);
-        vector<Ptr<Layer> > layers = obj->getLayerInputs(MxArrayToLayerId(rhs[2]));
+        int layerId = rhs[2].isChar() ?
+            obj->getLayerId(rhs[2].toString()) : rhs[2].toInt();
+        vector<Ptr<Layer> > layers = obj->getLayerInputs(layerId);
         plhs[0] = toStruct(layers);
     }
     /*else if (method == "deleteLayer") {
@@ -495,10 +462,6 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             plhs[0] = MxArray(outputBlobs);
         }
     }
-    else if (method == "setHalideScheduler") {
-        nargchk(nrhs==3 && nlhs==0);
-        obj->setHalideScheduler(rhs[2].toString());
-    }
     else if (method == "setPreferableBackend") {
         nargchk(nrhs==3 && nlhs==0);
         obj->setPreferableBackend(BackendsMap[rhs[2].toString()]);
@@ -517,17 +480,20 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     else if (method == "setParam") {
         nargchk(nrhs==5 && nlhs==0);
-        Net::LayerId layer(MxArrayToLayerId(rhs[2]));
         int numParam = rhs[3].toInt();
         MatND blob(MxArrayToBlob(rhs[4]));
-        obj->setParam(layer, numParam, blob);
+        if (rhs[2].isChar())
+            obj->setParam(rhs[2].toString(), numParam, blob);
+        else
+            obj->setParam(rhs[2].toInt(), numParam, blob);
     }
     else if (method == "getParam") {
         nargchk((nrhs==3 || nrhs==4) && nlhs<=1);
-        Net::LayerId layer(MxArrayToLayerId(rhs[2]));
         int numParam = (nrhs > 3) ? rhs[3].toInt() : 0;
         CV_Assert(numParam >= 0);
-        MatND blob = obj->getParam(layer, numParam);
+        MatND blob = rhs[2].isChar() ?
+            obj->getParam(rhs[2].toString(), numParam) :
+            obj->getParam(rhs[2].toInt(), numParam);
         plhs[0] = MxArray(blob);
     }
     else if (method == "getUnconnectedOutLayers") {

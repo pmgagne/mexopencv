@@ -7,6 +7,7 @@
  */
 #include "mexopencv.hpp"
 #include "opencv2/objdetect.hpp"
+#include "opencv2/xobjdetect.hpp"
 using namespace std;
 using namespace cv;
 

@@ -25,8 +25,20 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     vector<MxArray> rhs(prhs, prhs+nrhs);
 
     // Process
-    Mat src(rhs[0].toMat(rhs[0].isInt16() ? CV_16S : CV_32F)),
-        dst;
-    convertFp16(src, dst);
+    // OpenCV 5 removed cv::convertFp16; use Mat::convertTo with CV_16F instead.
+    Mat src(rhs[0].toMat()), dst;
+    if (rhs[0].isInt16()) {
+        // 16-bit input holds half-float bits; reinterpret as CV_16F then widen
+        Mat half(src.rows, src.cols,
+            CV_MAKETYPE(CV_16F, src.channels()), src.data);
+        half.convertTo(dst, CV_32F);
+    }
+    else {
+        Mat half;
+        src.convertTo(half, CV_16F);   // single -> half
+        // export the half bits as int16
+        dst = Mat(half.rows, half.cols,
+            CV_MAKETYPE(CV_16S, half.channels()), half.data).clone();
+    }
     plhs[0] = MxArray(dst);
 }

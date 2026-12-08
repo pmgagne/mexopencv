@@ -88,7 +88,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     else if (method == "fromMat_row_vector") {
         nargchk(nrhs==1 && nlhs<=1);
-        Mat m = (Mat_<double>(1,10) << 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        Mat m(1, 10, CV_64F);
+        for (int i = 0; i < 10; i++)
+            m.at<double>(0, i) = i + 1;
         MxArray arr(m);
         CV_Assert(arr.isDouble() && arr.ndims() == 2);
         CV_Assert(arr.numel() == 10 && arr.rows() == 1 && arr.cols() == 10);
@@ -96,7 +98,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     else if (method == "fromMat_col_vector") {
         nargchk(nrhs==1 && nlhs<=1);
-        Mat m = (Mat_<double>(10,1) << 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        Mat m(10, 1, CV_64F);
+        for (int i = 0; i < 10; i++)
+            m.at<double>(i, 0) = i + 1;
         MxArray arr(m);
         CV_Assert(arr.isDouble() && arr.ndims() == 2);
         CV_Assert(arr.numel() == 10 && arr.rows() == 10 && arr.cols() == 1);
