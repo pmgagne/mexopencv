@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="mexopencv" timestamp="2026-12-08T10:16:23" time="0.059526" tests="3" errors="0" failures="0" skip="0">
+<testsuite name="mexopencv" timestamp="2026-12-08T10:17:21" time="0.068961" tests="5" errors="0" failures="0" skip="0">
 <properties>
 <property name="computer" value="aarch64-apple-darwin27.0.0"/>
 <property name="software" value="Octave 11.3.0"/>
 <property name="opencv" value="5.1.0"/>
 </properties>
-<testcase classname="TestRgbdNormals" name="test_1" time="0.057348"></testcase>
-<testcase classname="TestRgbdNormals" name="test_apply" time="0.001050"></testcase>
-<testcase classname="TestRgbdNormals" name="test_error" time="0.000568"></testcase>
+<testcase classname="TestHistogramPhaseUnwrapping" name="test_1" time="0.057286"></testcase>
+<testcase classname="TestHistogramPhaseUnwrapping" name="test_default" time="0.000119"></testcase>
+<testcase classname="TestHistogramPhaseUnwrapping" name="test_error" time="0.000624"></testcase>
+<testcase classname="TestInfoFlow" name="test_1" time="0.009654"></testcase>
+<testcase classname="TestInfoFlow" name="test_error" time="0.000279"></testcase>
 </testsuite>
