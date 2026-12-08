@@ -50,6 +50,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     Mat A = getOptimalNewCameraMatrix(cameraMatrix, distCoeffs, imageSize,
         alpha, newImageSize, (nlhs>1 ? &validPixROI : NULL),
         centerPrincipalPoint);
+    // OpenCV 5 returns double even for single input; keep the input depth
+    if (rhs[0].isSingle())
+        A.convertTo(A, CV_32F);
     plhs[0] = MxArray(A);
     if (nlhs>1)
         plhs[1] = MxArray(validPixROI);

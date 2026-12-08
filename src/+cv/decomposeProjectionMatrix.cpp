@@ -56,6 +56,20 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         (nlhs>3 ? rotMatrY : noArray()),
         (nlhs>3 ? rotMatrZ : noArray()),
         (nlhs>3 ? eulerAngles : noArray()));
+    // OpenCV 5 returns double outputs even for single input; keep the input depth
+    if (rhs[0].isSingle()) {
+        cameraMatrix.convertTo(cameraMatrix, CV_32F);
+        rotMatrix.convertTo(rotMatrix, CV_32F);
+        transVect.convertTo(transVect, CV_32F);
+        if (nlhs > 3) {
+            rotMatrX.convertTo(rotMatrX, CV_32F);
+            rotMatrY.convertTo(rotMatrY, CV_32F);
+            rotMatrZ.convertTo(rotMatrZ, CV_32F);
+        }
+    }
+    // eulerAngles is always returned as double (see the unit test)
+    if (nlhs > 3)
+        eulerAngles.convertTo(eulerAngles, CV_64F);
     plhs[0] = MxArray(cameraMatrix);
     if (nlhs > 1)
         plhs[1] = MxArray(rotMatrix);
