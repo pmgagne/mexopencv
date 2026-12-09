@@ -210,3 +210,6 @@ octave-workspace
 # unit-test run artifacts
 /UnitTest_*.log
 /tests.xml
+
+# Octave bundle output
+/packaging/octave/dist/

@@ -348,7 +348,7 @@ function files = download_wiki(opts)
     % rawgit is decomissioned singe 2019.
     url = 'https://raw.githubusercontent.com/wiki/kyamagu/mexopencv/';
     if ~isdir(dname), mkdir(dname); end
-    copyfile(fullfile(mexopencv.root(), 'README.markdown'), fullfile(dname, files{1}));
+    copyfile(fullfile(mexopencv.root(), 'README.md'), fullfile(dname, files{1}));
     
     for i=2:numel(files)
          fname = fullfile(dname, files{i});

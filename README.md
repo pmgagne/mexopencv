@@ -1,0 +1,311 @@
+[![License](https://img.shields.io/badge/license-BSD%203--Clause-blue.svg)](LICENSE)
+
+# mexopencv
+
+mexopencv lets you call [OpenCV][opencv] from [Octave][octave] and
+[MATLAB][matlab]. It provides MEX functions for hundreds of OpenCV APIs, in the
+`cv` package, and a C++ library that converts between Octave/MATLAB arrays and
+OpenCV data types. Use it to prototype OpenCV applications, to use OpenCV as an
+external toolbox, or as a base for your own MEX functions.
+
+This repository is a fork of [kyamagu/mexopencv](https://github.com/kyamagu/mexopencv)
+(Kota Yamaguchi). It targets **OpenCV 5.1.0** and adds Octave support.
+
+## Contents
+
+- [Supported platforms](#supported-platforms)
+- [Requirements](#requirements)
+- [Build on macOS with Octave](#build-on-macos-with-octave)
+- [Build on other platforms](#build-on-other-platforms)
+- [Use mexopencv](#use-mexopencv)
+- [Run the tests](#run-the-tests)
+- [Create a package](#create-a-package)
+- [Repository layout](#repository-layout)
+- [Troubleshooting](#troubleshooting)
+- [Known issues](#known-issues)
+- [License](#license)
+
+## Supported platforms
+
+| Platform | Status |
+| --- | --- |
+| macOS on Apple silicon, Octave 11.3, OpenCV 5.1.0 | Built and tested. |
+| MATLAB, any platform | Build and packaging files are inherited from upstream. Not tested in this fork. |
+| Linux, Windows | Instructions are inherited from upstream. Not tested in this fork. |
+
+mexopencv supports exactly one OpenCV version: the **5.1.0 release**. Do not
+use the `master` branch of `opencv` or `opencv_contrib`. This repository pins
+both as git submodules under `build/`.
+
+## Requirements
+
+| Requirement | Details |
+| --- | --- |
+| Octave or MATLAB | Octave 11.3 is the tested version. |
+| OpenCV 5.1.0 | Built together with the `opencv_contrib` modules. OpenCV 5 moved the machine-learning module and parts of object detection into `opencv_contrib`, so even the core functions need it. |
+| C++17 compiler and `make` | Xcode Command Line Tools on macOS, `g++` on Linux. |
+| `pkg-config` | Must find `opencv5.pc`. |
+| CMake | To build OpenCV from the submodules. |
+
+## Build on macOS with Octave
+
+This is the tested configuration. Run all commands from the repository root.
+
+1. Install the tools with [Homebrew](https://brew.sh/):
+
+    ```sh
+    brew install cmake pkg-config ffmpeg octave
+    ```
+
+2. Fetch the OpenCV sources, which are git submodules:
+
+    ```sh
+    git submodule update --init --depth 1 build/opencv build/contrib
+    ```
+
+3. Build OpenCV 5.1.0 and install it into `build/dist`:
+
+    ```sh
+    (cd build && ./build_opencv_macos.sh)
+    ```
+
+    The script applies the patches in `build/patches/opencv_contrib` to the
+    contrib sources, deletes `build/opencv-build` and `build/dist`, and
+    rebuilds both from scratch. This takes a while. Repeat it only when OpenCV
+    itself changes.
+
+4. Build the MEX files:
+
+    ```sh
+    export PKG_CONFIG_PATH="$PWD/build/dist/lib/pkgconfig"
+    pkg-config --modversion opencv5    # prints 5.1.0
+    make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' \
+        CXXFLAGS=-std=c++17 all contrib
+    ```
+
+    The core MEX files go to `+cv/`, and the contrib ones to
+    `opencv_contrib/+cv/`.
+
+    To rebuild a single function, replace `all contrib` with its output file,
+    for example `+cv/resize.mex`, and keep the other options.
+
+5. Let the MEX files find the OpenCV libraries:
+
+    ```sh
+    export DYLD_LIBRARY_PATH="$PWD/build/dist/lib"
+    ```
+
+6. Check the build:
+
+    ```sh
+    octave-cli --no-gui --eval "addpath(pwd); disp(cv.add(uint8([1 2 3]), uint8([4 5 6])))"
+    ```
+
+    The output is `5 7 9`.
+
+Notes:
+
+- Plain `make` builds for MATLAB. `WITH_OCTAVE=1` selects Octave. The Octave
+  Makefile defaults to `/usr/bin/mkoctfile`, which Homebrew does not provide,
+  so pass `MEX='mkoctfile --mex'`.
+- `bash build/check_toolchain.sh` checks that the installed OpenCV and Octave
+  link together. Run it before step 4 if the build fails.
+- To recompile one OpenCV source file after you change it, run
+  `cmake --build build/opencv-build` and then
+  `cmake --install build/opencv-build` instead of step 3.
+- `make` accepts more options. See the comments at the top of the `Makefile`.
+
+## Build on other platforms
+
+These instructions are inherited from upstream and are not tested in this fork.
+
+### MATLAB on macOS or Linux
+
+Install OpenCV 5.1.0 with the contrib modules so that `pkg-config --modversion
+opencv5` reports 5.1.0, then run:
+
+```sh
+make MATLABDIR=/path/to/MATLAB all contrib
+```
+
+### Linux with Octave
+
+Build OpenCV 5.1.0 from [source][opencv-src] with the
+[contrib modules][contrib-src], and install it:
+
+```sh
+cd <opencv_build_dir>
+cmake -D OPENCV_EXTRA_MODULES_PATH=<opencv_contrib>/modules <opencv_src_dir>
+make
+sudo make install
+```
+
+Distribution packages (such as `libopencv-dev`) are usually older than 5.1.0
+and do not work. Then, from the mexopencv directory:
+
+```sh
+pkg-config --cflags --libs opencv5    # must succeed
+make WITH_OCTAVE=1 WITH_CONTRIB=1 all contrib
+```
+
+### Windows with MATLAB
+
+Build OpenCV as described in the [upstream wiki][wiki-windows], which was
+written for OpenCV 3. Then, in MATLAB:
+
+```matlab
+addpath('C:\path\to\mexopencv')
+mexopencv.make('opencv_path', 'C:\OpenCV\build')                         % core
+mexopencv.make('opencv_path', 'C:\OpenCV\build', 'opencv_contrib', true) % with contrib
+mexopencv.make('clean', true, 'opencv_contrib', true)                    % remove old build output
+```
+
+`opencv_path` is the `CMAKE_INSTALL_PREFIX` that you used to build OpenCV.
+Clean old build output before you build with a different configuration.
+
+## Use mexopencv
+
+Add the repository (or an unpacked [bundle](#octave-bundle)) to the path, then
+call the functions through the `cv` package.
+
+```matlab
+addpath('/path/to/mexopencv');
+addpath('/path/to/mexopencv/opencv_contrib');          % contrib functions
+addpath('/path/to/mexopencv/+cv/private');             % Octave only, see below
+addpath('/path/to/mexopencv/opencv_contrib/+cv/private');
+
+img = cv.imread('/path/to/image.png');
+out = cv.GaussianBlur(img, 'KSize', [5 5]);
+```
+
+Octave does not search the `private` folders of a package, so you must add them
+to the path yourself. The test command in [Run the tests](#run-the-tests) and
+`mexopencv_setup` (in the [bundle](#octave-bundle)) do this.
+
+Prefer the `cv.` prefix over `import cv.*`: some functions, such as
+`cv.imread`, have the same name as built-in functions.
+
+To list the functions and read their documentation:
+
+```matlab
+help cv                  % all functions in the package
+help cv.VideoCapture     % one function or class
+```
+
+The `samples/` directory contains examples. To generate HTML help pages in
+`doc/matlab/`, run `addpath('utils'); MDoc` in MATLAB. The
+[online documentation][docs-online] is for the upstream OpenCV 3 version. To
+build the C++ API documentation with Doxygen, run `make doc`.
+
+## Run the tests
+
+Run the unit tests from the repository root, with `DYLD_LIBRARY_PATH` set as in
+the build steps:
+
+```sh
+octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; addpath(root, [root '/opencv_contrib'], [root '/test'], [root '/+cv/private'], [root '/opencv_contrib/+cv/private']); r = UnitTest('ContribModules', true, 'MatchPattern', '^(?!TestBuild).', 'LogFile', '', 'XUnitFile', '', 'Verbosity', 1); printf('\nRESULT passed=%d failed=%d incomplete=%d\n', r.Passed, r.Failed, r.Incomplete);"
+```
+
+The test run succeeded if the output has a `RESULT` line with `failed=0`.
+Tests that need datasets, models, or optional modules are counted as
+`incomplete`, not `failed`.
+
+- The command skips `TestBuildL18` and `TestBuildConfigL19`, because they run
+  `make` inside the repository and can overwrite files in `lib/` and `+cv/`.
+  To include them, remove the `MatchPattern` argument.
+- To run one test class, use `'MatchPattern', '^TestResize$'` instead. The
+  value is a regular expression matched against the class name.
+- The test classes are in `test/unit_tests/` and
+  `opencv_contrib/test/unit_tests/`.
+- In MATLAB, run `addpath('test'); UnitTest;`.
+
+## Create a package
+
+Package after you build mexopencv. Both packages contain compiled binaries.
+
+### Octave bundle
+
+The bundle is a tarball with the MEX files and the OpenCV libraries. It is
+relocatable: you can unpack it anywhere, and it needs no `DYLD_LIBRARY_PATH`.
+
+To create it:
+
+```sh
+packaging/octave/make_bundle.sh
+```
+
+The script writes
+`packaging/octave/dist/mexopencv-<opencv>-octave-<octave>-macos-<arch>.tar.gz`,
+for example `mexopencv-5.1.0-octave-11.3.0-macos-arm64.tar.gz`. It builds
+nothing and does not change the repository.
+
+To install it, unpack the tarball, then run in Octave:
+
+```matlab
+addpath('/path/to/mexopencv-5.1.0-octave-11.3.0-macos-arm64');
+mexopencv_setup
+```
+
+Add these two lines to `~/.octaverc` to load mexopencv in every session.
+
+The bundle works only on a machine like the one that built it, because the MEX
+files and the OpenCV library load some libraries by absolute path:
+
+- The same operating system and CPU architecture.
+- The same Homebrew Octave version.
+- The Homebrew libraries that OpenCV uses, such as FFmpeg, HDF5, and
+  Tesseract. `BUILD_INFO.txt` in the bundle lists them.
+
+The bundle is not an Octave `pkg install` package.
+
+### MATLAB toolbox
+
+The toolbox projects are `packaging/matlab/mexopencv_mac64.prj` and
+`packaging/matlab/mexopencv_win64.prj`. In MATLAB, open the project for your
+platform and click **Package Toolbox**.
+
+The projects were created when they were in the repository root and for older
+mexopencv releases. Before you package, set the toolbox folder to the
+repository root, and check the version number and the file list.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `+cv/` | The `cv` package: MEX functions and their help files. |
+| `+mexopencv/` | Utility functions for building and using mexopencv. |
+| `opencv_contrib/` | Sources, samples, and tests for the contrib modules, with their own `+cv/`. |
+| `src/` | C++ sources. MEX sources are in `src/+cv/` and `src/+cv/private/`. |
+| `include/`, `lib/` | C++ headers and the compiled helper library. |
+| `build/` | OpenCV sources (submodules), build scripts, and `build/patches/` with local patches to `opencv_contrib`. |
+| `packaging/` | MATLAB toolbox projects (`matlab/`) and the Octave bundle script (`octave/`). |
+| `test/` | Unit tests and test data. |
+| `samples/`, `doc/`, `utils/` | Examples, documentation, and utilities. |
+| `Makefile`, `Doxyfile` | Build and documentation configuration. |
+
+## Troubleshooting
+
+| Message | Cause and fix |
+| --- | --- |
+| `Library not loaded: @rpath/libopencv_world.501.dylib` | The loader cannot find OpenCV. Set `DYLD_LIBRARY_PATH` to `build/dist/lib`, or use the [bundle](#octave-bundle). |
+| `OpenCV 5 package was not found in pkg-config search path` | Set `PKG_CONFIG_PATH` to `build/dist/lib/pkgconfig` before you run `make`. |
+| `make` cannot run `mkoctfile` | Add `MEX='mkoctfile --mex'` to the `make` command. |
+| `'Something_' undefined` in Octave | The `private` folders are not on the path. Add them as described in [Use mexopencv](#use-mexopencv). |
+| `member 'Something' in package 'cv' does not exist` | The function is a contrib function. Add `opencv_contrib` to the path, and build with `WITH_CONTRIB=1`. |
+
+## Known issues
+
+[KNOWN_ISSUES.md](KNOWN_ISSUES.md) lists open problems, their causes, and
+workarounds.
+
+## License
+
+The code may be redistributed under the [BSD 3-Clause license](LICENSE).
+
+[opencv]: https://opencv.org/
+[octave]: https://www.gnu.org/software/octave/
+[matlab]: https://www.mathworks.com/products/matlab.html
+[opencv-src]: https://github.com/opencv/opencv/releases/tag/5.1.0
+[contrib-src]: https://github.com/opencv/opencv_contrib/releases/tag/5.1.0
+[wiki-windows]: https://github.com/kyamagu/mexopencv/wiki/Installation-%28Windows%2C-MATLAB%2C-OpenCV-3%29
+[docs-online]: http://kyamagu.github.io/mexopencv/matlab
