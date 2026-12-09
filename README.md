@@ -17,6 +17,7 @@ This repository is a fork of [kyamagu/mexopencv](https://github.com/kyamagu/mexo
 - [Requirements](#requirements)
 - [Build on macOS with Octave](#build-on-macos-with-octave)
 - [Build on Windows with Octave](#build-on-windows-with-octave)
+- [Build on Linux with Octave, in Docker](#build-on-linux-with-octave-in-docker)
 - [Build on other platforms](#build-on-other-platforms)
 - [Use mexopencv](#use-mexopencv)
 - [Run the tests](#run-the-tests)
@@ -33,7 +34,8 @@ This repository is a fork of [kyamagu/mexopencv](https://github.com/kyamagu/mexo
 | macOS on Apple silicon, Octave 11.3, OpenCV 5.1.0 | Built and tested. |
 | MATLAB, any platform | Build and packaging files are inherited from upstream. Not tested in this fork. |
 | Windows 11, Octave 11.3 (MinGW-w64), OpenCV 5.1.0 | Built and tested, with one known limit: `cv.FreeType2` is not built. See [Known issues](#known-issues). |
-| Linux, MATLAB on Windows | Instructions are inherited from upstream. Not tested in this fork. |
+| Linux x86-64, Octave 11.3 (Docker image), OpenCV 5.1.0 | Built and tested in Docker: 1687 tests passed, 9 failed (SURF, BM3D and TonemapDurand, which are non-free), 108 incomplete (skipped). The Octave package installs, works and uninstalls. See [Build on Linux](#build-on-linux-with-octave-in-docker). |
+| Linux without Docker, MATLAB on Windows | Instructions are inherited from upstream. Not tested in this fork. |
 
 mexopencv supports exactly one OpenCV version: the **5.1.0 release**. Do not
 use the `master` branch of `opencv` or `opencv_contrib`. This repository pins
@@ -147,6 +149,12 @@ from the repository root in PowerShell.
     to delete `build/opencv-build` and `build/dist` first. This takes about an
     hour. Extra CMake options go through `-CMakeArgs`.
 
+    The patented algorithms of OpenCV (SURF, BM3D denoising, TonemapDurand)
+    are off by default, so that the build can be redistributed: `cv.SURF`,
+    `cv.bm3dDenoising` and `cv.TonemapDurand` then raise an error. Pass
+    `-NonFree` to enable them for local use; the package script reports which
+    mode OpenCV was built in. Switching modes rebuilds part of OpenCV.
+
     The libraries are installed in `build/dist/x64/mingw/lib` and the DLLs in
     `build/dist/x64/mingw/bin`.
 
@@ -174,6 +182,65 @@ from the repository root in PowerShell.
     The output is `5 7 9`. To run the unit tests, see
     [Run the tests](#run-the-tests).
 
+## Build on Linux with Octave, in Docker
+
+The build runs in a container made from the official `gnuoctave/octave:11.3.0`
+image (Ubuntu 26.04, Octave 11.3.0 in `/usr`, pinned by digest in
+`build/docker/Dockerfile.linux`). Nothing is installed on the host and nothing
+in the repository is overwritten: the Windows and macOS builds stay as they are.
+
+Requirements: Docker with BuildKit, on Linux, macOS, or WSL (not Git Bash), and
+access to GitHub, where the build fetches OpenCV. The image is `linux/amd64`
+only; on an arm64 host it runs under emulation and is very slow.
+
+```sh
+build/docker/build_linux.sh            # OpenCV + MEX files
+build/docker/build_linux.sh --test     # also run the unit tests
+build/docker/build_linux.sh --package  # also make the Octave package and test it
+build/docker/build_linux.sh --nonfree  # with the patented algorithms (local use only)
+```
+
+What the script does:
+
+1. It reads the commits pinned by the submodules `build/opencv` and
+   `build/contrib`, and fetches exactly those from GitHub into the image. The
+   submodule checkouts on the host are not used, so line endings and local edits
+   do not matter. The patches in `build/patches/opencv_contrib` are applied.
+2. It builds OpenCV 5.1.0 with the contrib modules (`opencv_world`, FFmpeg from
+   the system, no GUI toolkit) and installs it in the image. The CMake build
+   tree is a BuildKit cache, so a failed or interrupted build resumes. This
+   takes about an hour.
+3. It builds the core and contrib MEX files with the `Makefile`
+   (`WITH_OCTAVE=1 WITH_CONTRIB=1`), in parallel. The sources are those of the
+   working tree, uncommitted changes included, with LF line endings.
+4. With `--test`, it runs the unit tests in the image (all but `TestBuild*`)
+   and keeps the log. Read the `Totals`, not the exit code.
+5. With `--package`, it makes the Octave package (see
+   [Linux](#linux)) and installs it in a scratch prefix to check it.
+
+The output is in `build/docker-out/`: `artifacts/opencv/` (the OpenCV install),
+`artifacts/mex/` (the `.mex` files, in the same `+cv` layout as the repository),
+`artifacts/BUILD_INFO.txt`, with `--test` `tests/tests.log` and
+`tests/RESULT.txt`, and with `--package` `package/*.tar.gz`. As on Windows, the
+non-free algorithms (SURF, BM3D, TonemapDurand) are off unless you pass
+`--nonfree`; the 9 failing tests are the ones that use them.
+
+The OpenCV build differs from the macOS one in three options, for reasons that
+the comments in `build/docker/Dockerfile.linux` give: no LAPACK (the Octave
+image ships an OpenBLAS with 64-bit integers, which OpenCV would call with
+32-bit integers and crash in `cv.calibrateCamera`), no Intel IPP (nothing
+proprietary to download or redistribute), and no GUI toolkit.
+
+Limits:
+
+- The MEX files link to the OpenCV libraries and to the FFmpeg, Tesseract and
+  HDF5 libraries of Ubuntu 26.04. They run in that image, or on a system with
+  the same libraries, a compatible glibc and Octave 11.3. Use the Octave
+  package ([Linux](#linux)) rather than the loose files.
+- To use the loose files outside the container, put `artifacts/opencv/lib` on
+  `LD_LIBRARY_PATH` in the shell that starts Octave.
+- `cv.FreeType2` is built here, unlike on Windows.
+
 ## Build on other platforms
 
 These instructions are inherited from upstream and are not tested in this fork.
@@ -187,7 +254,7 @@ opencv5` reports 5.1.0, then run:
 make MATLABDIR=/path/to/MATLAB all contrib
 ```
 
-### Linux with Octave
+### Linux with Octave, without Docker
 
 Build OpenCV 5.1.0 from [source][opencv-src] with the
 [contrib modules][contrib-src], and install it:
@@ -324,38 +391,94 @@ files and the OpenCV library load some libraries by absolute path:
 
 #### Windows
 
-To create the zip, after [building mexopencv on Windows](#build-on-windows-with-octave):
+On Windows the Octave package is a real Octave package, installed with
+`pkg install`. To create it, after
+[building mexopencv on Windows](#build-on-windows-with-octave):
 
 ```powershell
-powershell -File packaging\octave\make_bundle_win64.ps1
+powershell -File packaging\octave\make_package_win64.ps1
 ```
 
 The script writes
-`packaging\octave\dist\mexopencv-<opencv>-octave-<octave>-windows-<arch>.zip`,
-for example `mexopencv-5.1.0-octave-11.3.0-windows-x86_64.zip`. It builds
-nothing and does not change the repository. It also checks that every DLL
-the binaries import is in the bundle, in Octave, or in System32, then unpacks
-the zip in a temporary folder and loads it in a fresh Octave whose `PATH` has
-no reference to the build tree (`-SkipTest` skips that last step).
+`packaging\octave\dist\mexopencv-<version>-octave-<octave>-windows-<arch>.tar.gz`,
+for example `mexopencv-5.1.0-octave-11.3.0-windows-x86_64.tar.gz`. It builds
+nothing and does not change the repository. The package follows the layout of
+the Octave manual ("Creating Packages"): `DESCRIPTION`, `COPYING`, `INDEX`,
+`NEWS`, `PKG_ADD`, `PKG_DEL`, `doc/` (the licenses of OpenCV and of the
+libraries in it), and `inst/` with the `.m` files. The MEX files, their `.m`
+help stubs and the OpenCV DLLs are in `inst/<arch>/`, where `<arch>` is the
+architecture directory of the Octave that built it (for example
+`x86_64-w64-mingw32-api-v61`), so there is nothing to compile at install time.
 
-To install it, unzip it, then run in Octave:
+The script then checks the package in scratch folders, with three Octave
+sessions that have no reference to the build tree: `pkg install`, `pkg load`
+and use (core and contrib functions, a class, `help`), then `pkg uninstall`.
+Your own packages and settings are not touched. `-SkipTest` skips this.
+
+To install it, in Octave:
 
 ```matlab
-addpath('C:\path\to\mexopencv-5.1.0-octave-11.3.0-windows-x86_64');
-mexopencv_setup
+pkg install mexopencv-5.1.0-octave-11.3.0-windows-x86_64.tar.gz
+pkg load mexopencv
 ```
 
-Windows has no rpath, so `mexopencv_setup` also puts the bundle's `lib` folder
-(the OpenCV DLLs) on the `PATH` of the session. Add the two lines to your
-`.octaverc` to load mexopencv in every session.
+Add `pkg load mexopencv` to your `.octaverc` to load it in every session. `pkg
+load` also puts the OpenCV DLLs on the `PATH`, and `pkg describe -verbose
+mexopencv` lists the functions. To remove it, run `pkg uninstall mexopencv` in
+a session that has not loaded it: Windows cannot delete DLLs that are in use.
 
-The bundle works only with the same Octave version, because the MEX files and
-the OpenCV DLLs also load DLLs from the Octave installation (`libstdc++`,
-`libhdf5`, `liboctmex`, ...). `BUILD_INFO.txt` in the bundle lists them.
+The package works only with the same Octave version (`Depends: octave (>=
+11.3.0)`), because the MEX files and the OpenCV DLLs also load DLLs from the
+Octave installation (`libstdc++`, `libhdf5`, `liboctmex`, ...). The
+`SystemRequirements` field of `DESCRIPTION` lists them. The package does not
+include the test helpers of `+cv/+test`, so 8 tests of the suite that use
+them fail when you run it against an installed package.
+
+There is also a zip, `packaging\octave\make_bundle_win64.ps1`, that you unzip
+and load with `addpath` and `mexopencv_setup`, without `pkg`.
+
+#### Linux
+
+On Linux the Octave package is a real Octave package too, with the layout
+described for Windows above. It is made from the Docker build:
+
+```sh
+build/docker/build_linux.sh --package
+```
+
+This writes `build/docker-out/package/mexopencv-<version>-octave-<octave>-linux-x86_64.tar.gz`
+(about 62 MB). The script that makes it, `packaging/octave/make_package_linux.sh`,
+runs inside the container and also works on a Linux machine where mexopencv is
+built (see its header for the environment variables). The MEX files and the
+two OpenCV libraries are in `inst/<arch>/` (`x86_64-pc-linux-gnu-api-v61`);
+each binary gets a `RUNPATH` of `$ORIGIN`, so the package needs neither
+`LD_LIBRARY_PATH` nor the build tree. The script installs the tarball in a
+scratch prefix, in three Octave sessions without `LD_LIBRARY_PATH`, and checks
+that OpenCV is loaded from the package.
+
+To install it, in Octave:
+
+```matlab
+pkg install mexopencv-5.1.0-octave-11.3.0-linux-x86_64.tar.gz
+pkg load mexopencv
+```
+
+Unlike on Windows, `pkg uninstall mexopencv` works in a session that has loaded
+the package. As root, `pkg` installs and uninstalls globally unless you add
+`-local`.
+
+The package does not ship the system libraries that OpenCV links to (FFmpeg,
+Tesseract, HDF5, the C and C++ runtime, ...) or the libraries of Octave. The
+`SystemRequirements` field of `DESCRIPTION` lists the Ubuntu 26.04 packages;
+install them with `apt`. It works with Octave 11.3 on a system with those
+libraries, such as Ubuntu 26.04 or the `gnuoctave/octave:11.3.0` image. The
+test helpers of `+cv/+test` are not included.
 
 #### Limits
 
-The bundles are not Octave `pkg install` packages.
+The macOS tarball and the Windows zip are bundles, not Octave `pkg install`
+packages. The Windows `.tar.gz` made by `make_package_win64.ps1` and the Linux
+`.tar.gz` made by `make_package_linux.sh` are.
 
 ### MATLAB toolbox
 
@@ -377,7 +500,7 @@ repository root, and check the version number and the file list.
 | `src/` | C++ sources. MEX sources are in `src/+cv/` and `src/+cv/private/`. |
 | `include/`, `lib/` | C++ headers and the compiled helper library. |
 | `build/` | OpenCV sources (submodules), build scripts, and `build/patches/` with local patches to `opencv_contrib`. |
-| `packaging/` | MATLAB toolbox projects (`matlab/`) and the Octave bundle scripts, one per platform (`octave/`). |
+| `packaging/` | MATLAB toolbox projects (`matlab/`) and the Octave package and bundle scripts, one set per platform (`octave/`). |
 | `test/` | Unit tests and test data. |
 | `samples/`, `doc/`, `utils/` | Examples, documentation, and utilities. |
 | `Makefile`, `Doxyfile` | Build and documentation configuration. |

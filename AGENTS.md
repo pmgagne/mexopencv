@@ -62,6 +62,27 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
   `DYLD_LIBRARY_PATH`). Exclude `TestBuild*`. The only expected failures are
   the 3 FreeType2 tests. See `KNOWN_ISSUES.md`.
 
+## Linux (Docker)
+
+- `build/docker/build_linux.sh [--nonfree] [--test]` runs `build/docker/Dockerfile.linux`
+  on the `gnuoctave/octave:11.3.0` image (Ubuntu 26.04, amd64 only, pinned by
+  digest). Run it on Linux, macOS or in WSL, not in Git Bash.
+- OpenCV comes from GitHub at the commits recorded for the submodules
+  `build/opencv` and `build/contrib`, not from the host checkout. mexopencv
+  comes from the working tree, with CRLF normalised to LF inside the image.
+- MEX files are built with the Makefile (`WITH_OCTAVE=1 WITH_CONTRIB=1`), not
+  `mexopencv.make`. Output: `build/docker-out/{artifacts,tests}`, ignored by git.
+- Non-free OpenCV algorithms are off unless `--nonfree`. Judge a test run by the
+  `Totals` in `tests/RESULT.txt`.
+- `--package` runs `packaging/octave/make_package_linux.sh` in the container and
+  installs the tarball in a scratch prefix (`pkg install -local`, as root pkg is
+  global otherwise). RUNPATH is set with patchelf. Do not edit a script while a
+  build runs it: bash reads scripts as it goes.
+- Image facts that matter: Octave is built with 64-bit integers and its OpenBLAS
+  is ILP64, so OpenCV must not link LAPACK (`WITH_LAPACK=OFF`); test data such as
+  `test/memorial.hdr` is binary, so only source files get their CRLF removed.
+- Expected on Linux without `--nonfree`: 9 failures (SURF, BM3D, TonemapDurand).
+
 ## Tests
 
 Run a focused test class from the repository root:
