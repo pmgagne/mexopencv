@@ -21,6 +21,10 @@ octave-workspace
 *.dylib
 *.exe
 
+# build configuration fingerprint
+/lib/.build-config
+/lib/.build-config.tmp
+
 /build/dist/
 /build/opencv-build/
 /build/build/

@@ -94,13 +94,18 @@ CV_LDFLAGS := $(filter-out $(LIB_SUFFIX),$(CV_LDFLAGS)) \
 endif
 
 # compiler/linker flags
+CXXSTD ?= -std=c++17
 ifdef WITH_OCTAVE
-# -flto
-# -fdata-sections -ffunction-sections -Wl,--gc-sections
-# -Wl,--version-script=mexFunction.map
-MX_CFLAGS  := -O2 -s -fpermissive
+ifeq ($(DEBUG),true)
+MX_CFLAGS  := -O0 -g
 else
-MX_CFLAGS  := -largeArrayDims -cxx -std=c++17
+MX_CFLAGS  := -O2 -s
+endif
+else
+MX_CFLAGS  := -largeArrayDims -cxx $(CXXSTD)
+ifeq ($(DEBUG),true)
+MX_CFLAGS  += -g
+endif
 endif
 MX_CFLAGS  += -Iinclude
 ifdef WITH_CONTRIB
@@ -109,6 +114,24 @@ endif
 MX_LDFLAGS := -Llib -lMxArray
 override CXXFLAGS := $(MX_CFLAGS) $(CV_CFLAGS) $(CXXFLAGS)
 override LDFLAGS  := $(MX_LDFLAGS) $(CV_LDFLAGS) $(LDFLAGS)
+
+# mkoctfile forwards command-line flags to both the C++ compile and the C
+# link driver, where -std=... is invalid. Keep the standard flag in the
+# C++-only CXXFLAGS environment variable instead.
+ifdef WITH_OCTAVE
+CXXSTD := $(if $(filter -std=%,$(CXXFLAGS)),$(firstword $(filter -std=%,$(CXXFLAGS))),$(CXXSTD))
+CXXFLAGS := $(filter-out -std=%,$(CXXFLAGS))
+MEX_CXX_ENV = CXXFLAGS="$(CXXSTD) $$CXXFLAGS"
+else
+MEX_CXX_ENV =
+endif
+
+# Configuration fingerprint. The stamp only changes when the toolchain,
+# flags, or OpenCV installation change; an unchanged stamp preserves
+# timestamps so up-to-date objects and MEX-files are not rebuilt.
+CONFIG_STAMP     := lib/.build-config
+CONFIG_OPENCV_ID := $(shell pkg-config --modversion $(PKG_CONFIG_OPENCV) 2>/dev/null)-$(shell pkg-config --variable=libdir $(PKG_CONFIG_OPENCV) 2>/dev/null)
+CONFIG_TEXT       = "$(MEX)" "$(CXXFLAGS)" "$(CXXSTD)" "$(LDFLAGS)" "$(WITH_CONTRIB)" "$(PKG_CONFIG_OPENCV)" "$(CONFIG_OPENCV_ID)"
 
 # mexopencv files and targets
 HEADERS  := $(wildcard include/*.hpp)
@@ -141,8 +164,16 @@ vpath %.cpp opencv_contrib/src/+cv/private
 endif
 
 # special targets
-.PHONY: all contrib clean doc test testci
+.PHONY: all contrib clean doc test testci FORCE
 .SUFFIXES: .cpp .$(OBJEXT) .$(LIBEXT) .$(MEXEXT)
+
+# Always evaluated, but the stamp is only replaced when its content changes,
+# so dependents rebuild exactly once per configuration change.
+FORCE:
+$(CONFIG_STAMP): FORCE
+	@mkdir -p $(dir $@)
+	@printf '%s\n' $(CONFIG_TEXT) > $@.tmp
+	@if [ -f $@ ] && cmp -s $@.tmp $@; then $(RM) $@.tmp; else mv -f $@.tmp $@; fi
 
 # main targets
 all: $(TARGETS1)
@@ -151,16 +182,16 @@ contrib: $(TARGETS2)
 # MxArray objects
 lib/%.$(OBJEXT) \
 opencv_contrib/lib/%.$(OBJEXT) \
-: %.cpp $(HEADERS)
+: %.cpp $(HEADERS) $(CONFIG_STAMP)
 ifdef WITH_OCTAVE
-	$(MEX) -c $(CXXFLAGS) -o $@ $<
+	$(MEX_CXX_ENV) $(MEX) -c $(CXXFLAGS) -o $@ $<
 else
-	$(MEX) -c $(CXXFLAGS) -outdir $(dir $@) $<
+	$(MEX_CXX_ENV) $(MEX) -c $(CXXFLAGS) -outdir $(dir $@) $<
 endif
 
 # MxArray library
-$(TARGETS0): $(OBJECTS0)
-	$(AR) -crs $@ $^
+$(TARGETS0): $(OBJECTS0) $(CONFIG_STAMP)
+	$(AR) -crs $@ $(OBJECTS0)
 
 # MEX-files
 +cv/%.$(MEXEXT) \
@@ -168,12 +199,18 @@ $(TARGETS0): $(OBJECTS0)
 +cv/+test/private/%.$(MEXEXT) \
 opencv_contrib/+cv/%.$(MEXEXT) \
 opencv_contrib/+cv/private/%.$(MEXEXT) \
-: %.cpp $(TARGETS0)
+: %.cpp $(TARGETS0) $(CONFIG_STAMP)
 ifdef WITH_OCTAVE
-	$(MEX) $(CXXFLAGS) -o ${@:.$(MEXEXT)=} $< $(LDFLAGS) && \
-        $(RM) ./$(notdir $(<:.cpp=.$(OBJEXT)))
+	tmp=${@:.$(MEXEXT)=}.tmp.$$$$; \
+	$(MEX_CXX_ENV) $(MEX) $(CXXFLAGS) -o $$tmp $< $(LDFLAGS) && \
+	mv -f $$tmp.$(MEXEXT) $@ && \
+	$(RM) ./$(notdir $(<:.cpp=.$(OBJEXT))); \
+	status=$$?; $(RM) $$tmp.$(MEXEXT); exit $$status
 else
-	$(MEX) $(CXXFLAGS) -output ${@:.$(MEXEXT)=} $< $(LDFLAGS)
+	tmp=${@:.$(MEXEXT)=}.tmp.$$$$; \
+	$(MEX_CXX_ENV) $(MEX) $(CXXFLAGS) -output $$tmp $< $(LDFLAGS) && \
+	mv -f $$tmp.$(MEXEXT) $@; \
+	status=$$?; $(RM) $$tmp.$(MEXEXT); exit $$status
 endif
 
 # other targets
@@ -181,6 +218,7 @@ clean:
 	$(RM) -r \
         *.$(OBJEXT) \
         lib/*.$(LIBEXT) lib/*.$(OBJEXT) \
+        lib/.build-config lib/.build-config.tmp \
         +cv/*.$(MEXEXT) \
         +cv/private/*.$(MEXEXT) \
         +cv/+test/private/*.$(MEXEXT) \

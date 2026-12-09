@@ -79,6 +79,11 @@ else  % Windows
     end
 
     % mex build options
+    % Save compiler-related environment variables; they are restored when
+    % the build finishes or fails, and never modified during a dry-run.
+    old_env = struct('CFLAGS', getenv('CFLAGS'), ...
+        'CXXFLAGS', getenv('CXXFLAGS'), 'LDFLAGS', getenv('LDFLAGS'));
+    envCleanObj = onCleanup(@() restore_compiler_env(old_env));
     mex_flags = mex_options(opts);
 
     % Compile MxArray and any other shared sources into OBJs (compile-only)
@@ -128,19 +133,38 @@ else  % Windows
             if getappdata(hWait, 'cancel'), break; end
         end
         if compile_needed(files(i).src, files(i).dst, opts)
+            % Build into a temporary name and install atomically. A failed
+            % compile must never replace a previously valid MEX-file.
+            tmp_out = [files(i).out '.buildtmp'];
+            tmp_mex = [tmp_out '.' mexext()];
+            if ~opts.dryrun && exist(tmp_mex, 'file')
+                delete(tmp_mex);
+            end
             if ~mexopencv.isOctave()
                 cmd = sprintf('mex %s ''%s'' %s -output ''%s''',...
-                    mex_flags, files(i).src, objs, files(i).out);
+                    mex_flags, files(i).src, objs, tmp_out);
             else
                 %HACK: Octave uses different mex option names
                 cmd = sprintf('mex %s ''%s'' %s -o ''%s''',...
-                    mex_flags, files(i).src, objs, files(i).dst);
+                    mex_flags, files(i).src, objs, tmp_out);
             end
             if opts.verbose > 0, disp(cmd); end
-            try
-                if ~opts.dryrun, eval(cmd); end
-            catch me
-                warning('Can''t compile %s.\n', files(i).src);
+            if ~opts.dryrun
+                try
+                    eval(cmd);
+                catch me
+                    if exist(tmp_mex, 'file'), delete(tmp_mex); end
+                    rethrow(me);
+                end
+                if ~exist(tmp_mex, 'file')
+                    error('mexopencv:make', ...
+                        'Failed to compile "%s"', files(i).src);
+                end
+                [ok, msg] = movefile(tmp_mex, files(i).dst, 'f');
+                if ~ok
+                    error('mexopencv:make', ...
+                        'Failed to install "%s": %s', files(i).dst, msg);
+                end
             end
         else
             if opts.verbose > 0, fprintf('Skipped "%s"\n', files(i).src); end
@@ -180,7 +204,7 @@ function makefile_unix(opts)
     if opts.force          , options{end+1} = '--always-make'; end
     if opts.verbose < 1    , options{end+1} = '--silent'; end
     if opts.verbose > 1    , options{end+1} = 'CXXFLAGS+=-v'; end
-    if opts.debug          , options{end+1} = 'CXXFLAGS+=-g'; end
+    if opts.debug          , options{end+1} = 'DEBUG=true'; end
     if ~isempty(opts.extra), options{end+1} = opts.extra; end
     options = strtrim(sprintf(' %s', options{:}));
 
@@ -193,7 +217,11 @@ function makefile_unix(opts)
     % call Makefile
     cmd = sprintf('make %s %s', options, targets);
     if opts.verbose > 0, disp(cmd); end
-    system(cmd);
+    status = system(cmd);
+    if status ~= 0
+        error('mexopencv:make', ...
+            'Build failed: make exited with status %d', status);
+    end
 end
 
 %%
@@ -496,9 +524,17 @@ function [comp_flags,link_flags] = compilation_flags(opts)
         if isVS && opts.debug
             comp_flags{end+1} = '/MDd';
         end
+        % C++17 is required by the project headers; MSVC and Unix-style
+        % frontends spell the flag differently.
+        if isVS
+            comp_flags{end+1} = '/std:c++17';
+        else
+            comp_flags{end+1} = '-std=c++17';
+        end
     else
-        % less strict compilation needed for Octave
-        comp_flags{end+1} = '-fpermissive';
+        % Octave no longer needs -fpermissive: all project sources compile
+        % cleanly with the C++17 standard flags used by the Makefile.
+        comp_flags{end+1} = '-std=c++17';
     end
 
     % show all compiler warnings
@@ -529,8 +565,10 @@ function [comp_flags,link_flags] = compilation_flags(opts)
         else
             %HACK: mex/mkoctfile in Octave do not support directly passing
             % options to compiler/linker, instead we use environment variables
-            setenv('CFLAGS',   comp_flags);
-            setenv('CXXFLAGS', comp_flags);
+            if ~opts.dryrun
+                setenv('CFLAGS', strtrim([getenv('CFLAGS') ' ' comp_flags]));
+                setenv('CXXFLAGS', strtrim([getenv('CXXFLAGS') ' ' comp_flags]));
+            end
             comp_flags = '';
         end
     end
@@ -539,9 +577,21 @@ function [comp_flags,link_flags] = compilation_flags(opts)
             link_flags = ['LINKFLAGS="$LINKFLAGS ' link_flags '"'];
         else
             %HACK
-            setenv('LDFLAGS',  link_flags);
+            if ~opts.dryrun
+                setenv('LDFLAGS', strtrim([getenv('LDFLAGS') ' ' link_flags]));
+            end
             link_flags = '';
         end
+    end
+end
+
+function restore_compiler_env(old)
+    %RESTORE_COMPILER_ENV  Restore CFLAGS/CXXFLAGS/LDFLAGS saved earlier
+    %
+
+    names = fieldnames(old);
+    for i = 1:numel(names)
+        setenv(names{i}, old.(names{i}));
     end
 end
 

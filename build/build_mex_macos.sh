@@ -1,37 +1,60 @@
-export PKG_CONFIG_PATH=$(pwd)/dist/lib/pkgconfig
+#!/usr/bin/env bash
+#
+# build_mex_macos.sh  Build mexopencv against the local OpenCV 5 install.
+#
+# This script never rebuilds OpenCV. It requires an existing install under
+# build/dist (see build_opencv_macos.sh) and uses the project Makefile with
+# the same configuration as the supported build commands.
+#
+# Toolchain selection:
+#   - If MATLABDIR points at a MATLAB installation containing bin/mex, build
+#     for MATLAB.
+#   - Otherwise build for Octave using mkoctfile (override with MKOCTFILE).
+#
+# Environment:
+#   PKG_CONFIG_OPENCV  pkg-config package name (default: opencv5)
+#   MATLABDIR          MATLAB root directory (optional)
+#   MKOCTFILE          Octave MEX compiler (optional)
+#
+# Usage: ./build_mex_macos.sh
 
-cp -R dist ../opencv
+set -euo pipefail
 
-cd ..
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$HERE/.." && pwd)"
+DIST="$ROOT/build/dist"
+PKG="${PKG_CONFIG_OPENCV:-opencv5}"
 
-make clean MATLABDIR=/Applications/MATLAB_R2019b.app PKG_CONFIG_OPENCV=opencv WITH_CONTRIB=1
-make all MATLABDIR=/Applications/MATLAB_R2019b.app PKG_CONFIG_OPENCV=opencv WITH_CONTRIB=1  CXXFLAGS="CFLAGS='$CFLAGS -Wno-deprecated-declarations -Wno-potentially-evaluated-expression'" 
-make contrib MATLABDIR=/Applications/MATLAB_R2019b.app PKG_CONFIG_OPENCV=opencv WITH_CONTRIB=1 LDFLAGS="-lopencv_img_hash" CXXFLAGS="CFLAGS='$CFLAGS -Wno-deprecated-declarations -Wno-potentially-evaluated-expression'" 
+if [ ! -d "$DIST" ]; then
+    echo "error: OpenCV install not found at $DIST" >&2
+    echo "       run ./build_opencv_macos.sh first (it rebuilds OpenCV)" >&2
+    exit 1
+fi
 
-cp opencv_contrib/+cv/* +cv/
-cp opencv_contrib/+cv/private/* +cv/private/
+export PKG_CONFIG_PATH="$DIST/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 
-for f in +cv/*.mexmaci64
-do
-   install_name_tool -add_rpath @loader_path/../opencv/lib $f
-done
+if ! pkg-config --exists --atleast-version=5.1.0 "$PKG"; then
+    echo "error: pkg-config package '$PKG' (>= 5.1.0) was not found" >&2
+    echo "       PKG_CONFIG_PATH=$PKG_CONFIG_PATH" >&2
+    exit 1
+fi
 
-for f in +cv/private/*.mexmaci64
-do
-   install_name_tool -add_rpath @loader_path/../../opencv/lib $f
-done
+MAKE_ARGS=("PKG_CONFIG_OPENCV=$PKG" "WITH_CONTRIB=1")
 
-for f in opencv_contrib/+cv/*.mexmaci64
-do
-   install_name_tool -add_rpath @loader_path/../../opencv/lib $f
-done
+if [ -n "${MATLABDIR:-}" ] && [ -x "$MATLABDIR/bin/mex" ]; then
+    MAKE_ARGS+=("MATLABDIR=$MATLABDIR" "MEXEXT=$("$MATLABDIR/bin/mexext")")
+else
+    MKOCTFILE="${MKOCTFILE:-$(command -v mkoctfile || true)}"
+    if [ -z "$MKOCTFILE" ]; then
+        echo "error: neither MATLABDIR/bin/mex nor mkoctfile was found" >&2
+        exit 1
+    fi
+    MAKE_ARGS+=("MATLABDIR=${MATLABDIR:-/opt/homebrew}" \
+        "MEXEXT=mex" "WITH_OCTAVE=1" "MEX=$MKOCTFILE --mex")
+fi
 
-for f in opencv_contrib/+cv/private/*.mexmaci64
-do
-   install_name_tool -add_rpath @loader_path/../../../opencv/lib $f
-done
+echo "Building mexopencv with $PKG"
+echo "  root: $ROOT"
+echo "  config: ${MAKE_ARGS[*]}"
 
-/Applications/MATLAB_R2019b.app/bin/matlab -nodesktop -sd . -r "addpath(pwd);addpath(fullfile(pwd, 'utils'));MDoc('-clean');MDoc('-wiki');MDoc; quit"
-
-cd build
-/Applications/MATLAB_R2019b.app/bin/matlab -nodesktop -sd . -r "publish_samples; quit"
+make -C "$ROOT" "${MAKE_ARGS[@]}" all contrib
