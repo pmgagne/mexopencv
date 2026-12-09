@@ -1,0 +1,169 @@
+<#
+.SYNOPSIS
+    Build OpenCV 5.1.0 + opencv_contrib for mexopencv with GNU Octave on Windows.
+
+.DESCRIPTION
+    Windows counterpart of build_opencv_macos.sh. Octave for Windows is a
+    MinGW-w64 build, so OpenCV MUST be compiled with the g++ bundled with
+    Octave (same C++ ABI and runtime as the MEX files that mkoctfile builds).
+    Do not use MSVC or an external MSYS2/MinGW toolchain for this.
+
+    Tools: g++, cmake and pkg-config come from Octave. Ninja and the Python
+    interpreter used by CMake come from a local uv environment (build/.venv).
+
+    Layout (relative to this script's directory):
+      opencv/        OpenCV source tree        (git submodule)
+      contrib/       opencv_contrib source     (git submodule)
+      opencv-build/  CMake build tree          (generated)
+      dist/          OpenCV install prefix     (generated)
+      .venv/         uv environment with ninja (generated)
+
+    The build is incremental. -Clean deletes opencv-build, dist and the cached
+    CMake configuration first.
+
+.PARAMETER OctaveRoot
+    Octave installation directory. Default: the latest
+    "C:\Program Files\GNU Octave\Octave-*".
+
+.PARAMETER Jobs
+    Number of parallel compile jobs. Default: number of logical processors.
+
+.PARAMETER Clean
+    Delete opencv-build and dist before configuring.
+
+.PARAMETER CMakeArgs
+    Extra arguments forwarded to the CMake configure step.
+
+.EXAMPLE
+    powershell -File build\build_opencv_win64_octave.ps1
+    powershell -File build\build_opencv_win64_octave.ps1 -CMakeArgs '-DBUILD_opencv_world=OFF'
+#>
+[CmdletBinding()]
+param(
+    [string]$OctaveRoot,
+    [int]$Jobs = [Environment]::ProcessorCount,
+    [switch]$Clean,
+    [string[]]$CMakeArgs = @()
+)
+
+$ErrorActionPreference = 'Stop'
+
+function Invoke-Native {
+    # Run a native command and stop on a non-zero exit code.
+    param([string]$Exe, [string[]]$Arguments)
+    & $Exe @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Exe failed with exit code $LASTEXITCODE"
+    }
+}
+
+$here = $PSScriptRoot
+$opencvSrc = Join-Path $here 'opencv'
+$contribSrc = Join-Path $here 'contrib'
+$buildDir = Join-Path $here 'opencv-build'
+$distDir = Join-Path $here 'dist'
+$venvDir = Join-Path $here '.venv'
+
+# --- sources --------------------------------------------------------------
+foreach ($d in $opencvSrc, $contribSrc) {
+    if (-not (Test-Path (Join-Path $d 'modules'))) {
+        throw "Source not found in $d. Run: git submodule update --init --depth 1 build/opencv build/contrib"
+    }
+}
+
+# --- Octave (MinGW-w64) ---------------------------------------------------
+if (-not $OctaveRoot) {
+    $OctaveRoot = Get-ChildItem 'C:\Program Files\GNU Octave' -Directory -Filter 'Octave-*' -ErrorAction SilentlyContinue |
+        Sort-Object { [version]($_.Name -replace '^Octave-', '') } -Descending |
+        Select-Object -First 1 -ExpandProperty FullName
+}
+if (-not $OctaveRoot -or -not (Test-Path $OctaveRoot)) {
+    throw 'GNU Octave not found. Pass -OctaveRoot <dir>.'
+}
+$mingwBin = Join-Path $OctaveRoot 'mingw64\bin'
+foreach ($t in 'g++.exe', 'cmake.exe', 'mkoctfile.exe') {
+    if (-not (Test-Path (Join-Path $mingwBin $t))) {
+        throw "$t not found in $mingwBin. Expected an Octave for Windows (MinGW-w64) installation."
+    }
+}
+
+# --- Ninja and Python from a local uv environment --------------------------
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+    throw 'uv not found. Install it from https://docs.astral.sh/uv/ (it provides ninja and python).'
+}
+$venvScripts = Join-Path $venvDir 'Scripts'
+$ninja = Join-Path $venvScripts 'ninja.exe'
+$python = Join-Path $venvScripts 'python.exe'
+if (-not (Test-Path $ninja)) {
+    Invoke-Native uv @('venv', $venvDir)
+    Invoke-Native uv @('pip', 'install', '--python', $venvDir, 'ninja')
+}
+
+# Octave's MinGW tools first, then the venv, then the rest of PATH.
+$env:PATH = "$mingwBin;$venvScripts;$env:PATH"
+
+# --- local patches for the pinned opencv_contrib --------------------------
+$gitBash = $null
+$dir = Split-Path (Get-Command git).Source
+while ($dir -and -not $gitBash) {
+    $candidate = Join-Path $dir 'bin\bash.exe'
+    if (Test-Path $candidate) { $gitBash = $candidate }
+    $dir = Split-Path $dir
+}
+if (-not $gitBash) {
+    throw 'Git for Windows bash (bin\bash.exe) not found next to git.exe'
+}
+Invoke-Native $gitBash @((Join-Path $here 'apply_patches.sh'), ($contribSrc -replace '\\', '/'))
+
+# --- configure ------------------------------------------------------------
+if ($Clean) {
+    foreach ($d in $buildDir, $distDir) {
+        if (Test-Path $d) { Remove-Item -Recurse -Force $d }
+    }
+}
+New-Item -ItemType Directory -Force $buildDir, $distDir | Out-Null
+
+$fwd = { param($p) $p -replace '\\', '/' }
+$configure = @(
+    '-G', 'Ninja',
+    '-S', (& $fwd $opencvSrc),
+    '-B', (& $fwd $buildDir),
+    '-D', "CMAKE_MAKE_PROGRAM=$(& $fwd $ninja)",
+    '-D', "PYTHON_DEFAULT_EXECUTABLE=$(& $fwd $python)",
+    '-D', 'CMAKE_BUILD_TYPE=Release',
+    '-D', "CMAKE_INSTALL_PREFIX=$(& $fwd $distDir)",
+    '-D', 'CMAKE_CXX_STANDARD=17',
+    '-D', "OPENCV_EXTRA_MODULES_PATH=$(& $fwd (Join-Path $contribSrc 'modules'))",
+    '-D', 'BUILD_TESTS=OFF',
+    '-D', 'BUILD_PERF_TESTS=OFF',
+    '-D', 'BUILD_EXAMPLES=OFF',
+    '-D', 'BUILD_DOCS=OFF',
+    '-D', 'BUILD_opencv_apps=OFF',
+    '-D', 'BUILD_opencv_world=ON',
+    '-D', 'OPENCV_GENERATE_PKGCONFIG=ON',
+    '-D', 'OPENCV_ENABLE_NONFREE=ON',
+    '-D', 'BUILD_JAVA=OFF',
+    '-D', 'BUILD_opencv_python2=OFF',
+    '-D', 'BUILD_opencv_python3=OFF',
+    '-D', 'WITH_CUDA=OFF',
+    '-D', 'WITH_FFMPEG=ON',
+    '-D', 'WITH_OPENCL=OFF',
+    '-D', 'WITH_IPP=OFF',
+    # windres (CMake's RC rule under Ninja) does not quote include paths, and
+    # Octave lives under "C:\Program Files" (HDF5, Eigen). Skip the DLL version
+    # resource (file-properties metadata only) instead of using 8.3 paths.
+    '-D', 'OPENCV_VS_VERSIONINFO_SKIP_GENERATION=ON'
+) + $CMakeArgs
+
+Invoke-Native (Join-Path $mingwBin 'cmake.exe') $configure
+Invoke-Native (Join-Path $mingwBin 'cmake.exe') @('--build', $buildDir, '--parallel', $Jobs)
+Invoke-Native (Join-Path $mingwBin 'cmake.exe') @('--install', $buildDir)
+
+Write-Host ''
+Write-Host "OpenCV installed to: $distDir"
+Write-Host 'Libraries and DLLs:'
+Get-ChildItem (Join-Path $distDir 'x64\mingw\lib'), (Join-Path $distDir 'x64\mingw\bin') -Filter 'libopencv_*' -ErrorAction SilentlyContinue |
+    ForEach-Object { Write-Host "  $($_.FullName)" }
+Write-Host ''
+Write-Host 'Next, in Octave:'
+Write-Host "  mexopencv.make('opencv_path', '$($distDir -replace '\\', '/')', 'opencv_contrib', true, 'progress', false)"
