@@ -21,6 +21,18 @@ classdef TestPlot2d
             validateattributes(out, {'uint8'}, {'size',[300 400 3]});
         end
 
+        function test_symbolic_color_stays_red
+            % symbolic colors follow the shared RGB contract; cv::plot
+            % renders into a BGR canvas so the wrapper swaps it back
+            y = ones(20, 1);
+            p = cv.Plot2d(y);
+            p.PlotSize = [200 150];
+            p.PlotLineColor = 'r';
+            out = p.render();
+            red = out(:,:,1) > 200 & out(:,:,2) < 50 & out(:,:,3) < 50;
+            assert(any(red(:)));
+        end
+
         function test_error_argnum
             try
                 cv.Plot2d();

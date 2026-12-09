@@ -34,6 +34,16 @@ classdef TestShapeTransformer
                 validateattributes(cost, {'numeric'}, {'scalar'});
                 validateattributes(pts3, {'numeric'}, {'size',size(pts2)});
 
+                % cell-array variant exercises the same single rhs[2] contract
+                [cost_cell, pts3_cell] = tps.applyTransformation( ...
+                    num2cell(pts2, 2));
+                validateattributes(cost_cell, {'numeric'}, {'scalar'});
+                validateattributes(pts3_cell, {'cell'}, ...
+                    {'size',[1 size(pts2,1)]});
+                pts3_cell = cell2mat(pts3_cell(:));
+                validateattributes(pts3_cell, {'numeric'}, ...
+                    {'size',size(pts2)});
+
                 img3 = tps.warpImage(img2);
                 validateattributes(img3, {class(img2)}, {'size',size(img2)});
             end

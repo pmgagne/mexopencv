@@ -18,6 +18,7 @@ classdef TestPCTSignatures
 
         function test_2
             initPoints = cv.PCTSignatures.generateInitPoints(2000, 'Uniform');
+            validateattributes(initPoints, {'single'}, {'size',[2000 2]});
             pct = cv.PCTSignatures(initPoints, 400);
             pct.GrayscaleBits = 4;
             assert(isequal(pct.GrayscaleBits, 4));
