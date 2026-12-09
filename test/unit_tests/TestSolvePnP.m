@@ -4,10 +4,15 @@ classdef TestSolvePnP
     methods (Static)
         function test_numeric_Nxd
             N = 10;  % minimum is 4 or 5 points depending on method used
-            objPoints = rand(N,3);
-            imgPoints = rand(N,2);
-            camMatrix = eye(3);
+            camMatrix = [800 0 320; 0 800 240; 0 0 1];
             distCoeffs = zeros(1,5);
+            % Project random points with a known pose so that every method
+            % has a valid solution. With unrelated random 2D points, the
+            % minimal P3P/AP3P solvers may legitimately find no solution,
+            % in which case solvePnP returns false and empty rvec/tvec.
+            objPoints = rand(N,3) - 0.5;
+            imgPoints = cv.projectPoints(objPoints, [0.1 -0.2 0.3], ...
+                [0.1 -0.1 5], camMatrix, 'DistCoeffs',distCoeffs);
             methodsPNP = {'Iterative', 'EPnP', 'P3P', 'AP3P'}; % 'DLS', 'UPnP'
             for i=1:numel(methodsPNP)
                 if any(strcmp(methodsPNP{i}, {'P3P', 'AP3P'}))
@@ -18,9 +23,10 @@ classdef TestSolvePnP
                 [rvec,tvec,success] = cv.solvePnP(...
                     objPoints(1:n,:), imgPoints(1:n,:), camMatrix, ...
                     'DistCoeffs',distCoeffs, 'Method',methodsPNP{i});
+                validateattributes(success, {'logical'}, {'scalar'});
+                assert(success, 'solvePnP failed with method %s', methodsPNP{i});
                 validateattributes(rvec, {'double'}, {'vector', 'numel',3});
                 validateattributes(tvec, {'double'}, {'vector', 'numel',3});
-                validateattributes(success, {'logical'}, {'scalar'});
             end
         end
 
