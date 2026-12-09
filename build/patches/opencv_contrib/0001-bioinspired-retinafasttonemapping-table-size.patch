@@ -1,0 +1,17 @@
+diff --git a/modules/bioinspired/src/retinafasttonemapping.cpp b/modules/bioinspired/src/retinafasttonemapping.cpp
+index 6b34f0c..4ccbafd 100644
+--- a/modules/bioinspired/src/retinafasttonemapping.cpp
++++ b/modules/bioinspired/src/retinafasttonemapping.cpp
+@@ -113,8 +113,10 @@ public:
+         _inputBuffer.resize(nbPixels*3); // buffer supports gray images but also 3 channels color buffers... (larger is better...)
+         _imageOutput.resize(nbPixels*3);
+         _temp2.resize(nbPixels);
+-        // allocate the main filter with 2 setup sets properties (one for each low pass filter
+-        _multiuseFilter = makePtr<BasicRetinaFilter>(imageInput.height, imageInput.width, 2);
++        // allocate the main filter with 3 setup sets properties: setup() configures
++        // the low pass filters at indices 1 and 2, so the coefficient table (3 values
++        // per set) needs 3 sets, otherwise setLPfilterParameters() writes past its end
++        _multiuseFilter = makePtr<BasicRetinaFilter>(imageInput.height, imageInput.width, 3);
+         // allocate the color manager (multiplexer/demultiplexer
+         _colorEngine = makePtr<RetinaColor>(imageInput.height, imageInput.width);
+         // setup filter behaviors with default values

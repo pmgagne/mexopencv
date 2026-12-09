@@ -78,17 +78,30 @@ bounds. mexopencv only calls `create()`. It is not involved in the overflow.
 
 ### Status
 
-Not fixed. The overflow is inside `create()`, so the wrapper cannot make
-construction safe. Options, none applied yet:
+Upstream reports it as
+[opencv_contrib#2340](https://github.com/opencv/opencv_contrib/issues/2340)
+(open since 2019, no fix). The file is unchanged on `3.4`, `4.13.0`, `4.x`,
+`5.x` and `5.1.0`, so upgrading OpenCV does not help.
 
-1. Make `RetinaFastToneMapping_.cpp` refuse `new` with a clear error, and
-   mark `TestLoadTransactionalContribL11.test_retina_fast_tone_load_failure`
-   as a skipped test, the same way `TestRetinaFastToneMapping` already is.
-2. Patch the pinned contrib source (`makePtr<BasicRetinaFilter>(h, w, 3)`)
-   as a local patch applied at build time, and report it upstream.
+Fixed locally by a patch that changes the filter allocation to 3 parameter
+sets (`makePtr<BasicRetinaFilter>(h, w, 3)`):
 
-Until then, using `cv.RetinaFastToneMapping` is unsafe and can crash the
-interpreter at any later point.
+- `build/patches/opencv_contrib/0001-bioinspired-retinafasttonemapping-table-size.patch`
+- `build/apply_patches.sh` applies every patch in that directory to
+  `build/contrib`. `build_opencv_macos.sh` runs it before configuring, so
+  CI picks it up too (the CI cache key includes the patch files).
+- The script is idempotent: a patch that is already applied is skipped. If
+  neither the patch nor its reverse applies (upstream changed the code
+  around it), it stops with an error. Then check whether upstream fixed the
+  bug (delete the patch, and this section) or update the patch.
+
+The patch only takes effect after OpenCV is rebuilt and installed into
+`build/dist` (`build/build_opencv_macos.sh`, which also deletes
+`build/opencv-build` and `build/dist`). Until then the installed
+`libopencv_world` still overflows. Verified outside the full build: a
+standalone program built from the patched `retinafasttonemapping.cpp` runs
+cleanly under Guard Malloc, while the same program built from the original
+file crashes.
 
 ### Impact on CI
 

@@ -53,7 +53,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/dist
-          key: opencv-5.1.0-macos14-${{ hashFiles('build/build_opencv_macos.sh') }}
+          key: opencv-5.1.0-macos14-${{ hashFiles('build/build_opencv_macos.sh', 'build/apply_patches.sh', 'build/patches/**') }}
 
       - name: Build OpenCV 5.1.0
         if: steps.cv-cache.outputs.cache-hit != 'true'

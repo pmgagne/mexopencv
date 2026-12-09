@@ -32,6 +32,10 @@ if [ ! -d "$CONTRIB_SRC/modules" ]; then
     exit 1
 fi
 
+# local fixes for the pinned opencv_contrib (see build/patches/opencv_contrib
+# and KNOWN_ISSUES.md); stops if the upstream code no longer matches a patch
+"$HERE/apply_patches.sh" "$CONTRIB_SRC"
+
 # fresh configure/build/install trees
 rm -rf "$BUILD_DIR" "$DIST_DIR"
 mkdir -p "$BUILD_DIR" "$DIST_DIR"
