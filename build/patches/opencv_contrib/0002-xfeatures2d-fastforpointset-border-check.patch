@@ -1,0 +1,20 @@
+diff --git a/modules/xfeatures2d/src/fast.cpp b/modules/xfeatures2d/src/fast.cpp
+index fdec0b3..a0368f1 100644
+--- a/modules/xfeatures2d/src/fast.cpp
++++ b/modules/xfeatures2d/src/fast.cpp
+@@ -354,6 +354,15 @@ namespace {
+ 
+             // Poiter to keyPoint in image
+             Point keyPoint = keypoints[keyPointIdx].pt;
++
++            // The FAST pattern reads pixels up to 3 rows/columns away from the
++            // keypoint, so a keypoint closer than that to the image border
++            // makes the reads below go out of the image buffer. Skip it: its
++            // response stays -1 and it is removed with the other non-corners.
++            if (keyPoint.x < 3 || keyPoint.y < 3 ||
++                keyPoint.x >= img.cols - 3 || keyPoint.y >= img.rows - 3)
++                continue;
++
+             const uchar* ptr = img.ptr<uchar>(keyPoint.y, keyPoint.x);
+ 
+             // value of the pixel at certain position
