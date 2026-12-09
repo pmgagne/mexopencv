@@ -117,10 +117,12 @@ override LDFLAGS  := $(MX_LDFLAGS) $(CV_LDFLAGS) $(LDFLAGS)
 
 # mkoctfile forwards command-line flags to both the C++ compile and the C
 # link driver, where -std=... is invalid. Keep the standard flag in the
-# C++-only CXXFLAGS environment variable instead.
+# C++-only CXXFLAGS environment variable instead. CXXFLAGS is `override` at
+# line 115, so these assignments must also be `override` to take effect when
+# CXXFLAGS is passed on the command line.
 ifdef WITH_OCTAVE
-CXXSTD := $(if $(filter -std=%,$(CXXFLAGS)),$(firstword $(filter -std=%,$(CXXFLAGS))),$(CXXSTD))
-CXXFLAGS := $(filter-out -std=%,$(CXXFLAGS))
+override CXXSTD := $(if $(filter -std=%,$(CXXFLAGS)),$(firstword $(filter -std=%,$(CXXFLAGS))),$(CXXSTD))
+override CXXFLAGS := $(filter-out -std=%,$(CXXFLAGS))
 MEX_CXX_ENV = CXXFLAGS="$(CXXSTD) $$CXXFLAGS"
 else
 MEX_CXX_ENV =

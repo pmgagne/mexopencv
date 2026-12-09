@@ -52,6 +52,68 @@ static mwSize mwSizeFromDouble(double v, const char *context)
     return static_cast<mwSize>(v);
 }
 
+/** Map a native OpenCV depth to its MATLAB class for the legacy path.
+ * Test-only: mirrors the depth mapping used before L21.
+ */
+static mxClassID legacyClassID(int depth)
+{
+    switch (depth) {
+        case CV_64F: return mxDOUBLE_CLASS;
+        case CV_32F: return mxSINGLE_CLASS;
+        case CV_8S:  return mxINT8_CLASS;
+        case CV_8U:  return mxUINT8_CLASS;
+        case CV_16S: return mxINT16_CLASS;
+        case CV_16U: return mxUINT16_CLASS;
+        case CV_32S: return mxINT32_CLASS;
+        default:     return mxUINT8_CLASS;
+    }
+}
+
+/** Legacy Mat -> MxArray conversion kept test-only to measure the direct 2-D
+ * path (L21) against the previous implementation.
+ *
+ * This reproduces the pre-L21 algorithm: allocate the reversed dimension
+ * order, linearize through mat.data, then rearrange with PERMUTE. It is
+ * intentionally the "old" code and only valid for contiguous inputs; it must
+ * not be used as a real conversion.
+ */
+static MxArray legacyFromMat(const cv::Mat& mat)
+{
+    const mxClassID classid = legacyClassID(mat.depth());
+    const mwSize cn = mat.channels();
+    const mwSize len = mat.total() * cn;
+    std::vector<mwSize> sz(mat.size.p, mat.size.p + mat.dims);
+    if (cn > 1)
+        sz.push_back(cn);  // channels is treated as another dimension
+    if (sz.size() == 1)
+        sz.push_back(1);   // OpenCV 5 can produce 1-D Mats; map to 2-D
+    std::reverse(sz.begin(), sz.end());  // row vs. column major order
+    mxArray *p = (classid == mxLOGICAL_CLASS) ?
+        mxCreateLogicalArray(sz.size(), &sz[0]) :
+        mxCreateNumericArray(sz.size(), &sz[0], classid, mxREAL);
+    if (!p)
+        mexErrMsgIdAndTxt("mexopencv:error", "Allocation error");
+    {
+        const int type = CV_MAKETYPE(static_cast<int>(mat.depth()), 1);
+        cv::Mat m(len, 1, type, mxGetData(p));       // destination header
+        const cv::Mat mat0(len, 1, mat.depth(), mat.data);  // linearized view
+        mat0.convertTo(m, type);
+    }
+    std::vector<double> order;
+    order.reserve(sz.size());
+    for (int i = static_cast<int>(sz.size()); i > 0; i--)
+        order.push_back(i);
+    mxArray *lhs, *rhs[2];
+    rhs[0] = p;
+    rhs[1] = MxArray(order);
+    lhs = NULL;
+    if (mexCallMATLAB(1, &lhs, 2, rhs, "permute") != 0)
+        mexErrMsgIdAndTxt("mexopencv:error", "Error calling permute");
+    mxDestroyArray(p);
+    mxDestroyArray(rhs[1]);
+    return MxArray(lhs);
+}
+
 /** Return a temporary 2x3 CV_64F matrix. */
 static cv::Mat makeTemporaryMat()
 {
@@ -583,6 +645,12 @@ static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs,
         nargchk(nrhs==2 && nlhs<=1);
         Mat m(rhs[1].toMat());
         plhs[0] = MxArray(m);
+    }
+    else if (method == "roundtrip_legacy") {
+        // L21/N02: compare against the previous permute-based conversion.
+        nargchk(nrhs==2 && nlhs<=1);
+        Mat m(rhs[1].toMat());
+        plhs[0] = legacyFromMat(m);
     }
     else if (method == "roundtrip_depth") {
         nargchk(nrhs==3 && nlhs<=1);

@@ -16,12 +16,14 @@ function results = runMxArrayHarness(varargin)
 %
 % ## Options
 % * __Mode__ which cases to run: 'safe', 'negative', 'boundary',
-%   'diagnostics' or 'all'. 'all' is safe+negative+boundary; 'diagnostics'
-%   reports known issues (such as the non-contiguous ROI conversion fixed
-%   in L03) without gating. default 'all'.
+%   'diagnostics', 'bench' or 'all'. 'all' is safe+negative+boundary;
+%   'diagnostics' reports known issues (such as the non-contiguous ROI
+%   conversion fixed in L03) without gating; 'bench' times the conversion
+%   round trip on a fixed set of shapes and never fails. default 'all'.
 % * __Timeout__ timeout in seconds for each sub-process. default 30.
 % * __LogDir__ directory for sub-process logs. default a new temporary
 %   directory.
+% * __Reps__ number of repetitions per shape in 'bench' mode. default 20.
 % * __Verbosity__ print one line per case and a summary when positive.
 %   default 1.
 %
@@ -34,6 +36,7 @@ function results = runMxArrayHarness(varargin)
 %     cv.test.runMxArrayHarness('Mode','safe');
 %     r = cv.test.runMxArrayHarness('Mode','all');
 %     r = cv.test.runMxArrayHarness('Mode','diagnostics','Verbosity',2);
+%     r = cv.test.runMxArrayHarness('Mode','bench','Reps',50);
 %
 % When called without an output argument, the function throws on failure.
 %
@@ -63,6 +66,8 @@ switch lower(opts.Mode)
         results = run_boundary(boundary_cases(), opts);
     case 'diagnostics'
         results = run_diagnostics(diagnostic_cases(), opts);
+    case 'bench'
+        results = run_bench(opts);
     case 'all'
         results = [run_safe(safe_cases(), opts), ...
             run_negative(negative_cases(), privateDir, opts), ...
@@ -85,7 +90,8 @@ end
 
 %%
 function opts = parse_options(varargin)
-opts = struct('Mode', 'all', 'Timeout', 30, 'LogDir', '', 'Verbosity', 1);
+opts = struct('Mode', 'all', 'Timeout', 30, 'LogDir', '', 'Verbosity', 1, ...
+    'Reps', 20);
 if mod(numel(varargin), 2) ~= 0
     error('mexopencv:error', 'Wrong number of arguments');
 end
@@ -97,6 +103,8 @@ for i = 1:2:numel(varargin)
             opts.Timeout = varargin{i+1};
         case 'logdir'
             opts.LogDir = varargin{i+1};
+        case 'reps'
+            opts.Reps = varargin{i+1};
         case 'verbosity'
             opts.Verbosity = varargin{i+1};
         otherwise
@@ -179,6 +187,62 @@ end
 function cases = diagnostic_cases()
 % Known issue: fromMat_roi is expected to be red until L03.
 cases = mkcase('fromMat_roi', 'fromMat_roi', {}, '', '');
+end
+
+%%
+function shapes = bench_shapes()
+% Fixed set of conversion shapes for 'bench' mode. 'direct' is the current
+% MxArray path; 'legacy' is the pre-L21 permute-based path kept only for
+% comparison. The legacy path is contiguous-only.
+gray = uint8(reshape(mod(0:1920*1080-1, 256), 1920, 1080));
+img3 = uint8(reshape(mod(0:1920*1080*3-1, 256), 1920, 1080, 3));
+s3 = single(reshape(mod(1:640*480*3, 97), 640, 480, 3));
+t4 = single(reshape(mod(1:224*224*3*8, 97), 224, 224, 3, 8));
+t4s = single(reshape(mod(1:16*16*3*8, 97), 16, 16, 3, 8));
+shapes = struct( ...
+    'Name', {'2-D gray uint8 1920x1080', ...
+             '3-ch uint8 1920x1080x3', ...
+             '3-ch single 640x480x3', ...
+             '4-D single 224x224x3x8', ...
+             '4-D single 16x16x3x8', ...
+             '2-D tiny 3x3'}, ...
+    'Data', {gray, img3, s3, t4, t4s, magic(3)});
+end
+
+%%
+function results = run_bench(opts)
+% Time the base round trip against the legacy conversion. Never gates.
+shapes = bench_shapes();
+results = struct('Name', {}, 'Passed', {}, 'Duration', {}, 'Message', {});
+if opts.Verbosity > 0
+    fprintf('%-28s %12s %12s %8s\n', 'shape', 'direct(ms)', ...
+        'legacy(ms)', 'ratio');
+end
+for i = 1:numel(shapes)
+    A = shapes(i).Data;
+    tdirect = time_fun(@() testMxArray1_('roundtrip', A), opts.Reps);
+    tlegacy = time_fun(@() testMxArray1_('roundtrip_legacy', A), opts.Reps);
+    ratio = tlegacy / tdirect;
+    msg = sprintf('direct=%.3f ms legacy=%.3f ms ratio=%.2f', ...
+        tdirect, tlegacy, ratio);
+    results(end+1) = struct('Name', shapes(i).Name, 'Passed', true, ...
+        'Duration', tdirect, 'Message', msg); %#ok<AGROW>
+    if opts.Verbosity > 0
+        fprintf('%-28s %12.3f %12.3f %8.2f\n', shapes(i).Name, ...
+            tdirect, tlegacy, ratio);
+    end
+end
+end
+
+%%
+function t = time_fun(f, reps)
+% Warm up, then average reps calls, in milliseconds.
+f();
+t0 = tic();
+for k = 1:reps
+    f();
+end
+t = toc(t0) / reps * 1000;
 end
 
 %%

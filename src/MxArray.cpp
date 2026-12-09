@@ -626,6 +626,7 @@ cv::Mat MxArray::toMat(int depth) const
     std::vector<cv::Mat> channels(nchannels);
     std::vector<mwSize> si(d.size(), 0);                 // subscript index
     const int type = CV_MAKETYPE(depthOf(classID()), 1); // Source type
+    const int destType = CV_MAKETYPE(depth, 1);          // Destination type
     for (mwIndex i = 0; i < static_cast<mwIndex>(nchannels); ++i) {
         si[si.size() - 1] = i;                   // last dim is a channel idx
         void *pd = reinterpret_cast<void*>(
@@ -634,15 +635,19 @@ cv::Mat MxArray::toMat(int depth) const
         const cv::Mat m(checkedIntSize(matndims, "toMat rank"), &d[0],
             type, pd);                           // only creates Mat headers
         // Read from mxArray through m, writing into channels[i].
-        // cv::Mat::convertTo saturates to the destination depth (rounding
-        // floating-point values first) instead of wrapping around. This is
-        // the data policy; it is distinct from the finite/integral/range
-        // checks applied to integer parameters by toInt().
-        m.convertTo(channels[i], CV_MAKETYPE(depth, 1));
-        // Convert the column-major buffer to a row-major 2-D Mat. Transpose
-        // inside the loop on each 1-channel slice to avoid cv::transpose
-        // limitations on the number of channels.
-        cv::transpose(channels[i], channels[i]);
+        // When the source depth already matches the destination, transpose the
+        // column-major view directly and skip the redundant convertTo copy.
+        // Otherwise cv::Mat::convertTo saturates to the destination depth
+        // (rounding floating-point values first) instead of wrapping around.
+        // This is the data policy; it is distinct from the finite/integral/
+        // range checks applied to integer parameters by toInt().
+        if (m.depth() == depth)
+            cv::transpose(m, channels[i]);
+        else {
+            cv::Mat tmp;
+            m.convertTo(tmp, destType);
+            cv::transpose(tmp, channels[i]);
+        }
     }
     // Merge channels back into one cv::Mat array
     cv::merge(channels, mat);

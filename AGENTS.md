@@ -35,8 +35,11 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
 - `bash build/check_toolchain.sh` checks the local OpenCV/Octave link.
 - `build/build_opencv_macos.sh` deletes `build/opencv-build` and
   `build/dist` before rebuilding. Do not run it as routine verification.
-- README macOS examples, `build/build_mex_macos.sh`, Travis and AppVeyor
-  contain legacy toolchain settings; verify against the current Makefile.
+- README macOS examples and `build/build_mex_macos.sh` contain legacy
+  toolchain settings; verify against the current Makefile.
+- CI lives in `.github/workflows/ci.yml` (single macOS job). It builds
+  OpenCV 5.1 from the submodules and judges results by the `RESULT` line,
+  not the exit code. Linux/Windows are not covered.
 - `img_hash` may require its separate library even with `opencv_world`;
   the Makefile detects and adds it.
 
@@ -61,6 +64,11 @@ octave-cli --no-gui --no-init-file --no-history --quiet --eval "addpath('.ci'); 
   separately from passing tests.
 - Run crash-prone argument, memory and callback regressions in isolated
   Octave processes with timeouts.
+- The full contrib suite can crash Octave at teardown *after* printing
+  `RESULT ... failed=0` (bus error / segfault, exit 138/139). It is flaky
+  and pre-existing. Judge correctness by the `RESULT` line, not the exit
+  code, and re-run once if only the exit code is non-zero. See
+  `KNOWN_ISSUES.md` for evidence and next steps.
 
 ## C++ safety constraints from the audit
 
@@ -70,6 +78,10 @@ octave-cli --no-gui --no-init-file --no-history --quiet --eval "addpath('.ci'); 
   `isNumeric()` alone does not establish dense real storage.
 - Respect `cv::Mat` strides. Flattening `mat.data` requires proven
   contiguity; test offset ROIs and non-square multichannel matrices.
+- `cv::Mat` cannot express a per-channel view of interleaved data: the
+  public constructors only set the row step, so the column stride is
+  always `elemSize()`. Deinterleaving needs `cv::split` (or an
+  equivalent copy); do not expect a zero-copy strided channel view.
 - Keep memory layout, channel order and intensity scaling separate.
   General Mat conversion must not globally swap RGB/BGR or scale by 255.
 - Verify OpenCV 5 depth support before changing mappings. Never implement

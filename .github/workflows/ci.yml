@@ -1,0 +1,115 @@
+# Single-platform CI for mexopencv (macOS / Octave / OpenCV 5.1).
+#
+# macOS is the only platform verified locally (see the port plan), so this
+# workflow covers it first. Linux and Windows are NOT covered yet.
+#
+# OpenCV 5.1.0 is built from the pinned build/opencv and build/contrib
+# submodules (not from a distro package) to match the project's requirement of
+# that exact version. The install tree is cached, so only the first run or a
+# change to the OpenCV build script rebuilds it.
+#
+# Test correctness is judged by the "RESULT ... failed=0" line, not the process
+# exit code: the contrib suite has a known flaky Octave teardown crash that can
+# return a non-zero exit after all tests pass.
+
+name: CI
+
+on:
+  push:
+    branches: [opencv-5.1.0, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-14
+    env:
+      MEX: "mkoctfile --mex"
+      PKG_CONFIG_OPENCV: opencv5
+      # Runtime loader path for the MEX-files (macOS).
+      DYLD_LIBRARY_PATH: ${{ github.workspace }}/build/dist/lib
+    steps:
+      - name: Checkout (with OpenCV submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install toolchain
+        run: |
+          brew install cmake pkg-config ffmpeg octave
+
+      - name: Report versions
+        run: |
+          cmake --version | head -1
+          pkg-config --version
+          octave-cli --version | head -1
+          mkoctfile --version || true
+
+      - name: Cache OpenCV 5.1 install
+        id: cv-cache
+        uses: actions/cache@v4
+        with:
+          path: build/dist
+          key: opencv-5.1.0-macos14-${{ hashFiles('build/build_opencv_macos.sh') }}
+
+      - name: Build OpenCV 5.1.0
+        if: steps.cv-cache.outputs.cache-hit != 'true'
+        run: |
+          cd build
+          ./build_opencv_macos.sh
+
+      - name: Verify Octave/OpenCV toolchain
+        run: |
+          export PKG_CONFIG_PATH="$PWD/build/dist/lib/pkgconfig"
+          pkg-config --modversion opencv5
+          bash build/check_toolchain.sh
+
+      - name: Build mexopencv wrappers
+        run: |
+          export PKG_CONFIG_PATH="$PWD/build/dist/lib/pkgconfig"
+          make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX="$MEX" \
+            CXXFLAGS=-std=c++17 all contrib
+
+      - name: Run MxArray conversion harness
+        run: |
+          export PKG_CONFIG_PATH="$PWD/build/dist/lib/pkgconfig"
+          octave-cli --no-gui --no-window-system --no-init-file --no-history --quiet \
+            --eval "addpath('.'); addpath('.ci'); cvsetup(true); r = cv.test.runMxArrayHarness('Mode','all','Verbosity',1);"
+
+      - name: Run unit tests
+        run: |
+          export PKG_CONFIG_PATH="$PWD/build/dist/lib/pkgconfig"
+          set +e
+          octave-cli --no-gui --no-window-system --no-init-file --no-history --quiet \
+            --eval "addpath('.'); addpath('.ci'); cvsetup(true); r = UnitTest('ContribModules',true,'LogFile','','XUnitFile','','Verbosity',1); printf('\nRESULT passed=%d failed=%d incomplete=%d\n', r.Passed, r.Failed, r.Incomplete); exit(r.Failed>0);" \
+            > suite.log 2>&1
+          rc=$?
+          tail -60 suite.log
+          res=$(grep -o 'RESULT passed=[0-9]* failed=[0-9]* incomplete=[0-9]*' suite.log | tail -1)
+          echo "summary: $res (octave exit=$rc)"
+          failed=$(echo "$res" | sed -n 's/.*failed=\([0-9]*\).*/\1/p')
+          if [ -z "$failed" ]; then
+            echo "::error::no RESULT line produced (octave exit=$rc)"
+            exit 1
+          fi
+          if [ "$failed" != "0" ]; then
+            echo "::error::$failed test(s) failed"
+            exit 1
+          fi
+          if [ "$rc" != "0" ]; then
+            echo "::warning::octave exited $rc after RESULT (known flaky teardown, not a test failure)"
+          fi
+          exit 0
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-logs
+          path: |
+            suite.log
+            UnitTest_*.log
+          if-no-files-found: ignore
