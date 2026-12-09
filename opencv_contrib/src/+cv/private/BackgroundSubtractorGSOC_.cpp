@@ -6,6 +6,7 @@
  * @date 2018
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/bgsegm.hpp"
 using namespace std;
 using namespace cv;
@@ -13,10 +14,7 @@ using namespace cv::bgsegm;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<BackgroundSubtractorGSOC> > obj_;
+MxObjectRegistry<BackgroundSubtractorGSOC> obj_;
 
 /// motion compensation types for option processing
 const ConstMap<string,int> MotionCompensationsMap = ConstMap<string,int>
@@ -31,7 +29,7 @@ const ConstMap<string,int> MotionCompensationsMap = ConstMap<string,int>
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -83,23 +81,19 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unrecognized option %s", key.c_str());
         }
-        obj_[++last_id] = createBackgroundSubtractorGSOC(mc, nSamples,
+        int new_id = obj_.add(createBackgroundSubtractorGSOC(mc, nSamples,
             replaceRate, propagationRate, hitsThreshold, alpha, beta,
             blinkingSupressionDecay, blinkingSupressionMultiplier,
-            noiseRemovalThresholdFacBG, noiseRemovalThresholdFacFG);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+            noiseRemovalThresholdFacBG, noiseRemovalThresholdFacFG), "BackgroundSubtractorGSOC");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<BackgroundSubtractorGSOC> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<BackgroundSubtractorGSOC> obj = obj_.get(id, "BackgroundSubtractorGSOC");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "BackgroundSubtractorGSOC");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -124,9 +118,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         /*
-        obj_[id] = (loadFromString ?
+        Ptr<BackgroundSubtractorGSOC> loaded = (loadFromString ?
             Algorithm::loadFromString<BackgroundSubtractorGSOC>(rhs[2].toString(), objname) :
             Algorithm::load<BackgroundSubtractorGSOC>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "BackgroundSubtractorGSOC");
         */
         ///*
         // HACK: workaround for missing BackgroundSubtractorGSOC::create()
@@ -173,4 +168,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

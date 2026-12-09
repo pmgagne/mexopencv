@@ -14,7 +14,7 @@ const ConstMap<string,int> FunctionMap = ConstMap<string,int>
     ("Sinus",  cv::ft::SINUS);
 }
 
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     nargchk(nrhs==3 && nlhs<=1);
     vector<MxArray> rhs(prhs, prhs+nrhs);
@@ -24,4 +24,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     Mat kernel;
     cv::ft::createKernel(function, radius, kernel, chn);
     plhs[0] = MxArray(kernel);
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

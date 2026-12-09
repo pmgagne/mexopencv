@@ -6,19 +6,19 @@
  * @date 2018
  */
 #include "mexopencv.hpp"
+#include "mexopencv_callback.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/face.hpp"
 using namespace std;
 using namespace cv;
+using namespace mexopencv;
 using namespace cv::face;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<FacemarkKazemi> > obj_;
-/// name of MATLAB function to evaluate (custom face detector)
-string func;
+MxObjectRegistry<FacemarkKazemi> obj_;
+/// per-object MATLAB function names to evaluate (custom face detector)
+std::map<int,std::shared_ptr<std::string> > funcs_;
 
 /** Custom face detector implemented as a MATLAB function
  * @param image_ input image.
@@ -28,26 +28,22 @@ string func;
  */
 bool matlab_face_detector(InputArray image_, OutputArray faces_, void *userData)
 {
-    // create input to evaluate MATLAB function
-    mxArray *lhs, *rhs[2];
-    rhs[0] = MxArray(func);
-    rhs[1] = MxArray(image_.getMat());
-
-    // evaluate specified function in MATLAB as:
-    // faces = feval("func", image)
-    bool success = (mexCallMATLAB(1, &lhs, 2, rhs, "feval") == 0);
-    if (success) {
-        vector<Rect> faces(MxArray(lhs).toVector<Rect>());
-        Mat(faces).copyTo(faces_);
-    }
-
-    // cleanup
-    mxDestroyArray(lhs);
-    mxDestroyArray(rhs[0]);
-    mxDestroyArray(rhs[1]);
-
-    // return success flag
-    return success;
+    // evaluate specified function in MATLAB as
+    // faces = feval(fun, image)
+    if (!userData)
+        return false;
+    const std::string& fun_name = *static_cast<const std::string*>(userData);
+    callback::Array fun(callback::adopt(MxArray(fun_name)));
+    callback::Array img(callback::adopt(MxArray(image_.getMat())));
+    callback::Array lhs = callback::feval(fun, img,
+        "Facemark custom detector");
+    MxArray res(lhs.get());
+    if (!res.isDenseReal())
+        throw std::runtime_error(
+            "Facemark custom detector: invalid result type");
+    vector<Rect> faces(res.toVector<Rect>());
+    Mat(faces).copyTo(faces_);
+    return true;
 }
 
 /** Create an instance of FacemarkKazemi using options in arguments
@@ -98,7 +94,7 @@ Ptr<FacemarkKazemi> createFacemarkKazemi(
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=3 && nlhs<=2);
@@ -106,26 +102,22 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Argument vector
     vector<MxArray> rhs(prhs, prhs+nrhs);
     int id = rhs[0].toInt();
-    func = rhs[1].toString();
     string method(rhs[2].toString());
 
     // constructor call
     if (method == "new") {
         nargchk(nrhs>=3 && nlhs<=1);
-        obj_[++last_id] = createFacemarkKazemi(rhs.begin() + 3, rhs.end());
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(createFacemarkKazemi(rhs.begin() + 3, rhs.end()), "FacemarkKazemi");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<FacemarkKazemi> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<FacemarkKazemi> obj = obj_.get(id, "FacemarkKazemi");
     if (method == "delete") {
         nargchk(nrhs==3 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "FacemarkKazemi");
+        funcs_.erase(id);
     }
     else if (method == "clear") {
         nargchk(nrhs==3 && nlhs==0);
@@ -216,8 +208,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     else if (method == "setFaceDetector") {
         nargchk(nrhs==4 && nlhs<=1);
-        func = rhs[3].toString();
-        bool b = obj->setFaceDetector(matlab_face_detector, NULL);
+        std::shared_ptr<std::string> ctx =
+            std::make_shared<std::string>(rhs[3].toString());
+        funcs_[id] = ctx;
+        bool b = obj->setFaceDetector(matlab_face_detector, ctx.get());
         plhs[0] = MxArray(b);
     }
     else if (method == "getFaces") {
@@ -232,4 +226,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

@@ -6,6 +6,7 @@
  * @date 2018
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/bgsegm.hpp"
 using namespace std;
 using namespace cv;
@@ -13,10 +14,7 @@ using namespace cv::bgsegm;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<SyntheticSequenceGenerator> > obj_;
+MxObjectRegistry<SyntheticSequenceGenerator> obj_;
 }
 
 /**
@@ -26,7 +24,7 @@ map<int,Ptr<SyntheticSequenceGenerator> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=2);
@@ -59,21 +57,17 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         }
         Mat background(rhs[2].toMat(CV_8U)),
             object(rhs[3].toMat(CV_8U));
-        obj_[++last_id] = createSyntheticSequenceGenerator(background, object,
-            amplitude, wavelength, wavespeed, objspeed);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(createSyntheticSequenceGenerator(background, object,
+            amplitude, wavelength, wavespeed, objspeed), "SyntheticSequenceGenerator");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<SyntheticSequenceGenerator> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<SyntheticSequenceGenerator> obj = obj_.get(id, "SyntheticSequenceGenerator");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "SyntheticSequenceGenerator");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -94,9 +88,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         /*
-        obj_[id] = (loadFromString ?
+        Ptr<SyntheticSequenceGenerator> loaded = (loadFromString ?
             Algorithm::loadFromString<SyntheticSequenceGenerator>(rhs[2].toString(), objname) :
             Algorithm::load<SyntheticSequenceGenerator>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "SyntheticSequenceGenerator");
         */
         ///*
         // HACK: workaround for missing SyntheticSequenceGenerator::create()
@@ -133,4 +128,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

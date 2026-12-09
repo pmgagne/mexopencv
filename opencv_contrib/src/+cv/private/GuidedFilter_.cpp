@@ -6,6 +6,7 @@
  * @date 2016
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/ximgproc.hpp"
 using namespace std;
 using namespace cv;
@@ -13,10 +14,7 @@ using namespace cv::ximgproc;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<GuidedFilter> > obj_;
+MxObjectRegistry<GuidedFilter> obj_;
 
 /// Option arguments parser used by create and filter methods
 struct OptionsParser
@@ -57,7 +55,7 @@ struct OptionsParser
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -73,9 +71,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         Mat guide(rhs[2].toMat(rhs[2].isUint8() ? CV_8U :
             (rhs[2].isUint16() ? CV_16U : CV_32F)));
         OptionsParser opts(rhs.begin() + 3, rhs.end());
-        obj_[++last_id] = createGuidedFilter(guide, opts.radius, opts.eps);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(createGuidedFilter(guide, opts.radius, opts.eps), "GuidedFilter");
+        plhs[0] = MxArray(new_id);
         return;
     }
     // static method call
@@ -92,13 +89,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Big operation switch
-    Ptr<GuidedFilter> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<GuidedFilter> obj = obj_.get(id, "GuidedFilter");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "GuidedFilter");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -119,9 +113,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         /*
-        obj_[id] = (loadFromString ?
+        Ptr<GuidedFilter> loaded = (loadFromString ?
             Algorithm::loadFromString<GuidedFilter>(rhs[2].toString(), objname) :
             Algorithm::load<GuidedFilter>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "GuidedFilter");
         */
         ///*
         // HACK: workaround for missing GuidedFilter::create()
@@ -167,4 +162,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

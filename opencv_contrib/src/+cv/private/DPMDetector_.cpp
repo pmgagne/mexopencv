@@ -6,6 +6,7 @@
  * @date 2012
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/dpm.hpp"
 #include <sstream>
 using namespace std;
@@ -14,10 +15,7 @@ using namespace cv::dpm;
 
 namespace {
 
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<DPMDetector> > obj_;
+MxObjectRegistry<DPMDetector> obj_;
 
 /** Convert object detections to struct array
  * @param vo vector of detections
@@ -52,7 +50,7 @@ MxArray toStruct(const vector<DPMDetector::ObjectDetection>& vo,
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -65,23 +63,19 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor call
     if (method == "new") {
         nargchk((nrhs==3 || nrhs==4) && nlhs<=1);
-        obj_[++last_id] = (nrhs == 3) ?
+        int new_id = obj_.add((nrhs == 3) ?
             DPMDetector::create(rhs[2].toVector<string>()) :
             DPMDetector::create(rhs[2].toVector<string>(),
-                rhs[3].toVector<string>());
-        plhs[0] = MxArray(last_id);
-        mexLock();
+                rhs[3].toVector<string>()), "DPMDetector");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<DPMDetector> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<DPMDetector> obj = obj_.get(id, "DPMDetector");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "DPMDetector");
     }
     else if (method == "isEmpty") {
         nargchk(nrhs==2 && nlhs<=1);
@@ -105,4 +99,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

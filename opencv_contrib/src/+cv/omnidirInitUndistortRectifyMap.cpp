@@ -7,7 +7,7 @@
 #include "opencv2/ccalib/omnidir.hpp"
 using namespace std;
 using namespace cv;
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     nargchk(nrhs==8 && nlhs<=2);
     vector<MxArray> rhs(prhs, prhs+nrhs);
@@ -21,4 +21,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     omnidir::initUndistortRectifyMap(K, D, xi, R, P, size, m1type, map1, map2, flags);
     plhs[0] = MxArray(map1);
     if (nlhs > 1) plhs[1] = MxArray(map2);
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

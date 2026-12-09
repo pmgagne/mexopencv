@@ -4,6 +4,7 @@
  * @ingroup rapid
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/rapid.hpp"
 using namespace std;
 using namespace cv;
@@ -11,14 +12,13 @@ using namespace cv::rapid;
 
 // Persistent objects
 namespace {
-int last_id = 0;
-map<int,Ptr<rapid::Tracker> > obj_;
+MxObjectRegistry<rapid::Tracker> obj_;
 }
 
 /**
  * Main entry called from Matlab
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     nargchk(nrhs>=2 && nlhs<=3);
 
@@ -35,35 +35,32 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         Mat tris(rhs[4].toMat(CV_32S));
         if (tris.channels() == 1 && tris.cols == 3)
             tris = tris.reshape(3, 0);
+        int new_id = 0;
         if (type == "Rapid")
-            obj_[++last_id] = Rapid::create(pts3d, tris);
+            new_id = obj_.add(Rapid::create(pts3d, tris), "Rapid");
         else if (type == "OLS") {
             int histBins = (nrhs > 5) ? rhs[5].toInt() : 8;
             int sobel = (nrhs > 6) ? rhs[6].toInt() : 10;
-            obj_[++last_id] = OLSTracker::create(pts3d, tris, histBins,
-                static_cast<uchar>(sobel));
+            new_id = obj_.add(OLSTracker::create(pts3d, tris, histBins,
+                static_cast<uchar>(sobel)), "Rapid");
         }
         else if (type == "GOS") {
             int histBins = (nrhs > 5) ? rhs[5].toInt() : 4;
             int sobel = (nrhs > 6) ? rhs[6].toInt() : 10;
-            obj_[++last_id] = GOSTracker::create(pts3d, tris, histBins,
-                static_cast<uchar>(sobel));
+            new_id = obj_.add(GOSTracker::create(pts3d, tris, histBins,
+                static_cast<uchar>(sobel)), "Rapid");
         }
         else
             mexErrMsgIdAndTxt("mexopencv:error",
                 "Unrecognized tracker type %s", type.c_str());
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        plhs[0] = MxArray(new_id);
         return;
     }
 
-    Ptr<rapid::Tracker> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<rapid::Tracker> obj = obj_.get(id, "Rapid");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "Rapid");
     }
     else if (method == "compute") {
         nargchk(nrhs>=8 && nrhs<=9 && nlhs<=3);
@@ -86,4 +83,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized method %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

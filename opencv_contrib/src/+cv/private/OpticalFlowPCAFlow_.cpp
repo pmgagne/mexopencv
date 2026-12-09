@@ -6,6 +6,7 @@
  * @date 2017
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/optflow.hpp"
 using namespace std;
 using namespace cv;
@@ -13,10 +14,7 @@ using namespace cv::optflow;
 
 namespace {
 // Persistent objects
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<OpticalFlowPCAFlow> > obj_;
+MxObjectRegistry<OpticalFlowPCAFlow> obj_;
 }
 
 /**
@@ -26,7 +24,7 @@ map<int,Ptr<OpticalFlowPCAFlow> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -69,23 +67,19 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         Ptr<PCAPrior> prior;
         if (!pathToPrior.empty())
             prior = makePtr<PCAPrior>(pathToPrior.c_str());
-        obj_[++last_id] = makePtr<OpticalFlowPCAFlow>(prior, basisSize,
+        int new_id = obj_.add(makePtr<OpticalFlowPCAFlow>(prior, basisSize,
             sparseRate, retainedCornersFraction, occlusionsThreshold,
-            dampingFactor, claheClip);
+            dampingFactor, claheClip), "OpticalFlowPCAFlow");
         //obj_[++last_id] = createOptFlow_PCAFlow();
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<OpticalFlowPCAFlow> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<OpticalFlowPCAFlow> obj = obj_.get(id, "OpticalFlowPCAFlow");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "OpticalFlowPCAFlow");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -110,9 +104,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         /*
-        obj_[id] = (loadFromString ?
+        Ptr<OpticalFlowPCAFlow> loaded = (loadFromString ?
             Algorithm::loadFromString<OpticalFlowPCAFlow>(rhs[2].toString(), objname) :
             Algorithm::load<OpticalFlowPCAFlow>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "OpticalFlowPCAFlow");
         */
         ///*
         // HACK: workaround for missing OpticalFlowPCAFlow::create()
@@ -157,4 +152,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

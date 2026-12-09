@@ -6,6 +6,7 @@
  * @date 2017
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/optflow.hpp"
 using namespace std;
 using namespace cv;
@@ -17,10 +18,7 @@ typedef cv::optflow::GPCForest<nTrees> GPCForest5;
 
 namespace {
 // Persistent objects
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<GPCForest5> > obj_;
+MxObjectRegistry<GPCForest5> obj_;
 
 /// GPC descriptor types for option processing
 const ConstMap<string,GPCDescType> GPCDescTypeMap = ConstMap<string,GPCDescType>
@@ -50,7 +48,7 @@ MxArray toStruct(const vector<pair<Point2i,Point2i> >& correspondences)
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -63,20 +61,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs==2 && nlhs<=1);
-        obj_[++last_id] = GPCForest5::create();
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(GPCForest5::create(), "GPCForest5");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<GPCForest5> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<GPCForest5> obj = obj_.get(id, "GPCForest5");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "GPCForest5");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -96,9 +90,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unrecognized option %s", key.c_str());
         }
-        obj_[id] = (loadFromString ?
+        Ptr<GPCForest5> loaded = (loadFromString ?
             Algorithm::loadFromString<GPCForest5>(rhs[2].toString(), objname) :
             Algorithm::load<GPCForest5>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "GPCForest5");
     }
     else if (method == "save") {
         nargchk(nrhs==3 && nlhs==0);
@@ -174,4 +169,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

@@ -4,6 +4,7 @@
  * @ingroup structured_light
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/structured_light.hpp"
 using namespace std;
 using namespace cv;
@@ -11,10 +12,7 @@ using namespace cv::structured_light;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<GrayCodePattern> > obj_;
+MxObjectRegistry<GrayCodePattern> obj_;
 }
 
 /**
@@ -24,7 +22,7 @@ map<int,Ptr<GrayCodePattern> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=2);
@@ -37,20 +35,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs==4 && nlhs<=1);
-        obj_[++last_id] = GrayCodePattern::create(rhs[2].toInt(), rhs[3].toInt());
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(GrayCodePattern::create(rhs[2].toInt(), rhs[3].toInt()), "GrayCodePattern");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<GrayCodePattern> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<GrayCodePattern> obj = obj_.get(id, "GrayCodePattern");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "GrayCodePattern");
     }
     else if (method == "generate") {
         nargchk(nrhs==2 && nlhs<=2);
@@ -100,4 +94,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized method %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

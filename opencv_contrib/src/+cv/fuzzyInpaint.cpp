@@ -18,7 +18,7 @@ const ConstMap<string,int> AlgorithmMap = ConstMap<string,int>
     ("Iterative", cv::ft::ITERATIVE);
 }
 
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     nargchk(nrhs==5 && nlhs<=1);
     vector<MxArray> rhs(prhs, prhs+nrhs);
@@ -28,4 +28,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     int algorithm = AlgorithmMap[rhs[4].toString()];
     cv::ft::inpaint(image, mask, output, radius, function, algorithm);
     plhs[0] = MxArray(output);
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

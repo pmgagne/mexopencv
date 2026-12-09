@@ -6,6 +6,7 @@
  * @date 2018
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/hfs.hpp"
 using namespace std;
 using namespace cv;
@@ -13,10 +14,7 @@ using namespace cv::hfs;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<HfsSegment> > obj_;
+MxObjectRegistry<HfsSegment> obj_;
 
 /// backends for option processing
 enum { HFS_BACKEND_CPU, HFS_BACKEND_GPU };
@@ -32,7 +30,7 @@ const ConstMap<string, int> BackendsMap = ConstMap<string, int>
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -74,22 +72,18 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         }
         int height = rhs[2].toInt(),
             width = rhs[3].toInt();
-        obj_[++last_id] = HfsSegment::create(height, width,
+        int new_id = obj_.add(HfsSegment::create(height, width,
             segEgbThresholdI, minRegionSizeI, segEgbThresholdII,
-            minRegionSizeII, spatialWeight, slicSpixelSize, numSlicIter);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+            minRegionSizeII, spatialWeight, slicSpixelSize, numSlicIter), "HfsSegment");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<HfsSegment> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<HfsSegment> obj = obj_.get(id, "HfsSegment");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "HfsSegment");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -110,9 +104,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         /*
-        obj_[id] = (loadFromString ?
+        Ptr<HfsSegment> loaded = (loadFromString ?
             Algorithm::loadFromString<HfsSegment>(rhs[2].toString(), objname) :
             Algorithm::load<HfsSegment>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "HfsSegment");
         */
         ///*
         // HACK: workaround for missing HfsSegment::create()
@@ -203,4 +198,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

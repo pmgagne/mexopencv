@@ -4,6 +4,7 @@
  * @ingroup surface_matching
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/surface_matching.hpp"
 using namespace std;
 using namespace cv;
@@ -11,10 +12,7 @@ using namespace cv::ppf_match_3d;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<PPF3DDetector> > obj_;
+MxObjectRegistry<PPF3DDetector> obj_;
 
 /** Convert vector<Pose3DPtr> to struct array */
 MxArray toStruct(const vector<Pose3DPtr>& poses)
@@ -38,7 +36,7 @@ MxArray toStruct(const vector<Pose3DPtr>& poses)
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -51,28 +49,26 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs<=5 && nlhs<=1);
+        int new_id = 0;
         if (nrhs == 2)
-            obj_[++last_id] = makePtr<PPF3DDetector>();
+            new_id = obj_.add(makePtr<PPF3DDetector>(), "PPF3DDetector");
         else {
             double relativeSamplingStep = rhs[2].toDouble();
             double relativeDistanceStep = (nrhs > 3) ? rhs[3].toDouble() : 0.05;
             double numAngles = (nrhs > 4) ? rhs[4].toDouble() : 30.0;
-            obj_[++last_id] = makePtr<PPF3DDetector>(
-                relativeSamplingStep, relativeDistanceStep, numAngles);
+            new_id = obj_.add(makePtr<PPF3DDetector>(
+                relativeSamplingStep, relativeDistanceStep, numAngles),
+                "PPF3DDetector");
         }
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<PPF3DDetector> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<PPF3DDetector> obj = obj_.get(id, "PPF3DDetector");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "PPF3DDetector");
     }
     else if (method == "trainModel") {
         nargchk(nrhs==3 && nlhs==0);
@@ -91,4 +87,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized method %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

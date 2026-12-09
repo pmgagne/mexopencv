@@ -6,6 +6,7 @@
  * @date 2018
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/text.hpp"
 using namespace std;
 using namespace cv;
@@ -13,10 +14,7 @@ using namespace cv::text;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<TextDetectorCNN> > obj_;
+MxObjectRegistry<TextDetectorCNN> obj_;
 }
 
 /**
@@ -26,7 +24,7 @@ map<int,Ptr<TextDetectorCNN> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=2);
@@ -50,21 +48,17 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         }
         string modelArchFilename(rhs[2].toString()),
             modelWeightsFilename(rhs[3].toString());
-        obj_[++last_id] = TextDetectorCNN::create(
-            modelArchFilename, modelWeightsFilename, detectionSizes);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(TextDetectorCNN::create(
+            modelArchFilename, modelWeightsFilename, detectionSizes), "TextDetectorCNN");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<TextDetectorCNN> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<TextDetectorCNN> obj = obj_.get(id, "TextDetectorCNN");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "TextDetectorCNN");
     }
     else if (method == "detect") {
         nargchk(nrhs==3 && nlhs<=2);
@@ -79,4 +73,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

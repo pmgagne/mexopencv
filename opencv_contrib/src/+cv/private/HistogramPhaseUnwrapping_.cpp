@@ -4,6 +4,7 @@
  * @ingroup phase_unwrapping
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/phase_unwrapping.hpp"
 using namespace std;
 using namespace cv;
@@ -11,16 +12,13 @@ using namespace cv::phase_unwrapping;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<HistogramPhaseUnwrapping> > obj_;
+MxObjectRegistry<HistogramPhaseUnwrapping> obj_;
 }
 
 /**
  * Main entry called from Matlab
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     nargchk(nrhs>=2 && nlhs<=1);
 
@@ -39,19 +37,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             if (s.isField("nbrOfSmallBins")) p.nbrOfSmallBins = s.at("nbrOfSmallBins").toInt();
             if (s.isField("nbrOfLargeBins")) p.nbrOfLargeBins = s.at("nbrOfLargeBins").toInt();
         }
-        obj_[++last_id] = HistogramPhaseUnwrapping::create(p);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(HistogramPhaseUnwrapping::create(p), "HistogramPhaseUnwrapping");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
-    Ptr<HistogramPhaseUnwrapping> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<HistogramPhaseUnwrapping> obj = obj_.get(id, "HistogramPhaseUnwrapping");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "HistogramPhaseUnwrapping");
     }
     else if (method == "unwrapPhaseMap") {
         nargchk(nrhs>=3 && nrhs<=4 && nlhs<=1);
@@ -69,4 +63,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized method %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

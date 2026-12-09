@@ -6,6 +6,7 @@
  * @date 2016
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/saliency.hpp"
 using namespace std;
 using namespace cv;
@@ -13,10 +14,7 @@ using namespace cv::saliency;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<MotionSaliencyBinWangApr2014> > obj_;
+MxObjectRegistry<MotionSaliencyBinWangApr2014> obj_;
 }
 
 /**
@@ -26,7 +24,7 @@ map<int,Ptr<MotionSaliencyBinWangApr2014> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=2);
@@ -39,20 +37,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs==2 && nlhs<=1);
-        obj_[++last_id] = MotionSaliencyBinWangApr2014::create();
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(MotionSaliencyBinWangApr2014::create(), "MotionSaliencyBinWangApr2014");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<MotionSaliencyBinWangApr2014> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<MotionSaliencyBinWangApr2014> obj = obj_.get(id, "MotionSaliencyBinWangApr2014");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "MotionSaliencyBinWangApr2014");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -72,9 +66,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unrecognized option %s", key.c_str());
         }
-        obj_[id] = (loadFromString ?
+        Ptr<MotionSaliencyBinWangApr2014> loaded = (loadFromString ?
             Algorithm::loadFromString<MotionSaliencyBinWangApr2014>(rhs[2].toString(), objname) :
             Algorithm::load<MotionSaliencyBinWangApr2014>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "MotionSaliencyBinWangApr2014");
     }
     else if (method == "save") {
         nargchk(nrhs==3 && nlhs==0);
@@ -134,4 +129,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

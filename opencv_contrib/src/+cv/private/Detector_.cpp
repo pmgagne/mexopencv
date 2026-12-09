@@ -4,6 +4,7 @@
  * @ingroup rgbd
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "mexopencv_rgbd.hpp"
 #include "opencv2/rgbd/linemod.hpp"
 using namespace std;
@@ -12,10 +13,7 @@ using namespace cv::linemod;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<Detector> > obj_;
+MxObjectRegistry<Detector> obj_;
 
 /** Convert vector<Match> to struct array
  * @param matches vector of template matches
@@ -85,7 +83,7 @@ vector<Mat> toVectorMat(const MxArray& arr)
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=2);
@@ -98,8 +96,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs>=2 && nrhs<=4 && nlhs<=1);
+        int new_id = 0;
         if (nrhs < 4) {
-            obj_[++last_id] = makePtr<Detector>();
+            new_id = obj_.add(makePtr<Detector>(), "Detector");
         }
         else {
             vector<MxArray> specs(rhs[2].toVector<MxArray>());
@@ -108,21 +107,18 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             modalities.reserve(specs.size());
             for (size_t i = 0; i < specs.size(); ++i)
                 modalities.push_back(modalityFromSpec(specs[i]));
-            obj_[++last_id] = makePtr<Detector>(modalities, T_at_level);
+            new_id = obj_.add(makePtr<Detector>(modalities, T_at_level),
+                "Detector");
         }
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<Detector> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<Detector> obj = obj_.get(id, "Detector");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "Detector");
     }
     else if (method == "addTemplate") {
         nargchk(nrhs==5 && nlhs<=2);
@@ -193,4 +189,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized method %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

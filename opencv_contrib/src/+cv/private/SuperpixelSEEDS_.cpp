@@ -6,6 +6,7 @@
  * @date 2016
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/ximgproc.hpp"
 using namespace std;
 using namespace cv;
@@ -13,10 +14,7 @@ using namespace cv::ximgproc;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<SuperpixelSEEDS> > obj_;
+MxObjectRegistry<SuperpixelSEEDS> obj_;
 }
 
 /**
@@ -26,7 +24,7 @@ map<int,Ptr<SuperpixelSEEDS> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -62,22 +60,18 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             image_channels = (sz.size() == 3 ? sz[2] : 1),
             num_superpixels = rhs[3].toInt(),
             num_levels = rhs[4].toInt();
-        obj_[++last_id] = createSuperpixelSEEDS(
+        int new_id = obj_.add(createSuperpixelSEEDS(
             image_width, image_height, image_channels,
-            num_superpixels, num_levels, prior, histogram_bins, double_step);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+            num_superpixels, num_levels, prior, histogram_bins, double_step), "SuperpixelSEEDS");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<SuperpixelSEEDS> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<SuperpixelSEEDS> obj = obj_.get(id, "SuperpixelSEEDS");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "SuperpixelSEEDS");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -98,9 +92,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         /*
-        obj_[id] = (loadFromString ?
+        Ptr<SuperpixelSEEDS> loaded = (loadFromString ?
             Algorithm::loadFromString<SuperpixelSEEDS>(rhs[2].toString(), objname) :
             Algorithm::load<SuperpixelSEEDS>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "SuperpixelSEEDS");
         */
         ///*
         // HACK: workaround for missing SuperpixelSEEDS::create()
@@ -169,4 +164,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

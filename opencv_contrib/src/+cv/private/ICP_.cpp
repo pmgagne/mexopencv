@@ -4,6 +4,7 @@
  * @ingroup surface_matching
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/surface_matching.hpp"
 using namespace std;
 using namespace cv;
@@ -11,10 +12,7 @@ using namespace cv::ppf_match_3d;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<ICP> > obj_;
+MxObjectRegistry<ICP> obj_;
 }
 
 /**
@@ -24,7 +22,7 @@ map<int,Ptr<ICP> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=3);
@@ -44,21 +42,17 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         int sampleType = (nrhs > 6) ? rhs[6].toInt()
             : static_cast<int>(ICP::ICP_SAMPLING_TYPE_UNIFORM);
         int numMaxCorr = (nrhs > 7) ? rhs[7].toInt() : 1;
-        obj_[++last_id] = makePtr<ICP>(iterations, tolerence, rejectionScale,
-            numLevels, sampleType, numMaxCorr);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(makePtr<ICP>(iterations, tolerence, rejectionScale,
+            numLevels, sampleType, numMaxCorr), "ICP");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<ICP> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<ICP> obj = obj_.get(id, "ICP");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "ICP");
     }
     else if (method == "registerModelToScene") {
         nargchk(nrhs==4 && nlhs<=3);
@@ -75,4 +69,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized method %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

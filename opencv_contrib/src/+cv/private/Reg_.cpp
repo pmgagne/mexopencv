@@ -7,6 +7,7 @@
  * takes one, so all map and mapper objects share one object map.
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/reg/map.hpp"
 #include "opencv2/reg/mapaffine.hpp"
 #include "opencv2/reg/mapprojec.hpp"
@@ -22,12 +23,9 @@ using namespace std;
 using namespace cv;
 using namespace cv::reg;
 
-// Persistent objects
+// Persistent objects (shared id space, type tags: 0 map, 1 mapper)
 namespace {
-int last_id = 0;
-map<int,int> type_;                              // 0 map, 1 mapper
-map<int,Ptr<Map> > maps_;
-map<int,Ptr<Mapper> > mappers_;
+MxMultiObjectRegistry obj_;
 
 string mapTypeName(const Ptr<Map>& m)
 {
@@ -36,12 +34,21 @@ string mapTypeName(const Ptr<Map>& m)
     if (dynamic_pointer_cast<MapShift>(m)) return "MapShift";
     return "Map";
 }
+
+/** Validate a dense 2-D vector of exactly n elements. */
+void validateVectorLength(const MxArray& arr, mwSize n, const char *name)
+{
+    validateDenseReal(arr, name);
+    if (arr.ndims() != 2 || arr.numel() != n)
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s must be a %d-element vector", name, static_cast<int>(n));
+}
 }
 
 /**
  * Main entry called from Matlab
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     nargchk(nrhs>=2 && nlhs<=1);
 
@@ -52,74 +59,90 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // static MapTypeCaster methods
     if (method == "toAffine" || method == "toShift" || method == "toProjec") {
         nargchk(nrhs==3);
-        Ptr<Map> src = maps_[rhs[2].toInt()];
+        Ptr<Map> src = obj_.get<Map>(rhs[2].toInt(), 0, "Map");
         Ptr<Map> dst;
         if (method == "toAffine") dst = MapTypeCaster::toAffine(src);
         else if (method == "toShift") dst = MapTypeCaster::toShift(src);
         else dst = MapTypeCaster::toProjec(src);
-        maps_[++last_id] = dst;
-        type_[last_id] = 0;
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(0, dst, "Map");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     if (method == "new") {
         nargchk(nrhs>=3);
         string type(rhs[2].toString());
+        int new_id = 0;
         if (type == "MapAffine") {
-            if (nrhs == 3) maps_[++last_id] = makePtr<MapAffine>();
-            else maps_[++last_id] = makePtr<MapAffine>(rhs[3].toMat(), rhs[4].toMat());
-            type_[last_id] = 0;
+            // default: id, method, type ; full: + linTr(2x2), shift(2x1)
+            nargchk(nrhs==3 || nrhs==5);
+            if (nrhs == 3)
+                new_id = obj_.add(0, makePtr<MapAffine>(), "Map");
+            else {
+                validateMatrixShape(rhs[3], 2, 2, "LinTr");
+                validateVectorLength(rhs[4], 2, "Shift");
+                new_id = obj_.add(0, makePtr<MapAffine>(
+                    rhs[3].toMat(), rhs[4].toMat()), "Map");
+            }
         }
         else if (type == "MapProjec") {
-            if (nrhs == 3) maps_[++last_id] = makePtr<MapProjec>();
-            else maps_[++last_id] = makePtr<MapProjec>(rhs[3].toMat());
-            type_[last_id] = 0;
+            // default: id, method, type ; full: + projTr(3x3)
+            nargchk(nrhs==3 || nrhs==4);
+            if (nrhs == 3)
+                new_id = obj_.add(0, makePtr<MapProjec>(), "Map");
+            else {
+                validateMatrixShape(rhs[3], 3, 3, "ProjTr");
+                new_id = obj_.add(0, makePtr<MapProjec>(rhs[3].toMat()),
+                    "Map");
+            }
         }
         else if (type == "MapShift") {
-            if (nrhs == 3) maps_[++last_id] = makePtr<MapShift>();
-            else maps_[++last_id] = makePtr<MapShift>(rhs[3].toMat());
-            type_[last_id] = 0;
+            // default: id, method, type ; full: + shift(2x1)
+            nargchk(nrhs==3 || nrhs==4);
+            if (nrhs == 3)
+                new_id = obj_.add(0, makePtr<MapShift>(), "Map");
+            else {
+                validateVectorLength(rhs[3], 2, "Shift");
+                new_id = obj_.add(0, makePtr<MapShift>(rhs[3].toMat()),
+                    "Map");
+            }
         }
         else if (type == "MapperGradEuclid") {
-            mappers_[++last_id] = makePtr<MapperGradEuclid>(); type_[last_id] = 1;
+            nargchk(nrhs==3);
+            new_id = obj_.add(1, makePtr<MapperGradEuclid>(), "Mapper");
         }
         else if (type == "MapperGradAffine") {
-            mappers_[++last_id] = makePtr<MapperGradAffine>(); type_[last_id] = 1;
+            nargchk(nrhs==3);
+            new_id = obj_.add(1, makePtr<MapperGradAffine>(), "Mapper");
         }
         else if (type == "MapperGradSimilar") {
-            mappers_[++last_id] = makePtr<MapperGradSimilar>(); type_[last_id] = 1;
+            nargchk(nrhs==3);
+            new_id = obj_.add(1, makePtr<MapperGradSimilar>(), "Mapper");
         }
         else if (type == "MapperGradShift") {
-            mappers_[++last_id] = makePtr<MapperGradShift>(); type_[last_id] = 1;
+            nargchk(nrhs==3);
+            new_id = obj_.add(1, makePtr<MapperGradShift>(), "Mapper");
         }
         else if (type == "MapperGradProj") {
-            mappers_[++last_id] = makePtr<MapperGradProj>(); type_[last_id] = 1;
+            nargchk(nrhs==3);
+            new_id = obj_.add(1, makePtr<MapperGradProj>(), "Mapper");
         }
         else
             mexErrMsgIdAndTxt("mexopencv:error",
                 "Unrecognized type %s", type.c_str());
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        int t = type_[id];
-        if (t == 0) maps_.erase(id);
-        else if (t == 1) mappers_.erase(id);
-        type_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "Object");
         return;
     }
 
-    int t = type_[id];
+    int t = obj_.typeOf(id);
     if (t == 0) {
-        Ptr<Map> obj = maps_[id];
-        if (obj.empty())
-            mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+        Ptr<Map> obj = obj_.get<Map>(id, 0, "Map");
         if (method == "warp") {
             nargchk(nrhs==3 && nlhs<=1);
             Mat img1(rhs[2].toMat()), img2;
@@ -134,13 +157,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         }
         else if (method == "inverseMap") {
             nargchk(nrhs==2 && nlhs<=1);
-            maps_[++last_id] = obj->inverseMap();
-            type_[last_id] = 0;
-            plhs[0] = MxArray(last_id);
+            int new_id = obj_.add(0, obj->inverseMap(), "Map");
+            plhs[0] = MxArray(new_id);
         }
         else if (method == "compose") {
             nargchk(nrhs==3 && nlhs==0);
-            obj->compose(maps_[rhs[2].toInt()]);
+            obj->compose(obj_.get<Map>(rhs[2].toInt(), 0, "Map"));
         }
         else if (method == "scale") {
             nargchk(nrhs==3 && nlhs==0);
@@ -191,23 +213,21 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 "Unrecognized method %s", method.c_str());
     }
     else if (t == 1) {
-        Ptr<Mapper> obj = mappers_[id];
-        if (obj.empty())
-            mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+        Ptr<Mapper> obj = obj_.get<Mapper>(id, 1, "Mapper");
         if (method == "calculate") {
             nargchk(nrhs>=4 && nrhs<=5 && nlhs<=1);
             Mat img1(rhs[2].toMat()), img2(rhs[3].toMat());
             Ptr<Map> init;
-            if (nrhs > 4) init = maps_[rhs[4].toInt()];
-            maps_[++last_id] = obj->calculate(img1, img2, init);
-            type_[last_id] = 0;
-            plhs[0] = MxArray(last_id);
+            if (nrhs > 4)
+                init = obj_.get<Map>(rhs[4].toInt(), 0, "Map");
+            int new_id = obj_.add(0, obj->calculate(img1, img2, init),
+                "Map");
+            plhs[0] = MxArray(new_id);
         }
         else if (method == "getMap") {
             nargchk(nrhs==2 && nlhs<=1);
-            maps_[++last_id] = obj->getMap();
-            type_[last_id] = 0;
-            plhs[0] = MxArray(last_id);
+            int new_id = obj_.add(0, obj->getMap(), "Map");
+            plhs[0] = MxArray(new_id);
         }
         else
             mexErrMsgIdAndTxt("mexopencv:error",
@@ -215,4 +235,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     else
         mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

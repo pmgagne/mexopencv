@@ -6,6 +6,7 @@
  * @date 2016
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/ximgproc.hpp"
 #include <typeinfo>
 using namespace std;
@@ -14,10 +15,7 @@ using namespace cv::ximgproc;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<DisparityWLSFilter> > obj_;
+MxObjectRegistry<DisparityWLSFilter> obj_;
 
 /// Option values for StereoBM PreFilterType
 const ConstMap<string, int> PreFilerTypeMap = ConstMap<string, int>
@@ -244,7 +242,7 @@ Ptr<StereoMatcher> create_StereoMatcher(
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -257,19 +255,22 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs==3 && nlhs<=1);
+        int new_id = 0;
         if (rhs[2].isLogicalScalar()) {
             bool use_confidence = rhs[2].toBool();
-            obj_[++last_id] = createDisparityWLSFilterGeneric(use_confidence);
+            new_id = obj_.add(
+                createDisparityWLSFilterGeneric(use_confidence),
+                "DisparityWLSFilter");
         }
         else {
             vector<MxArray> args(rhs[2].toVector<MxArray>());
             nargchk(args.size() >= 1);
             Ptr<StereoMatcher> matcher_left = create_StereoMatcher(
                 args[0].toString(), args.begin() + 1, args.end());
-            obj_[++last_id] = createDisparityWLSFilter(matcher_left);
+            new_id = obj_.add(createDisparityWLSFilter(matcher_left),
+                "DisparityWLSFilter");
         }
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        plhs[0] = MxArray(new_id);
         return;
     }
     // static methods calls
@@ -353,13 +354,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Big operation switch
-    Ptr<DisparityWLSFilter> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<DisparityWLSFilter> obj = obj_.get(id, "DisparityWLSFilter");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "DisparityWLSFilter");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -471,4 +469,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

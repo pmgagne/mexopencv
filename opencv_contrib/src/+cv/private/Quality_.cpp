@@ -4,6 +4,7 @@
  * @ingroup quality
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/quality.hpp"
 using namespace std;
 using namespace cv;
@@ -11,10 +12,7 @@ using namespace cv::quality;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<QualityBase> > obj_;
+MxObjectRegistry<QualityBase> obj_;
 }
 
 /**
@@ -24,7 +22,7 @@ map<int,Ptr<QualityBase> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -58,20 +56,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         else
             mexErrMsgIdAndTxt("mexopencv:error",
                 "Unrecognized quality metric %s", type.c_str());
-        obj_[++last_id] = obj;
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(obj, "Quality");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<QualityBase> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<QualityBase> obj = obj_.get(id, "Quality");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "Quality");
     }
     else if (method == "compute") {
         nargchk(nrhs==3 && nlhs<=1);
@@ -94,13 +88,27 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     else if (method == "setMaxPixelValue") {
         nargchk(nrhs==3 && nlhs==0);
-        static_pointer_cast<QualityPSNR>(obj)->setMaxPixelValue(rhs[2].toDouble());
+        Ptr<QualityPSNR> p = dynamic_pointer_cast<QualityPSNR>(obj);
+        if (p.empty())
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "setMaxPixelValue is only supported for PSNR quality metric");
+        p->setMaxPixelValue(rhs[2].toDouble());
     }
     else if (method == "getMaxPixelValue") {
-        nargchk(nrhs==2 && nlhs<=1);
-        plhs[0] = MxArray(static_pointer_cast<QualityPSNR>(obj)->getMaxPixelValue());
+        nargchk(nrhs==2 && nlhs==1);
+        Ptr<QualityPSNR> p = dynamic_pointer_cast<QualityPSNR>(obj);
+        if (p.empty())
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "getMaxPixelValue is only supported for PSNR quality metric");
+        plhs[0] = MxArray(p->getMaxPixelValue());
     }
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized method %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

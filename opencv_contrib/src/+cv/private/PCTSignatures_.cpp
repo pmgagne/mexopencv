@@ -6,6 +6,7 @@
  * @date 2017
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/xfeatures2d.hpp"
 using namespace std;
 using namespace cv;
@@ -13,10 +14,7 @@ using namespace cv::xfeatures2d;
 
 namespace {
 // Persistent objects
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<PCTSignatures> > obj_;
+MxObjectRegistry<PCTSignatures> obj_;
 
 /// Lp distance function selector for option processing
 const ConstMap<string,int> DistanceFuncMap = ConstMap<string,int>
@@ -42,7 +40,7 @@ const ConstMap<string,int> PointDistributionMap = ConstMap<string,int>
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -91,9 +89,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             p = PCTSignatures::create(
                 initSampleCount, initSeedCount, pointDistribution);
         }
-        obj_[++last_id] = p;
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(p, "PCTSignatures");
+        plhs[0] = MxArray(new_id);
         return;
     }
     // static methods
@@ -104,7 +101,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             PointDistributionMap[rhs[3].toString()] : rhs[3].toInt();
         vector<Point2f> initPoints;
         PCTSignatures::generateInitPoints(initPoints, count, pointDistribution);
-        plhs[0] = MxArray(Mat(initPoints,false).reshape(1,0));  // N-by-2 numeric matrix
+        plhs[0] = MxArray(vectorToMat(initPoints));  // N-by-2 numeric matrix
         return;
     }
     else if (method == "drawSignature") {
@@ -131,13 +128,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Big operation switch
-    Ptr<PCTSignatures> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<PCTSignatures> obj = obj_.get(id, "PCTSignatures");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "PCTSignatures");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -161,9 +155,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unrecognized option %s", key.c_str());
         }
-        obj_[id] = (loadFromString ?
+        Ptr<PCTSignatures> loaded = (loadFromString ?
             Algorithm::loadFromString<PCTSignatures>(rhs[2].toString(), objname) :
             Algorithm::load<PCTSignatures>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "PCTSignatures");
     }
     else if (method == "empty") {
         nargchk(nrhs==2 && nlhs<=1);
@@ -312,4 +307,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

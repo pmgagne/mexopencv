@@ -4,16 +4,14 @@
  * @ingroup xstereo
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/xstereo.hpp"
 using namespace std;
 using namespace cv;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<stereo::QuasiDenseStereo> > obj_;
+MxObjectRegistry<stereo::QuasiDenseStereo> obj_;
 
 /** Convert vector<MatchQuasiDense> to struct array */
 MxArray toStruct(const vector<stereo::MatchQuasiDense>& matches)
@@ -32,7 +30,7 @@ MxArray toStruct(const vector<stereo::MatchQuasiDense>& matches)
 /**
  * Main entry called from Matlab
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     nargchk(nrhs>=2 && nlhs<=1);
 
@@ -44,19 +42,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         nargchk(nrhs>=3 && nrhs<=4 && nlhs<=1);
         Size monoImgSize(rhs[2].toSize());
         string paramFilepath = (nrhs > 3) ? rhs[3].toString() : string();
-        obj_[++last_id] = stereo::QuasiDenseStereo::create(monoImgSize, paramFilepath);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(stereo::QuasiDenseStereo::create(monoImgSize, paramFilepath), "stereo::QuasiDenseStereo");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
-    Ptr<stereo::QuasiDenseStereo> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<stereo::QuasiDenseStereo> obj = obj_.get(id, "stereo::QuasiDenseStereo");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "stereo::QuasiDenseStereo");
     }
     else if (method == "loadParameters") {
         nargchk(nrhs==3 && nlhs==0);
@@ -95,4 +89,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized method %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

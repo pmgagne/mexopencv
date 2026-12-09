@@ -6,17 +6,17 @@
  * @date 2016
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
+#include "mexopencv_callback.hpp"
 #include "opencv2/ximgproc.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::ximgproc;
+using namespace mexopencv;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<StructuredEdgeDetection> > obj_;
+MxObjectRegistry<StructuredEdgeDetection> obj_;
 
 /// Custom feature extractor class implemented as a MATLAB function.
 class MatlabRFFeatureGetter : public cv::ximgproc::RFFeatureGetter
@@ -44,44 +44,27 @@ public:
         const int gnrmRad, const int gsmthRad, const int shrink,
         const int outNum, const int gradNum) const
     {
-        // create input to evaluate kernel function
+        // evaluate specified function in MATLAB as
+        // features = feval(fun_name, src, opts)
         MxArray opts(MxArray::Struct());
         opts.set("normRad",   gnrmRad);
         opts.set("grdSmooth", gsmthRad);
         opts.set("shrink",    shrink);
         opts.set("nChns",     outNum);
         opts.set("nOrients",  gradNum);
-        mxArray *lhs, *rhs[3];
-        rhs[0] = MxArray(fun_name);
-        rhs[1] = MxArray(src);  // CV_32FC3
-        rhs[2] = opts;
-
-        //TODO: mexCallMATLAB is not thread-safe!
-        // evaluate specified function in MATLAB as:
-        // features = feval("fun_name", src, opts)
-        if (mexCallMATLAB(1, &lhs, 3, rhs, "feval") == 0) {
-            MxArray res(lhs);
-            CV_Assert(res.isNumeric() && !res.isComplex() && res.ndims() <= 3);
-            features = res.toMat(CV_32F);
-            //CV_Assert(features.channels() == outNum);
-        }
-        else {
-            //TODO: error
-            /*
-            // fill with zeros
-            features.create(src.size()/shrink, CV_32FC(outNum));
-            features.setTo(0);
-            */
-            // fallback using default implementation
-            createRFFeatureGetter()->getFeatures(src, features,
-                gnrmRad, gsmthRad, shrink, outNum, gradNum);
-        }
-
-        // cleanup
-        mxDestroyArray(lhs);
-        mxDestroyArray(rhs[0]);
-        mxDestroyArray(rhs[1]);
-        mxDestroyArray(rhs[2]);
+        callback::Array fun(callback::adopt(MxArray(fun_name)));
+        callback::Array img(callback::adopt(MxArray(src)));
+        callback::Array opt(callback::adopt(opts));
+        callback::Array lhs = callback::feval3(fun, img, opt,
+            "StructuredEdgeDetection feature getter");
+        MxArray res(lhs.get());
+        if (!res.isDenseReal() || res.ndims() > 3)
+            throw std::runtime_error(
+                "StructuredEdgeDetection feature getter: invalid result");
+        features = res.toMat(CV_32F);
+        if (features.channels() != outNum)
+            throw std::runtime_error(
+                "StructuredEdgeDetection feature getter: unexpected channels");
     }
 
     /** Factory function
@@ -105,7 +88,7 @@ private:
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -125,10 +108,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 rhs[3].toString());
         else
             howToGetFeatures = createRFFeatureGetter();
-        obj_[++last_id] = createStructuredEdgeDetection(
-            model, howToGetFeatures);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(createStructuredEdgeDetection(
+            model, howToGetFeatures), "StructuredEdgeDetection");
+        plhs[0] = MxArray(new_id);
         return;
     }
     // static method call
@@ -148,13 +130,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Big operation switch
-    Ptr<StructuredEdgeDetection> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<StructuredEdgeDetection> obj = obj_.get(id, "StructuredEdgeDetection");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "StructuredEdgeDetection");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -175,9 +154,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         /*
-        obj_[id] = (loadFromString ?
+        Ptr<StructuredEdgeDetection> loaded = (loadFromString ?
             Algorithm::loadFromString<StructuredEdgeDetection>(rhs[2].toString(), objname) :
             Algorithm::load<StructuredEdgeDetection>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "StructuredEdgeDetection");
         */
         ///*
         // HACK: workaround for missing StructuredEdgeDetection::create()
@@ -244,4 +224,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

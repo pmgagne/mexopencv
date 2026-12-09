@@ -6,6 +6,7 @@
  * @date 2016
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/bioinspired.hpp"
 using namespace std;
 using namespace cv;
@@ -13,10 +14,7 @@ using namespace cv::bioinspired;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<RetinaFastToneMapping> > obj_;
+MxObjectRegistry<RetinaFastToneMapping> obj_;
 }
 
 /**
@@ -26,7 +24,7 @@ map<int,Ptr<RetinaFastToneMapping> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -39,20 +37,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs==3 && nlhs<=1);
-        obj_[++last_id] = RetinaFastToneMapping::create(rhs[2].toSize());
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(RetinaFastToneMapping::create(rhs[2].toSize()), "RetinaFastToneMapping");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<RetinaFastToneMapping> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<RetinaFastToneMapping> obj = obj_.get(id, "RetinaFastToneMapping");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "RetinaFastToneMapping");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -73,9 +67,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         /*
-        obj_[id] = (loadFromString ?
+        Ptr<RetinaFastToneMapping> loaded = (loadFromString ?
             Algorithm::loadFromString<RetinaFastToneMapping>(rhs[2].toString(), objname) :
             Algorithm::load<RetinaFastToneMapping>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "RetinaFastToneMapping");
         */
         ///*
         // HACK: workaround for missing RetinaFastToneMapping::create()
@@ -131,4 +126,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

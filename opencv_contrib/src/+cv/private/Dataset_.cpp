@@ -6,6 +6,7 @@
  * @date 2016
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/datasets/dataset.hpp"
 #include "opencv2/datasets/util.hpp"
 #include "opencv2/datasets/ar_hmdb.hpp"
@@ -42,10 +43,7 @@ using namespace cv::datasets;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<Dataset> > obj_;
+MxObjectRegistry<Dataset> obj_;
 
 /// map for cv::datasets::genderType enum values
 const ConstMap<int,string> GenderTypeInvMap = ConstMap<int,string>
@@ -882,7 +880,7 @@ Ptr<Dataset> create_Dataset(const string& type)
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=3 && nlhs<=1);
@@ -896,9 +894,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs==3 && nlhs<=1);
-        obj_[++last_id] = create_Dataset(klass);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(create_Dataset(klass), "Dataset");
+        plhs[0] = MxArray(new_id);
         return;
     }
     // static methods calls
@@ -927,13 +924,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Big operation switch
-    Ptr<Dataset> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<Dataset> obj = obj_.get(id, "Dataset");
     if (method == "delete") {
         nargchk(nrhs==3 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "Dataset");
     }
     else if (method == "typeid") {
         nargchk(nrhs==3 && nlhs<=1);
@@ -989,4 +983,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s",method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

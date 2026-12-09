@@ -6,6 +6,7 @@
  * @date 2016
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/ximgproc.hpp"
 using namespace std;
 using namespace cv;
@@ -13,10 +14,7 @@ using namespace cv::ximgproc;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<FastGlobalSmootherFilter> > obj_;
+MxObjectRegistry<FastGlobalSmootherFilter> obj_;
 
 /// Option arguments parser used by create and filter methods
 struct OptionsParser
@@ -65,7 +63,7 @@ struct OptionsParser
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -80,11 +78,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         nargchk(nrhs>=3 && nlhs<=1);
         Mat guide(rhs[2].toMat(CV_8U));
         OptionsParser opts(rhs.begin() + 3, rhs.end());
-        obj_[++last_id] = createFastGlobalSmootherFilter(guide,
+        int new_id = obj_.add(createFastGlobalSmootherFilter(guide,
             opts.lambda, opts.sigma_color,
-            opts.lambda_attenuation, opts.num_iter);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+            opts.lambda_attenuation, opts.num_iter), "FastGlobalSmootherFilter");
+        plhs[0] = MxArray(new_id);
         return;
     }
     // static method call
@@ -103,13 +100,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Big operation switch
-    Ptr<FastGlobalSmootherFilter> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<FastGlobalSmootherFilter> obj = obj_.get(id, "FastGlobalSmootherFilter");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "FastGlobalSmootherFilter");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -130,9 +124,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         /*
-        obj_[id] = (loadFromString ?
+        Ptr<FastGlobalSmootherFilter> loaded = (loadFromString ?
             Algorithm::loadFromString<FastGlobalSmootherFilter>(rhs[2].toString(), objname) :
             Algorithm::load<FastGlobalSmootherFilter>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "FastGlobalSmootherFilter");
         */
         ///*
         // HACK: workaround for missing FastGlobalSmootherFilter::create()
@@ -169,4 +164,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }
