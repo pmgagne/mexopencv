@@ -42,8 +42,15 @@
 %
 % ### Note
 % In the case of color images, the decoded images will have the channels
-% stored in BGR order. If `FlipChannels` is true, the order is flipped to
-% RGB.
+% stored in BGR order. If `FlipChannels` is true (the default), the order is
+% flipped to RGB.
+%
+% ## Intensity range
+% Image codecs interpret values according to the matrix class: `uint8` uses
+% [0,255], `uint16` uses [0,65535], and `single`/`double` images are
+% expected in [0,1]. This wrapper does not scale or normalize intensities
+% implicitly; convert explicitly when needed.
+%
 %
 % See also: cv.imencode, cv.imread
 %

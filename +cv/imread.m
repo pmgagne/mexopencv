@@ -8,6 +8,7 @@
 %
 % ## Output
 % * __img__ Loaded image, whose depth and number of channels depend on options.
+%   Color images are returned in RGB order by default (see __FlipChannels__).
 %
 % ## Options
 % * __Unchanged__ If set, return the loaded image as is (with alpha channel,
@@ -17,7 +18,8 @@
 %   corresponding depth, otherwise convert it to 8-bit. default false
 % * __AnyColor__ If set, the image is read in any possible color format.
 %   default false
-% * __Color__ If set, always convert image to the 3 channel BGR color image.
+% * __Color__ If set, always convert image to a 3-channel color image
+%   (RGB order after the default channel flipping).
 %   default true
 % * __Grayscale__ If set, always convert image to the single channel grayscale
 %   image. default false
@@ -88,6 +90,12 @@
 % * If EXIF information are embedded in the image file, the EXIF orientation
 %   will be taken into account and thus the image will be rotated accordingly
 %   except if the option `IgnoreOrientation` is passed.
+%
+% ## Intensity range
+% Image codecs interpret values according to the matrix class: `uint8` uses
+% [0,255], `uint16` uses [0,65535], and `single`/`double` images are
+% expected in [0,1]. This wrapper does not scale or normalize intensities
+% implicitly; convert explicitly when needed.
 %
 % See also: cv.imwrite, cv.imdecode, imread, imfinfo, imformats, dicomread,
 %  hdrread, Tiff

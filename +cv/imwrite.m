@@ -7,7 +7,8 @@
 %
 % ## Input
 % * __filename__ Name of the file.
-% * __img__ Image to be saved.
+% * __img__ Image to be saved. Color images use MATLAB's RGB order
+%   (see __FlipChannels__).
 % * __imgs__ A cell-array of images, to be saved as one multi-page image
 %   (currently only supported by Tiff encoder).
 %
@@ -101,6 +102,12 @@
 % fully opaque pixels should have alpha set to 255/65535.
 % Note: WEBP format can also store images with alpha channel.
 % See `rgba_png_demo.m` sample for an example.
+%
+% ## Intensity range
+% Image codecs interpret values according to the matrix class: `uint8` uses
+% [0,255], `uint16` uses [0,65535], and `single`/`double` images are
+% expected in [0,1]. This wrapper does not scale or normalize intensities
+% implicitly; convert explicitly when needed.
 %
 % See also: cv.imread, cv.imencode, imwrite, dicomwrite, hdrwrite
 %

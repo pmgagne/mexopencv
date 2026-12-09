@@ -83,5 +83,12 @@
 % The function compresses the image and stores it in the memory buffer. See
 % cv.imwrite for the list of supported formats and flags description.
 %
+% ## Intensity range
+% Image codecs interpret values according to the matrix class: `uint8` uses
+% [0,255], `uint16` uses [0,65535], and `single`/`double` images are
+% expected in [0,1]. This wrapper does not scale or normalize intensities
+% implicitly; convert explicitly when needed.
+%
+%
 % See also: cv.imdecode, cv.imwrite
 %

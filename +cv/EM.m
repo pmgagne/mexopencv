@@ -366,8 +366,9 @@ classdef EM < handle
             %   * __Numerical__, __N__ same as 'Ordered'
             %   * __Ordered__, __O__ ordered variables
             %   * __Categorical__, __C__ categorical variables
-            % * __MissingMask__ Indicator mask for missing observation (not
-            %   currently implemented). Not set by default
+            % * __MissingMask__ Not supported: `cv::ml::TrainData::create`
+            %   has no missing-mask parameter. Passing this option raises an
+            %   error. Not set by default
             % * __TrainTestSplitCount__ divides the dataset into train/test
             %   sets, by specifying number of samples to use for the test set.
             %   By default all samples are used for the training set.

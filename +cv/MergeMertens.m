@@ -174,24 +174,24 @@ classdef MergeMertens < handle
     %% Getters/Setters
     methods
         function value = get.ContrastWeight(this)
-            value = AlignMTB_(this.id, 'get', 'ContrastWeight');
+            value = MergeMertens_(this.id, 'get', 'ContrastWeight');
         end
         function set.ContrastWeight(this, value)
-            AlignMTB_(this.id, 'set', 'ContrastWeight', value);
+            MergeMertens_(this.id, 'set', 'ContrastWeight', value);
         end
 
         function value = get.SaturationWeight(this)
-            value = AlignMTB_(this.id, 'get', 'SaturationWeight');
+            value = MergeMertens_(this.id, 'get', 'SaturationWeight');
         end
         function set.SaturationWeight(this, value)
-            AlignMTB_(this.id, 'set', 'SaturationWeight', value);
+            MergeMertens_(this.id, 'set', 'SaturationWeight', value);
         end
 
         function value = get.ExposureWeight(this)
-            value = AlignMTB_(this.id, 'get', 'ExposureWeight');
+            value = MergeMertens_(this.id, 'get', 'ExposureWeight');
         end
         function set.ExposureWeight(this, value)
-            AlignMTB_(this.id, 'set', 'ExposureWeight', value);
+            MergeMertens_(this.id, 'set', 'ExposureWeight', value);
         end
     end
 
