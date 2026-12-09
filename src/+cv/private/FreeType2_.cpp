@@ -4,14 +4,14 @@
  * @ingroup freetype
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/freetype.hpp"
 using namespace std;
 using namespace cv;
 
 // Persistent objects
 namespace {
-int last_id = 0;
-map<int,Ptr<freetype::FreeType2> > obj_;
+MxObjectRegistry<freetype::FreeType2> obj_;
 
 // NOTE: cv::freetype::FreeType2Impl::~FreeType2Impl() raises a cv::Assert on
 // FT_Done_Face/FT_Done_FreeType in this OpenCV build, and throwing from a
@@ -24,7 +24,7 @@ vector<Ptr<freetype::FreeType2> >* keepalive_ =
 /**
  * Main entry called from Matlab
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     nargchk(nrhs>=2 && nlhs<=2);
 
@@ -36,19 +36,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         nargchk(nrhs==2 && nlhs<=1);
         Ptr<freetype::FreeType2> inst = freetype::createFreeType2();
         keepalive_->push_back(inst);  // never destroyed (see note above)
-        obj_[++last_id] = inst;
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(inst, "FreeType2");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
-    Ptr<freetype::FreeType2> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<freetype::FreeType2> obj = obj_.get(id, "FreeType2");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "FreeType2");
     }
     else if (method == "loadFontData") {
         nargchk(nrhs>=3 && nrhs<=4 && nlhs==0);
@@ -85,4 +81,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized method %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

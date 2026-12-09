@@ -6,16 +6,14 @@
  * @date 2015
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/video.hpp"
 using namespace std;
 using namespace cv;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<BackgroundSubtractorKNN> > obj_;
+MxObjectRegistry<BackgroundSubtractorKNN> obj_;
 }
 
 /**
@@ -25,7 +23,7 @@ map<int,Ptr<BackgroundSubtractorKNN> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -53,21 +51,17 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unrecognized option %s", key.c_str());
         }
-        obj_[++last_id] = createBackgroundSubtractorKNN(
-            history, dist2Threshold, detectShadows);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(createBackgroundSubtractorKNN(
+            history, dist2Threshold, detectShadows), "BackgroundSubtractorKNN");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<BackgroundSubtractorKNN> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<BackgroundSubtractorKNN> obj = obj_.get(id, "BackgroundSubtractorKNN");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "BackgroundSubtractorKNN");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -92,9 +86,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         /*
-        obj_[id] = (loadFromString ?
+        Ptr<BackgroundSubtractorKNN> loaded = (loadFromString ?
             Algorithm::loadFromString<BackgroundSubtractorKNN>(rhs[2].toString(), objname) :
             Algorithm::load<BackgroundSubtractorKNN>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "BackgroundSubtractorKNN");
         */
         ///*
         // HACK: workaround for missing BackgroundSubtractorKNN::create()
@@ -182,4 +177,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

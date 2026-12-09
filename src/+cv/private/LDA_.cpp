@@ -6,15 +6,13 @@
  * @date 2015
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 using namespace std;
 using namespace cv;
 
 namespace {
 // Persistent objects
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<LDA> > obj_;
+MxObjectRegistry<LDA> obj_;
 }
 
 /**
@@ -24,7 +22,7 @@ map<int,Ptr<LDA> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -46,9 +44,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unrecognized option %s", key.c_str());
         }
-        obj_[++last_id] = makePtr<LDA>(num_components);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(makePtr<LDA>(num_components), "LDA");
+        plhs[0] = MxArray(new_id);
         return;
     }
     // static method calls
@@ -74,13 +71,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Big operation switch
-    Ptr<LDA> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<LDA> obj = obj_.get(id, "LDA");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "LDA");
     }
     else if (method == "load") {
         nargchk(nrhs>=3 && (nrhs%2)==1 && nlhs==0);
@@ -94,14 +88,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         string fname(rhs[2].toString());
+        Ptr<LDA> loaded = makePtr<LDA>();
         if (loadFromString) {
             FileStorage fs(fname, FileStorage::READ + FileStorage::MEMORY);
             if (!fs.isOpened())
                 mexErrMsgIdAndTxt("mexopencv:error", "Failed to open file");
-            obj->load(fs);
+            loaded->load(fs);
         }
         else
-            obj->load(fname);
+            loaded->load(fname);
+        obj_.replace(id, loaded, "LDA");
     }
     else if (method == "save") {
         nargchk(nrhs==3 && nlhs<=1);
@@ -154,4 +150,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

@@ -6,6 +6,7 @@
  * @date 2015
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "mexopencv_shape.hpp"
 #include "opencv2/shape.hpp"
 using namespace std;
@@ -13,10 +14,7 @@ using namespace cv;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<HausdorffDistanceExtractor> > obj_;
+MxObjectRegistry<HausdorffDistanceExtractor> obj_;
 }
 
 /**
@@ -26,7 +24,7 @@ map<int,Ptr<HausdorffDistanceExtractor> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=2);
@@ -39,21 +37,17 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs>=2 && nlhs<=1);
-        obj_[++last_id] = create_HausdorffDistanceExtractor(
-            rhs.begin() + 2, rhs.end());
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(create_HausdorffDistanceExtractor(
+            rhs.begin() + 2, rhs.end()), "HausdorffDistanceExtractor");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<HausdorffDistanceExtractor> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<HausdorffDistanceExtractor> obj = obj_.get(id, "HausdorffDistanceExtractor");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "HausdorffDistanceExtractor");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -74,9 +68,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         /*
-        obj_[id] = (loadFromString ?
+        Ptr<HausdorffDistanceExtractor> loaded = (loadFromString ?
             Algorithm::loadFromString<HausdorffDistanceExtractor>(rhs[2].toString(), objname) :
             Algorithm::load<HausdorffDistanceExtractor>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "HausdorffDistanceExtractor");
         */
         ///*
         // HACK: workaround for missing HausdorffDistanceExtractor::create()
@@ -145,4 +140,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

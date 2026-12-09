@@ -6,6 +6,7 @@
  * @date 2012, 2015
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "mexopencv_ml.hpp"
 #include "opencv2/ml.hpp"
 using namespace std;
@@ -14,10 +15,7 @@ using namespace cv::ml;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<DTrees> > obj_;
+MxObjectRegistry<DTrees> obj_;
 }
 
 /**
@@ -27,7 +25,7 @@ map<int,Ptr<DTrees> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=2);
@@ -40,20 +38,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs==2 && nlhs<=1);
-        obj_[++last_id] = DTrees::create();
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(DTrees::create(), "DTrees");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<DTrees> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<DTrees> obj = obj_.get(id, "DTrees");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "DTrees");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -74,9 +68,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         //obj_[id] = DTrees::load(rhs[2].toString());
-        obj_[id] = (loadFromString ?
+        Ptr<DTrees> loaded = (loadFromString ?
             Algorithm::loadFromString<DTrees>(rhs[2].toString(), objname) :
             Algorithm::load<DTrees>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "DTrees");
     }
     else if (method == "save") {
         nargchk(nrhs==3 && nlhs<=1);
@@ -272,4 +267,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

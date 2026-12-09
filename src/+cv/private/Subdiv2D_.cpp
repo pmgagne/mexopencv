@@ -6,16 +6,14 @@
  * @date 2015
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/imgproc.hpp"
 using namespace std;
 using namespace cv;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<Subdiv2D> > obj_;
+MxObjectRegistry<Subdiv2D> obj_;
 
 /// edge types for option processing
 const ConstMap<string,int> EdgeTypeMap = ConstMap<string,int>
@@ -44,7 +42,7 @@ const ConstMap<int,string> PointLocationInvMap = ConstMap<int,string>
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=3);
@@ -57,21 +55,17 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk((nrhs==2 || nrhs==3) && nlhs<=1);
-        obj_[++last_id] = (nrhs == 3) ?
-            makePtr<Subdiv2D>(rhs[2].toRect()) : makePtr<Subdiv2D>();
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add((nrhs == 3) ?
+            makePtr<Subdiv2D>(rhs[2].toRect()) : makePtr<Subdiv2D>(), "Subdiv2D");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<Subdiv2D> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<Subdiv2D> obj = obj_.get(id, "Subdiv2D");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "Subdiv2D");
     }
     else if (method == "initDelaunay") {
         nargchk(nrhs==3 && nlhs==0);
@@ -192,4 +186,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

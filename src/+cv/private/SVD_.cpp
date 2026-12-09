@@ -6,15 +6,13 @@
  * @date 2015
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 using namespace std;
 using namespace cv;
 
 namespace {
 // Persistent objects
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<SVD> > obj_;
+MxObjectRegistry<SVD> obj_;
 }
 
 /**
@@ -24,7 +22,7 @@ map<int,Ptr<SVD> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=3);
@@ -37,9 +35,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor call
     if (method == "new") {
         nargchk(nrhs==2 && nlhs<=1);
-        obj_[++last_id] = makePtr<SVD>();
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(makePtr<SVD>(), "SVD");
+        plhs[0] = MxArray(new_id);
         return;
     }
     else if (method == "backSubst_static") {
@@ -90,13 +87,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Big operation switch
-    Ptr<SVD> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<SVD> obj = obj_.get(id, "SVD");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "SVD");
     }
     else if (method == "compute") {
         nargchk(nrhs>=3 && (nrhs%2)==1 && nlhs==0);
@@ -154,4 +148,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

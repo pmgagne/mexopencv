@@ -7,6 +7,7 @@
  * @date 2012, 2015
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "mexopencv_features2d.hpp"
 #include "opencv2/features2d.hpp"
 using namespace std;
@@ -15,10 +16,7 @@ using namespace cv::xfeatures2d;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<BOWImgDescriptorExtractor> > obj_;
+MxObjectRegistry<BOWImgDescriptorExtractor> obj_;
 }
 
 /**
@@ -28,7 +26,7 @@ map<int,Ptr<BOWImgDescriptorExtractor> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=3);
@@ -66,21 +64,17 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         }
         else
             mexErrMsgIdAndTxt("mexopencv:error", "Invalid matcher arguments");
-        obj_[++last_id] = makePtr<BOWImgDescriptorExtractor>(
-            extractor, matcher);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(makePtr<BOWImgDescriptorExtractor>(
+            extractor, matcher), "BOWImgDescriptorExtractor");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<BOWImgDescriptorExtractor> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<BOWImgDescriptorExtractor> obj = obj_.get(id, "BOWImgDescriptorExtractor");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "BOWImgDescriptorExtractor");
     }
     else if (method == "descriptorSize") {
         nargchk(nrhs==2 && nlhs<=1);
@@ -145,4 +139,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

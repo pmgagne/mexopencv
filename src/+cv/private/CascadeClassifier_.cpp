@@ -6,17 +6,17 @@
  * @date 2012
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
+#include "mexopencv_callback.hpp"
 #include "opencv2/objdetect.hpp"
 #include "opencv2/xobjdetect.hpp"
 using namespace std;
 using namespace cv;
+using namespace mexopencv;
 
 namespace {
 // Persistent objects
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<CascadeClassifier> > obj_;
+MxObjectRegistry<CascadeClassifier> obj_;
 
 /// feature types for option processing
 const ConstMap<int,string> FeatureTypeMap = ConstMap<int,string>
@@ -47,31 +47,13 @@ public:
      */
     Mat generateMask(const Mat& src)
     {
-        // create input to evaluate mask generator function
-        mxArray *lhs, *rhs[2];
-        rhs[0] = MxArray(fun_name);
-        rhs[1] = MxArray(src);
-
-        // evaluate specified function in MATLAB as:
-        // mask = feval("fun_name", src)
-        Mat mask;
-        if (mexCallMATLAB(1, &lhs, 2, rhs, "feval") == 0) {
-            MxArray res(lhs);
-            CV_Assert(res.isNumeric());
-            mask = res.toMat(CV_8U);
-        }
-        else {
-            //TODO: error
-            mask = Mat(src.size(), CV_8U, Scalar::all(255));
-        }
-
-        // cleanup
-        mxDestroyArray(lhs);
-        mxDestroyArray(rhs[0]);
-        mxDestroyArray(rhs[1]);
-
-        // return mask
-        return mask;
+        // evaluate specified function in MATLAB as mask = feval(fun_name, src)
+        callback::Array fun(callback::adopt(MxArray(fun_name)));
+        callback::Array arg(callback::adopt(MxArray(src)));
+        callback::Array lhs(callback::feval(fun, arg,
+            "CascadeClassifier mask generator"));
+        return callback::toMaskU8(lhs, src.total(), src.size(),
+            "CascadeClassifier mask generator");
     }
 
     /** Convert object to MxArray
@@ -105,7 +87,7 @@ private:
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=3);
@@ -118,9 +100,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor call and static methods
     if (method == "new") {
         nargchk(nrhs==2 && nlhs<=1);
-        obj_[++last_id] = makePtr<CascadeClassifier>();
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(makePtr<CascadeClassifier>(), "CascadeClassifier");
+        plhs[0] = MxArray(new_id);
         return;
     }
     else if (method == "convert") {
@@ -136,13 +117,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Big operation switch
-    Ptr<CascadeClassifier> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<CascadeClassifier> obj = obj_.get(id, "CascadeClassifier");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "CascadeClassifier");
     }
     else if (method == "empty") {
         nargchk(nrhs==2 && nlhs<=1);
@@ -151,7 +129,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else if (method == "load") {
         nargchk(nrhs==3 && nlhs<=1);
         string filename(rhs[2].toString());
-        bool success = obj->load(filename);
+        // Load into a temporary classifier; only a successful load replaces
+        // the current object. A failed load keeps the old classifier.
+        Ptr<CascadeClassifier> loaded = makePtr<CascadeClassifier>();
+        bool success = loaded->load(filename);
+        if (success)
+            obj_.replace(id, loaded, "CascadeClassifier");
         if (nlhs > 0)
             plhs[0] = MxArray(success);
         else if (!success)
@@ -254,4 +237,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

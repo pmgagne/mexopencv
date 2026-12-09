@@ -4,22 +4,20 @@
  * @ingroup ptcloud
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/ptcloud.hpp"
 using namespace std;
 using namespace cv;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<RgbdNormals> > obj_;
+MxObjectRegistry<RgbdNormals> obj_;
 }
 
 /**
  * Main entry called from Matlab
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     nargchk(nrhs>=2 && nlhs<=1);
 
@@ -37,21 +35,17 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         int window_size = (nrhs > 6) ? rhs[6].toInt() : 5;
         float diff_threshold = (nrhs > 7) ? rhs[7].toFloat() : 50.f;
         int m = (nrhs > 8) ? rhs[8].toInt() : 0;
-        obj_[++last_id] = RgbdNormals::create(rows, cols, depth, K,
+        int new_id = obj_.add(RgbdNormals::create(rows, cols, depth, K,
             window_size, diff_threshold,
-            static_cast<RgbdNormals::RgbdNormalsMethod>(m));
-        plhs[0] = MxArray(last_id);
-        mexLock();
+            static_cast<RgbdNormals::RgbdNormalsMethod>(m)), "RgbdNormals");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
-    Ptr<RgbdNormals> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<RgbdNormals> obj = obj_.get(id, "RgbdNormals");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "RgbdNormals");
     }
     else if (method == "apply") {
         nargchk(nrhs==3 && nlhs<=1);
@@ -76,4 +70,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized method %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

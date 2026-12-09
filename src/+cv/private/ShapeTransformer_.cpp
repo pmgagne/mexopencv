@@ -6,17 +6,15 @@
  * @date 2017
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "mexopencv_shape.hpp"
 #include "opencv2/shape.hpp"
 using namespace std;
 using namespace cv;
 
 namespace {
-// Persistent objects
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<ShapeTransformer> > obj_;
+// Persistent objects (per-MEX registry, one mexLock per live handle)
+MxObjectRegistry<ShapeTransformer> obj_;
 }
 
 /**
@@ -26,7 +24,7 @@ map<int,Ptr<ShapeTransformer> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=2);
@@ -38,22 +36,19 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 
     // Constructor is called. Create a new object from argument
     if (method == "new") {
-        nargchk(nrhs>=3 && nlhs<=1);
-        obj_[++last_id] = create_ShapeTransformer(
-            rhs[2].toString(), rhs.begin() + 3, rhs.end());
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        nargchk(nrhs>=3 && nlhs==1);
+        int new_id = obj_.add(create_ShapeTransformer(
+            rhs[2].toString(), rhs.begin() + 3, rhs.end()),
+            "ShapeTransformer");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<ShapeTransformer> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<ShapeTransformer> obj = obj_.get(id, "ShapeTransformer");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "ShapeTransformer");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -120,7 +115,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             mexErrMsgIdAndTxt("mexopencv:error", "Invalid contour argument");
     }
     else if (method == "applyTransformation") {
-        nargchk(nrhs==3 && nlhs<=2);
+        nargchk(nrhs==3 && nlhs>=1 && nlhs<=2);
         float transformCost = 0;
         if (rhs[2].isNumeric()) {
             // Nx2/1xNx2/Nx1x2 -> 1xNx2
@@ -132,7 +127,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 // 1xNx2 -> Nx2
                 plhs[1] = MxArray(output.reshape(1, output.cols));
         }
-        else if (rhs[2].isCell() && rhs[3].isCell()) {
+        else if (rhs[2].isCell()) {
             vector<Point2f> input(rhs[2].toVector<Point2f>()),
                             output;
             transformCost = obj->applyTransformation(input,
@@ -140,6 +135,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             if (nlhs > 1)
                 plhs[1] = MxArray(output);
         }
+        else
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "applyTransformation expects a numeric matrix or a cell array");
         plhs[0] = MxArray(transformCost);
     }
     else if (method == "warpImage") {
@@ -214,4 +212,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

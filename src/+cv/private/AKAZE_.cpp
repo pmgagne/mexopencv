@@ -6,6 +6,7 @@
  * @date 2015
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "mexopencv_features2d.hpp"
 #include "opencv2/features2d.hpp"
 #include <typeinfo>
@@ -15,10 +16,7 @@ using namespace cv::xfeatures2d;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<AKAZE> > obj_;
+MxObjectRegistry<AKAZE> obj_;
 }
 
 /**
@@ -28,7 +26,7 @@ map<int,Ptr<AKAZE> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=2);
@@ -41,20 +39,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs>=2 && nlhs<=1);
-        obj_[++last_id] = createAKAZE(rhs.begin() + 2, rhs.end());
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(createAKAZE(rhs.begin() + 2, rhs.end()), "AKAZE");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<AKAZE> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<AKAZE> obj = obj_.get(id, "AKAZE");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "AKAZE");
     }
     else if (method == "typeid") {
         nargchk(nrhs==2 && nlhs<=1);
@@ -78,9 +72,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unrecognized option %s", key.c_str());
         }
-        obj_[id] = (loadFromString ?
+        Ptr<AKAZE> loaded = (loadFromString ?
             Algorithm::loadFromString<AKAZE>(rhs[2].toString(), objname) :
             Algorithm::load<AKAZE>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "AKAZE");
     }
     else if (method == "save") {
         nargchk(nrhs==3 && nlhs==0);
@@ -260,4 +255,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s",method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

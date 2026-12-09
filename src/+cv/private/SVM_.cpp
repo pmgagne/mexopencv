@@ -6,18 +6,18 @@
  * @date 2012, 2015
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
+#include "mexopencv_callback.hpp"
 #include "mexopencv_ml.hpp"
 #include "opencv2/ml.hpp"
 using namespace std;
 using namespace cv;
 using namespace cv::ml;
+using namespace mexopencv;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<SVM> > obj_;
+MxObjectRegistry<SVM> obj_;
 
 /// Option values for SVM types
 const ConstMap<string,int> SVMType = ConstMap<string,int>
@@ -126,32 +126,19 @@ public:
     void calc(int vcount, int n, const float* vecs,
         const float* another, float* results)
     {
-        // create input to evaluate kernel function
-        mxArray *lhs, *rhs[3];
-        rhs[0] = MxArray(fun_name);
-        rhs[1] = MxArray(Mat(vcount, n, CV_32F, const_cast<float*>(vecs)));
-        rhs[2] = MxArray(Mat(1, n, CV_32F, const_cast<float*>(another)));
-
-        //TODO: mexCallMATLAB is not thread-safe!
-        // evaluate specified function in MATLAB as:
-        // results = feval("fun_name", vecs, another)
-        if (mexCallMATLAB(1, &lhs, 3, rhs, "feval") == 0) {
-            MxArray res(lhs);
-            CV_Assert(res.isSingle() && !res.isComplex() && res.ndims() == 2);
-            vector<float> v(res.toVector<float>());
-            CV_Assert(v.size() == vcount);
-            std::copy(v.begin(), v.end(), results);
-        }
-        else {
-            //TODO: error
-            std::fill(results, results + vcount, 0.0f);
-        }
-
-        // cleanup
-        mxDestroyArray(lhs);
-        mxDestroyArray(rhs[0]);
-        mxDestroyArray(rhs[1]);
-        mxDestroyArray(rhs[2]);
+        // evaluate specified function in MATLAB as
+        // results = feval(fun_name, vecs, another)
+        callback::Array fun(callback::adopt(MxArray(fun_name)));
+        callback::Array vecs_(callback::adopt(MxArray(
+            Mat(vcount, n, CV_32F, const_cast<float*>(vecs)))));
+        callback::Array another_(callback::adopt(MxArray(
+            Mat(1, n, CV_32F, const_cast<float*>(another)))));
+        callback::Array lhs = callback::feval3(fun, vecs_, another_,
+            "SVM custom kernel");
+        std::vector<double> v = callback::toVectorDouble(lhs, vcount,
+            "SVM custom kernel");
+        for (int i = 0; i < vcount; ++i)
+            results[i] = static_cast<float>(v[i]);
     }
 
     /** Return type of SVM formulation
@@ -183,7 +170,7 @@ private:
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=3);
@@ -196,20 +183,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs==2 && nlhs<=1);
-        obj_[++last_id] = SVM::create();
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(SVM::create(), "SVM");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<SVM> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<SVM> obj = obj_.get(id, "SVM");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "SVM");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -230,9 +213,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         //obj_[id] = SVM::load(rhs[2].toString());
-        obj_[id] = (loadFromString ?
+        Ptr<SVM> loaded = (loadFromString ?
             Algorithm::loadFromString<SVM>(rhs[2].toString(), objname) :
             Algorithm::load<SVM>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "SVM");
     }
     else if (method == "save") {
         nargchk(nrhs==3 && nlhs<=1);
@@ -273,6 +257,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     else if (method == "train") {
         nargchk(nrhs>=4 && (nrhs%2)==0 && nlhs<=1);
+        if (obj->getKernelType() == SVM::CUSTOM)
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "train with custom kernel is not supported (callback from OpenCV workers)");
         vector<MxArray> dataOptions;
         int flags = 0;
         for (int i=4; i<nrhs; i+=2) {
@@ -328,6 +315,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     else if (method == "predict") {
         nargchk(nrhs>=3 && (nrhs%2)==1 && nlhs<=2);
+        if (obj->getKernelType() == SVM::CUSTOM)
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "predict with custom kernel is not supported (callback from OpenCV workers)");
         int flags = 0;
         for (int i=3; i<nrhs; i+=2) {
             string key(rhs[i].toString());
@@ -348,6 +338,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     else if (method == "trainAuto") {
         nargchk(nrhs>=4 && (nrhs%2)==0 && nlhs<=1);
+        if (obj->getKernelType() == SVM::CUSTOM)
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "trainAuto with custom kernel is not supported (callback from OpenCV workers)");
         vector<MxArray> dataOptions;
         int kFold = 10;
         bool balanced = false;
@@ -474,4 +467,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

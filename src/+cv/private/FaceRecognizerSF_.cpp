@@ -4,22 +4,20 @@
  * @ingroup objdetect
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/objdetect/face.hpp"
 using namespace std;
 using namespace cv;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<FaceRecognizerSF> > obj_;
+MxObjectRegistry<FaceRecognizerSF> obj_;
 }
 
 /**
  * Main entry called from Matlab
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     nargchk(nrhs>=2 && nlhs<=1);
 
@@ -33,19 +31,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         string config = (nrhs > 3 && !rhs[3].isEmpty()) ? rhs[3].toString() : string();
         int bi = (nrhs > 4) ? rhs[4].toInt() : 0;
         int ti = (nrhs > 5) ? rhs[5].toInt() : 0;
-        obj_[++last_id] = FaceRecognizerSF::create(model, config, bi, ti);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(FaceRecognizerSF::create(model, config, bi, ti), "FaceRecognizerSF");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
-    Ptr<FaceRecognizerSF> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<FaceRecognizerSF> obj = obj_.get(id, "FaceRecognizerSF");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "FaceRecognizerSF");
     }
     else if (method == "alignCrop") {
         nargchk(nrhs==4 && nlhs<=1);
@@ -69,4 +63,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized method %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

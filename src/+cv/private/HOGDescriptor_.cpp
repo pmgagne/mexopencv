@@ -6,16 +6,14 @@
  * @date 2012
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/objdetect.hpp"
 #include "opencv2/xobjdetect.hpp"
 using namespace std;
 using namespace cv;
 
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<HOGDescriptor> > obj_;
+MxObjectRegistry<HOGDescriptor> obj_;
 
 /// HistogramNormType map
 const ConstMap<string,int> HistogramNormType = ConstMap<string,int>
@@ -86,7 +84,7 @@ MxArray toStruct(const vector<DetectionROI> &rois)
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=2);
@@ -141,24 +139,20 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unknown option %s",key.c_str());
         }
-        obj_[++last_id] = makePtr<HOGDescriptor>(
+        int new_id = obj_.add(makePtr<HOGDescriptor>(
             winSize, blockSize, blockStride, cellSize, nbins, derivAperture,
             winSigma,
             static_cast<HOGDescriptor::HistogramNormType>(histogramNormType),
-            L2HysThreshold, gammaCorrection, nlevels, signedGradient);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+            L2HysThreshold, gammaCorrection, nlevels, signedGradient), "HOGDescriptor");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<HOGDescriptor> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<HOGDescriptor> obj = obj_.get(id, "HOGDescriptor");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "HOGDescriptor");
     }
     else if (method == "getDescriptorSize") {
         nargchk(nrhs==2 && nlhs<=1);
@@ -191,6 +185,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         }
         bool success = false;
         string source(rhs[2].toString());
+        // Read into a temporary descriptor; only a successful read replaces
+        // the current object, so a failed load keeps the old HOGDescriptor.
+        Ptr<HOGDescriptor> loaded = makePtr<HOGDescriptor>();
         if (loadFromString) {
             FileStorage fs(source, FileStorage::READ + FileStorage::MEMORY);
             if (!fs.isOpened())
@@ -198,10 +195,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             FileNode fn(objname.empty() ? fs.getFirstTopLevelNode() : fs[objname]);
             if (fn.empty())
                 mexErrMsgIdAndTxt("mexopencv:error", "Failed to get node");
-            success = obj->read(fn);
+            success = loaded->read(fn);
         }
         else
-            success = obj->load(source, objname);
+            success = loaded->load(source, objname);
+        if (success)
+            obj_.replace(id, loaded, "HOGDescriptor");
         plhs[0] = MxArray(success);
     }
     else if (method == "save") {
@@ -494,4 +493,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

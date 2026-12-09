@@ -6,6 +6,7 @@
  * @date 2015
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/objdetect.hpp"
 #include "opencv2/xobjdetect.hpp"
 #include "opencv2/xobjdetect/detection_based_tracker.hpp"
@@ -20,11 +21,8 @@ using namespace cv;
     (defined(CV_CXX11) && !defined(__MINGW32__))
 
 namespace {
-// Persistent objects
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<DetectionBasedTracker> > obj_;
+// Persistent objects (per-MEX registry, one mexLock per live handle)
+MxObjectRegistry<DetectionBasedTracker> obj_;
 
 /// extended object status inverse map for option processing
 const ConstMap<int,string> ObjectStatusInvMap = ConstMap<int,string>
@@ -161,7 +159,7 @@ private:
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -193,21 +191,19 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             mexErrMsgIdAndTxt("mexopencv:error", "Failed to create IDetector");
         DetectionBasedTracker::Parameters params = createParameters(
             rhs.begin() + 4, rhs.end());
-        obj_[++last_id] = makePtr<DetectionBasedTracker>(
-            mainDetector, trackingDetector, params);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(makePtr<DetectionBasedTracker>(
+            mainDetector, trackingDetector, params),
+            "DetectionBasedTracker");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<DetectionBasedTracker> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<DetectionBasedTracker> obj =
+        obj_.get(id, "DetectionBasedTracker");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "DetectionBasedTracker");
     }
     else if (method == "run") {
         nargchk(nrhs==2 && nlhs<=1);
@@ -279,10 +275,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 
 #else
 
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     mexErrMsgIdAndTxt("mexopencv:error",
         "DetectionBasedTracker is not supported");
 }
 
 #endif
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
+}

@@ -4,20 +4,20 @@
  * @ingroup hdf
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/hdf/hdf5.hpp"
 using namespace std;
 using namespace cv;
 
-// Persistent objects
+// Persistent objects (per-MEX registry, one mexLock per live handle)
 namespace {
-int last_id = 0;
-map<int,Ptr<hdf::HDF5> > obj_;
+MxObjectRegistry<hdf::HDF5> obj_;
 }
 
 /**
  * Main entry called from Matlab
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     nargchk(nrhs>=2 && nlhs<=1);
 
@@ -26,20 +26,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     string method(rhs[1].toString());
 
     if (method == "new") {
-        nargchk(nrhs==3 && nlhs<=1);
-        obj_[++last_id] = hdf::open(rhs[2].toString());
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        nargchk(nrhs==3 && nlhs==1);
+        int new_id = obj_.add(hdf::open(rhs[2].toString()), "HDF5");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
-    Ptr<hdf::HDF5> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<hdf::HDF5> obj = obj_.get(id, "HDF5");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "HDF5");
     }
     else if (method == "close") {
         nargchk(nrhs==2 && nlhs==0);
@@ -72,7 +68,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         plhs[0] = MxArray(value);
     }
     else if (method == "dscreate") {
-        nargchk(nrhs>=4 && nrhs<=6 && nlhs==0);
+        // id, method, rows, cols, type, label
+        nargchk(nrhs==6 && nlhs==0);
         int rows = rhs[2].toInt();
         int cols = rhs[3].toInt();
         int type = ClassNameMap[rhs[4].toString()];
@@ -101,4 +98,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized method %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

@@ -6,6 +6,7 @@
  * @date 2016
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "mexopencv_stitching.hpp"
 #include "opencv2/stitching.hpp"
 #include <typeinfo>
@@ -13,12 +14,9 @@ using namespace std;
 using namespace cv;
 using namespace cv::detail;
 
-// Persistent objects
+// Persistent objects (per-MEX registry, one mexLock per live handle)
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<Blender> > obj_;
+MxObjectRegistry<Blender> obj_;
 }
 
 /**
@@ -28,7 +26,7 @@ map<int,Ptr<Blender> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=2);
@@ -40,11 +38,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 
     // Constructor is called. Create a new object from argument
     if (method == "new") {
-        nargchk(nrhs>=3 && nlhs<=1);
-        obj_[++last_id] = createBlender(
-            rhs[2].toString(), rhs.begin() + 3, rhs.end());
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        nargchk(nrhs>=3 && nlhs==1);
+        int new_id = obj_.add(createBlender(
+            rhs[2].toString(), rhs.begin() + 3, rhs.end()),
+            "Blender");
+        plhs[0] = MxArray(new_id);
         return;
     }
     // static methods
@@ -138,13 +136,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     // Big operation switch
-    Ptr<Blender> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<Blender> obj = obj_.get(id, "Blender");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "Blender");
     }
     else if (method == "typeid") {
         nargchk(nrhs==2 && nlhs<=1);
@@ -188,18 +183,21 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             plhs[1] = MxArray(dst_mask);
     }
     else if (method == "createWeightMaps") {
+        // id, method, masks, corners
+        nargchk(nrhs==4 && nlhs>=1 && nlhs<=2);
         Ptr<FeatherBlender> p = obj.dynamicCast<FeatherBlender>();
         if (p.empty())
             mexErrMsgIdAndTxt("mexopencv:error",
                 "Only supported for FeatherBlender");
+        vector<MxArray> arr(rhs[2].toVector<MxArray>());
         vector<Point> corners(rhs[3].toVector<Point>());
+        if (arr.size() != corners.size())
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "Masks and corners must have the same length");
         vector<UMat> masks, weight_maps;
-        {
-            vector<MxArray> arr(rhs[2].toVector<MxArray>());
-            masks.reserve(arr.size());
-            for (vector<MxArray>::const_iterator it = arr.begin(); it != arr.end(); ++it)
-                masks.push_back(it->toMat(CV_8U).getUMat(ACCESS_READ));
-        }
+        masks.reserve(arr.size());
+        for (vector<MxArray>::const_iterator it = arr.begin(); it != arr.end(); ++it)
+            masks.push_back(it->toMat(CV_8U).getUMat(ACCESS_READ));
         Rect dst_roi = p->createWeightMaps(masks, corners, weight_maps);
         vector<Mat> weight_maps_;
         weight_maps_.reserve(weight_maps.size());
@@ -212,4 +210,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

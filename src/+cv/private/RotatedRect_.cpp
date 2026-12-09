@@ -16,7 +16,7 @@ using namespace cv;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=1 && nlhs<=1);
@@ -80,7 +80,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             vr.reserve(rrects.size());
             for (size_t i = 0; i < rrects.size(); ++i)
                 vr.push_back(rrects[i].boundingRect());
-            plhs[0] = MxArray(Mat(vr, false).reshape(1, 0));
+            plhs[0] = MxArray(vectorToMat(vr));
         }
     }
     else if (method == "boundingRect2f") {
@@ -96,10 +96,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             vr.reserve(rrects.size());
             for (size_t i = 0; i < rrects.size(); ++i)
                 vr.push_back(rrects[i].boundingRect2f());
-            plhs[0] = MxArray(Mat(vr, false).reshape(1, 0));
+            plhs[0] = MxArray(vectorToMat(vr));
         }
     }
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

@@ -7,6 +7,7 @@
  * @date 2012, 2015
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "mexopencv_features2d.hpp"
 #include "opencv2/features2d.hpp"
 #include <typeinfo>
@@ -15,10 +16,7 @@ using namespace cv;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<DescriptorMatcher> > obj_;
+MxObjectRegistry<DescriptorMatcher> obj_;
 }
 
 /**
@@ -28,7 +26,7 @@ map<int,Ptr<DescriptorMatcher> > obj_;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -41,21 +39,17 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs>=3 && nlhs<=1);
-        obj_[++last_id] = createDescriptorMatcher(
-            rhs[2].toString(), rhs.begin() + 3, rhs.end());
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(createDescriptorMatcher(
+            rhs[2].toString(), rhs.begin() + 3, rhs.end()), "DescriptorMatcher");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<DescriptorMatcher> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<DescriptorMatcher> obj = obj_.get(id, "DescriptorMatcher");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "DescriptorMatcher");
     }
     else if (method == "typeid") {
         nargchk(nrhs==2 && nlhs<=1);
@@ -80,9 +74,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     "Unrecognized option %s", key.c_str());
         }
         /*
-        obj_[id] = (loadFromString ?
+        Ptr<DescriptorMatcher> loaded = (loadFromString ?
             Algorithm::loadFromString<DescriptorMatcher>(rhs[2].toString(), objname) :
             Algorithm::load<DescriptorMatcher>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "DescriptorMatcher");
         */
         ///*
         // HACK: workaround for missing DescriptorMatcher::create()
@@ -271,4 +266,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s",method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

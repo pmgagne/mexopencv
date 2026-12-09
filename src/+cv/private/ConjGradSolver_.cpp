@@ -6,15 +6,15 @@
  * @date 2015
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
+#include "mexopencv_callback.hpp"
 using namespace std;
 using namespace cv;
+using namespace mexopencv;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<ConjGradSolver> > obj_;
+MxObjectRegistry<ConjGradSolver> obj_;
 
 /// Represents objective function being optimized, implemented as a MATLAB file.
 class MatlabFunction : public cv::MinProblemSolver::Function
@@ -49,31 +49,14 @@ public:
      */
     double calc(const double *x) const
     {
-        // create input to evaluate objective function
-        mxArray *lhs, *rhs[2];
-        rhs[0] = MxArray(fun_name);
-        rhs[1] = MxArray(vector<double>(x, x + dims));
-
-        // evaluate specified function in MATLAB as:
-        // val = feval("fun_name", x)
-        double val;
-        if (mexCallMATLAB(1, &lhs, 2, rhs, "feval") == 0) {
-            MxArray res(lhs);
-            CV_Assert(res.isDouble() && !res.isComplex() && res.numel() == 1);
-            val = res.at<double>(0);
-        }
-        else {
-            //TODO: error
-            val = 0;
-        }
-
-        // cleanup
-        mxDestroyArray(lhs);
-        mxDestroyArray(rhs[0]);
-        mxDestroyArray(rhs[1]);
-
-        // return scalar value of objective function evaluated at x
-        return val;
+        // evaluate specified function in MATLAB as val = feval(fun_name, x)
+        callback::Array fun(callback::adopt(MxArray(fun_name)));
+        callback::Array arg(callback::adopt(
+            MxArray(vector<double>(x, x + dims))));
+        callback::Array lhs(callback::feval(fun, arg,
+            "ConjGradSolver objective function"));
+        return callback::toScalarDouble(lhs,
+            "ConjGradSolver objective function");
     }
 
     /** Evaluates MATLAB gradient function
@@ -101,29 +84,15 @@ public:
             return;
         }
 
-        // create input to evaluate gradient function
-        mxArray *lhs, *rhs[2];
-        rhs[0] = MxArray(grad_fun_name);
-        rhs[1] = MxArray(vector<double>(x, x + dims));
-
-        // evaluate specified function in MATLAB as:
-        // grad = feval("grad_fun_name", x)
-        if (mexCallMATLAB(1, &lhs, 2, rhs, "feval") == 0) {
-            MxArray res(lhs);
-            CV_Assert(res.isDouble() && !res.isComplex() && res.ndims() == 2);
-            vector<double> v(res.toVector<double>());
-            CV_Assert(v.size() == dims);
-            std::copy(v.begin(), v.end(), grad);
-        }
-        else {
-            //TODO: error
-            std::fill(grad, grad + dims, 0.0);
-        }
-
-        // cleanup
-        mxDestroyArray(lhs);
-        mxDestroyArray(rhs[0]);
-        mxDestroyArray(rhs[1]);
+        // evaluate specified function in MATLAB as grad = feval(grad_fun, x)
+        callback::Array fun(callback::adopt(MxArray(grad_fun_name)));
+        callback::Array arg(callback::adopt(
+            MxArray(vector<double>(x, x + dims))));
+        callback::Array lhs(callback::feval(fun, arg,
+            "ConjGradSolver gradient function"));
+        std::vector<double> v = callback::toVectorDouble(lhs, dims,
+            "ConjGradSolver gradient function");
+        std::copy(v.begin(), v.end(), grad);
     }
 
     /** Gradient epsilon
@@ -189,7 +158,7 @@ private:
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=2);
@@ -214,20 +183,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unrecognized option %s", key.c_str());
         }
-        obj_[++last_id] = ConjGradSolver::create(f, termcrit);
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(ConjGradSolver::create(f, termcrit), "ConjGradSolver");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<ConjGradSolver> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<ConjGradSolver> obj = obj_.get(id, "ConjGradSolver");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "ConjGradSolver");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -247,9 +212,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unrecognized option %s", key.c_str());
         }
-        obj_[id] = (loadFromString ?
+        Ptr<ConjGradSolver> loaded = (loadFromString ?
             Algorithm::loadFromString<ConjGradSolver>(rhs[2].toString(), objname) :
             Algorithm::load<ConjGradSolver>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "ConjGradSolver");
     }
     else if (method == "save") {
         nargchk(nrhs==3 && nlhs==0);
@@ -299,4 +265,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

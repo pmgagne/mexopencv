@@ -16,7 +16,7 @@ using namespace cv;
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=1 && nlhs<=1);
@@ -44,7 +44,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             for (size_t i = 0; i < pts1.size(); ++i)
                 rects.push_back(Rect2d(pts1[i], pts2[i]));
             plhs[0] = (rhs[1].isCell() && rhs[2].isCell()) ?
-                MxArray(rects) : MxArray(Mat(rects, false).reshape(1, 0));
+                MxArray(rects) : MxArray(vectorToMat(rects));
         }
     }
     else if (method == "tl") {
@@ -61,7 +61,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             for (size_t i = 0; i < rects.size(); ++i)
                 pts.push_back(rects[i].tl());
             plhs[0] = (rhs[1].isCell()) ?
-                MxArray(pts) : MxArray(Mat(pts, false).reshape(1, 0));
+                MxArray(pts) : MxArray(vectorToMat(pts));
         }
     }
     else if (method == "br") {
@@ -78,7 +78,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             for (size_t i = 0; i < rects.size(); ++i)
                 pts.push_back(rects[i].br());
             plhs[0] = (rhs[1].isCell()) ?
-                MxArray(pts) : MxArray(Mat(pts, false).reshape(1, 0));
+                MxArray(pts) : MxArray(vectorToMat(pts));
         }
     }
     else if (method == "size") {
@@ -95,7 +95,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             for (size_t i = 0; i < rects.size(); ++i)
                 sz.push_back(rects[i].size());
             plhs[0] = (rhs[1].isCell()) ?
-                MxArray(sz) : MxArray(Mat(sz, false).reshape(1, 0));
+                MxArray(sz) : MxArray(vectorToMat(sz));
         }
     }
     else if (method == "area") {
@@ -154,7 +154,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     rects[i] += pts[i];
             }
             plhs[0] = (rhs[1].isCell()) ?
-                MxArray(rects) : MxArray(Mat(rects, false).reshape(1, 0));
+                MxArray(rects) : MxArray(vectorToMat(rects));
         }
     }
     else if (method == "adjustSize") {
@@ -181,7 +181,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     rects[i] += sz[i];
             }
             plhs[0] = (rhs[1].isCell()) ?
-                MxArray(rects) : MxArray(Mat(rects, false).reshape(1, 0));
+                MxArray(rects) : MxArray(vectorToMat(rects));
         }
     }
     else if (method == "intersect") {
@@ -208,7 +208,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     rects1[i] &= rects2[i];
             }
             plhs[0] = (rhs[1].isCell()) ?
-                MxArray(rects1) : MxArray(Mat(rects1, false).reshape(1, 0));
+                MxArray(rects1) : MxArray(vectorToMat(rects1));
         }
     }
     else if (method == "union") {
@@ -235,7 +235,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                     rects1[i] |= rects2[i];
             }
             plhs[0] = (rhs[1].isCell()) ?
-                MxArray(rects1) : MxArray(Mat(rects1, false).reshape(1, 0));
+                MxArray(rects1) : MxArray(vectorToMat(rects1));
         }
     }
     else if (method == "crop") {
@@ -245,7 +245,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         Mat roi(img, rect);
         if (nrhs == 3) {
             // get ROI
-            plhs[0] = MxArray(roi.clone());  //HACK: clone was needed here!
+            plhs[0] = MxArray(roi);
         }
         else {
             // set ROI
@@ -259,4 +259,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

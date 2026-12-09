@@ -6,16 +6,14 @@
  * @date 2012, 2015
  */
 #include "mexopencv.hpp"
+#include "MxObjectRegistry.hpp"
 #include "opencv2/calib3d.hpp"
 using namespace std;
 using namespace cv;
 
 // Persistent objects
 namespace {
-/// Last object id to allocate
-int last_id = 0;
-/// Object container
-map<int,Ptr<StereoBM> > obj_;
+MxObjectRegistry<StereoBM> obj_;
 
 /// Option values for StereoBM PreFilterType
 const ConstMap<string, int> PreFilerTypeMap = ConstMap<string, int>
@@ -112,7 +110,7 @@ Ptr<StereoBM> create_StereoBM(
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && nlhs<=1);
@@ -125,20 +123,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // Constructor is called. Create a new object from argument
     if (method == "new") {
         nargchk(nrhs>=2 && nlhs<=1);
-        obj_[++last_id] = create_StereoBM(rhs.begin() + 2, rhs.end());
-        plhs[0] = MxArray(last_id);
-        mexLock();
+        int new_id = obj_.add(create_StereoBM(rhs.begin() + 2, rhs.end()), "StereoBM");
+        plhs[0] = MxArray(new_id);
         return;
     }
 
     // Big operation switch
-    Ptr<StereoBM> obj = obj_[id];
-    if (obj.empty())
-        mexErrMsgIdAndTxt("mexopencv:error", "Object not found id=%d", id);
+    Ptr<StereoBM> obj = obj_.get(id, "StereoBM");
     if (method == "delete") {
         nargchk(nrhs==2 && nlhs==0);
-        obj_.erase(id);
-        mexUnlock();
+        obj_.erase(id, "StereoBM");
     }
     else if (method == "clear") {
         nargchk(nrhs==2 && nlhs==0);
@@ -162,9 +156,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 mexErrMsgIdAndTxt("mexopencv:error",
                     "Unrecognized option %s", key.c_str());
         }
-        obj_[id] = (loadFromString ?
+        Ptr<StereoBM> loaded = (loadFromString ?
             Algorithm::loadFromString<StereoBM>(rhs[2].toString(), objname) :
             Algorithm::load<StereoBM>(rhs[2].toString(), objname));
+        obj_.replace(id, loaded, "StereoBM");
     }
     else if (method == "empty") {
         nargchk(nrhs==2 && nlhs<=1);
@@ -256,4 +251,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else
         mexErrMsgIdAndTxt("mexopencv:error",
             "Unrecognized operation %s", method.c_str());
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }
