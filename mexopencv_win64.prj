@@ -39,7 +39,6 @@
 .*
 lib/
 build/
-appveyor.yml
 opencv_contrib/+cv
 test/dnn/A*
 test/dnn/C*

@@ -296,8 +296,6 @@ License
 The code may be redistributed under the [BSD 3-Clause license](LICENSE).
 
 
-[1]: https://travis-ci.org/kyamagu/mexopencv
-[2]: https://ci.appveyor.com/project/kyamagu/mexopencv
 [3]: https://github.com/kyamagu/mexopencv/wiki
 [4]: https://www.mathworks.com/products/matlab.html
 [5]: https://www.gnu.org/software/octave/

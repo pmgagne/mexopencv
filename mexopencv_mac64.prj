@@ -36,7 +36,6 @@
 **/.DS_Store
 .*
 lib/
-appveyor.yml
 **/*.*~
 build/
 opencv_contrib/+cv
