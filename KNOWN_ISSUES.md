@@ -1,5 +1,110 @@
 # Known issues
 
+## Windows with Octave
+
+Found while building and testing with Octave 11.3 (MinGW-w64) and OpenCV
+5.1.0 on Windows 11. See "Build on Windows with Octave" in `README.md`.
+
+### `cv.FreeType2` is not built
+
+`src/+cv/private/FreeType2_.cpp` needs `opencv2/freetype.hpp`. The OpenCV
+`freetype` module is not built: Octave ships FreeType but no `harfbuzz.pc`,
+which the module requires through pkg-config. Three tests fail because of
+it: `TestFreeType2.test_1`, `TestFreeType2.test_error` and
+`TestRegistryCoreL11.test_free_type_model_net_registry`. All other 375 core
+and 157 contrib MEX files build.
+
+### `cv.FASTForPointSet` reads outside the image (OpenCV contrib bug)
+
+`cv::xfeatures2d::FASTForPointSet` reads outside the image buffer for a
+keypoint close to the border, and can crash Octave.
+
+#### Symptom
+
+`TestFASTForPointSet.test_1` draws its points with `randi` over the whole
+image. In some runs Octave dies with `Segmentation fault` (exit 3 on Windows)
+and stops the whole suite. Measured on Windows, with a fresh `imread` on each
+iteration (3 runs of 600 calls each):
+
+| Points | Crashes |
+| --- | --- |
+| within 3 pixels of the border | 3 of 3 runs |
+| at least 4 pixels from the border | 0 of 3 runs |
+
+Other platforms probably read neighbouring heap memory without faulting, so
+the defect is hidden there, not absent.
+
+#### Root cause
+
+`build/contrib/modules/xfeatures2d/src/fast.cpp`, `FASTForPointSet_t`: for
+each keypoint it takes `img.ptr(y, x)` and reads the pixels at the
+precomputed offsets of the FAST pattern, up to 3 rows and columns away,
+without checking the position. The detector `FAST` in OpenCV starts 3 pixels
+inside the image for the same reason. The mexopencv wrapper
+`opencv_contrib/src/+cv/FASTForPointSet.cpp` only passes the keypoints
+through.
+
+No upstream report was found (searched opencv_contrib issues and pull
+requests, December 2026). The function was added by opencv_contrib#450 and
+#1387.
+
+#### Local fix
+
+`build/patches/opencv_contrib/0002-xfeatures2d-fastforpointset-border-check.patch`
+skips a keypoint whose position is closer than 3 pixels to the border. Its
+response stays -1, so it is removed from the result like any keypoint that
+is not a corner. The wrapper and the test are unchanged.
+
+`build/apply_patches.sh` applies it to `build/contrib`. The Windows script
+and `build_opencv_macos.sh` run it before configuring. It only takes effect
+after OpenCV is rebuilt and installed into `build/dist`.
+
+#### Removing the fix
+
+Check `modules/xfeatures2d/src/fast.cpp` in the opencv_contrib release the
+submodule points to. Once `FASTForPointSet_t` validates the keypoint
+position itself:
+
+1. Delete the patch file above.
+2. Delete this section.
+3. Rebuild OpenCV.
+
+If the upstream code around the change moved, `apply_patches.sh` stops with
+"neither applies nor is already applied". That is the cue to do this check.
+Then confirm that the crash stays gone: call `cv.FASTForPointSet` 600 times
+on a fresh `imread` image with 100 random points within 3 pixels of the
+border, 3 runs. Before the fix all 3 runs crashed. With the fix, `TestFASTForPointSet`
+passes and the full suite no longer stops (1708 passed, 3 failed for FreeType2,
+93 incomplete).
+
+### `toStruct(Ptr<Feature2D>)` is defined twice
+
+`src/mexopencv_stitching.cpp` defines `toStruct(Ptr<Feature2D>)` and
+`src/mexopencv_videostab.cpp` defines `toStruct(Ptr<FeatureDetector>)`.
+`FeatureDetector` is an alias of `Feature2D`, so both are the same function.
+Linking both object files into one MEX file fails with "multiple definition".
+The `Makefile` and `mexopencv.make` link the static library `lib/libMxArray.a`
+instead, where the linker only pulls the members a MEX file needs, so no
+current MEX file is affected. A new MEX file that needs both modules would
+fail to link on any platform.
+
+### Windows build notes
+
+- `windres` does not quote include paths, and Octave is installed under
+  `C:\Program Files`. `build_opencv_win64_octave.ps1` sets
+  `OPENCV_VS_VERSIONINFO_SKIP_GENERATION=ON`: the OpenCV DLLs have no version
+  resource (file properties only).
+- On Windows, `dir('*.cpp')` also matches 8.3 short names, so a disabled
+  wrapper such as `randGaussMixture.cpp_` looks like a source.
+  `mexopencv.make` keeps exact `.cpp` names only.
+- FFmpeg is built as OpenCV's prebuilt plugin
+  (`opencv_videoio_ffmpeg510_64.dll`). `TestVideoWriter.test_1` is skipped
+  ("codecs").
+- The OpenCV DLLs must be on `PATH` before Octave starts, or each MEX file
+  fails to load. `mexopencv.make` adds the folder to `PATH` for its own
+  session only.
+
+
 ## `cv.RetinaFastToneMapping` corrupts the heap (OpenCV contrib bug)
 
 Constructing a `cv.RetinaFastToneMapping` object overflows a heap buffer

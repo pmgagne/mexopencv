@@ -16,6 +16,7 @@ This repository is a fork of [kyamagu/mexopencv](https://github.com/kyamagu/mexo
 - [Supported platforms](#supported-platforms)
 - [Requirements](#requirements)
 - [Build on macOS with Octave](#build-on-macos-with-octave)
+- [Build on Windows with Octave](#build-on-windows-with-octave)
 - [Build on other platforms](#build-on-other-platforms)
 - [Use mexopencv](#use-mexopencv)
 - [Run the tests](#run-the-tests)
@@ -31,7 +32,8 @@ This repository is a fork of [kyamagu/mexopencv](https://github.com/kyamagu/mexo
 | --- | --- |
 | macOS on Apple silicon, Octave 11.3, OpenCV 5.1.0 | Built and tested. |
 | MATLAB, any platform | Build and packaging files are inherited from upstream. Not tested in this fork. |
-| Linux, Windows | Instructions are inherited from upstream. Not tested in this fork. |
+| Windows 11, Octave 11.3 (MinGW-w64), OpenCV 5.1.0 | Built and tested, with one known limit: `cv.FreeType2` is not built. See [Known issues](#known-issues). |
+| Linux, MATLAB on Windows | Instructions are inherited from upstream. Not tested in this fork. |
 
 mexopencv supports exactly one OpenCV version: the **5.1.0 release**. Do not
 use the `master` branch of `opencv` or `opencv_contrib`. This repository pins
@@ -114,6 +116,63 @@ Notes:
   `cmake --build build/opencv-build` and then
   `cmake --install build/opencv-build` instead of step 3.
 - `make` accepts more options. See the comments at the top of the `Makefile`.
+
+## Build on Windows with Octave
+
+Octave for Windows is a MinGW-w64 build, so everything that links with it must
+be built with the `g++` that ships with Octave: OpenCV and the MEX files. Do
+not use MSVC, and do not mix in another MinGW or MSYS2 toolchain or an OpenCV
+package from it, because their C++ runtime and ABI differ. Run the commands
+from the repository root in PowerShell.
+
+1. Install [Octave 11.3 for Windows][octave-win], [Git for Windows][git-win]
+   and [uv][uv]. Octave provides `g++`, `cmake` and `pkg-config`. uv provides
+   Ninja and Python (in `build/.venv`). Visual Studio is not needed.
+
+2. Fetch the OpenCV sources, which are git submodules:
+
+    ```powershell
+    git submodule update --init --depth 1 build/opencv build/contrib
+    ```
+
+3. Build OpenCV 5.1.0 and install it into `build/dist`:
+
+    ```powershell
+    powershell -File build\build_opencv_win64_octave.ps1
+    ```
+
+    The script applies the patches in `build/patches/opencv_contrib`,
+    creates `build/.venv` with Ninja, configures OpenCV with the contrib
+    modules, builds and installs it. The build is incremental: pass `-Clean`
+    to delete `build/opencv-build` and `build/dist` first. This takes about an
+    hour. Extra CMake options go through `-CMakeArgs`.
+
+    The libraries are installed in `build/dist/x64/mingw/lib` and the DLLs in
+    `build/dist/x64/mingw/bin`.
+
+4. Build the MEX files with Octave itself. The folder with the OpenCV DLLs
+   must be on `PATH`, and `mexopencv.make` takes `build/dist` as the OpenCV
+   location by default:
+
+    ```powershell
+    $env:PATH = "$PWD\build\dist\x64\mingw\bin;$env:PATH"
+    octave-cli --no-gui --eval "addpath(pwd); mexopencv.make('opencv_contrib', true, 'progress', false, 'keepgoing', true)"
+    ```
+
+    The core MEX files go to `+cv/`, and the contrib ones to
+    `opencv_contrib/+cv/`. The build compiles one file at a time and takes a
+    long while. With `keepgoing`, a file that fails to compile is listed at
+    the end instead of stopping the build. Expect one failure,
+    `src/+cv/private/FreeType2_.cpp` (see [Known issues](#known-issues)).
+
+5. Check the build, in the same PowerShell session:
+
+    ```powershell
+    octave-cli --no-gui --eval "addpath(pwd); disp(cv.add(uint8([1 2 3]), uint8([4 5 6])))"
+    ```
+
+    The output is `5 7 9`. To run the unit tests, see
+    [Run the tests](#run-the-tests).
 
 ## Build on other platforms
 
@@ -217,6 +276,10 @@ Tests that need datasets, models, or optional modules are counted as
   value is a regular expression matched against the class name.
 - The test classes are in `test/unit_tests/` and
   `opencv_contrib/test/unit_tests/`.
+- On Windows, put `build\dist\x64\mingw\bin` on `PATH` instead of setting
+  `DYLD_LIBRARY_PATH`, and add `'Progress', false` in `octave-cli`. Last run
+  on Windows 11: 1708 passed, 3 failed (all FreeType2, see
+  [Known issues](#known-issues)), 93 incomplete in 1804 tests.
 - In MATLAB, run `addpath('test'); UnitTest;`.
 
 ## Create a package
@@ -304,6 +367,9 @@ The code may be redistributed under the [BSD 3-Clause license](LICENSE).
 
 [opencv]: https://opencv.org/
 [octave]: https://www.gnu.org/software/octave/
+[octave-win]: https://octave.org/download#ms-windows
+[git-win]: https://git-scm.com/download/win
+[uv]: https://docs.astral.sh/uv/
 [matlab]: https://www.mathworks.com/products/matlab.html
 [opencv-src]: https://github.com/opencv/opencv/releases/tag/5.1.0
 [contrib-src]: https://github.com/opencv/opencv_contrib/releases/tag/5.1.0

@@ -47,6 +47,21 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
 - `img_hash` may require its separate library even with `opencv_world`;
   the Makefile detects and adds it.
 
+## Windows (Octave)
+
+- Octave for Windows is MinGW-w64: build OpenCV and the MEX files with the
+  `g++` bundled in `<Octave>\mingw64\bin`. No MSVC, no external MSYS2/MinGW
+  toolchain, no prebuilt OpenCV.
+- OpenCV: `powershell -File build\build_opencv_win64_octave.ps1` (Ninja and
+  Python from `build/.venv`, made with uv; `-Clean` starts over). Install
+  layout: `build/dist/x64/mingw/{bin,lib}`, library `libopencv_world510`.
+- MEX files: use `mexopencv.make('opencv_contrib', true, 'progress', false,
+  'keepgoing', true)` in `octave-cli`, not the Makefile. It builds
+  `lib/libMxArray.a` and links with it. Expected failure: `FreeType2_`.
+- Run Octave with `build\dist\x64\mingw\bin` on `PATH` (no
+  `DYLD_LIBRARY_PATH`). Exclude `TestBuild*`. The only expected failures are
+  the 3 FreeType2 tests. See `KNOWN_ISSUES.md`.
+
 ## Tests
 
 Run a focused test class from the repository root:
