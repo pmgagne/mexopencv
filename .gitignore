@@ -29,6 +29,7 @@ octave-workspace
 /build/opencv-build/
 /build/build/
 /build/.venv/
+/build/docker-out/
 /opencv/
 
 # generated docs
