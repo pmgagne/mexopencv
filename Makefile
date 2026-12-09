@@ -33,8 +33,7 @@
 # contrib  Builds the extra modules. Needs opencv_contrib.
 # clean    Deletes temporary and generated files.
 # doc      Generates source documentation using Doxygen.
-# test     Run MATLAB unit-tests.
-# testci   Similar to test, runs in batches (intended for CI).
+# test     Run the unit-tests, in Octave when WITH_OCTAVE is set.
 #
 # Note that the Makefile uses pkg-config to locate OpenCV, so you need to have
 # the opencv.pc file accessible from the PKG_CONFIG_PATH environment variable.
@@ -166,7 +165,7 @@ vpath %.cpp opencv_contrib/src/+cv/private
 endif
 
 # special targets
-.PHONY: all contrib clean doc test testci FORCE
+.PHONY: all contrib clean doc test FORCE
 .SUFFIXES: .cpp .$(OBJEXT) .$(LIBEXT) .$(MEXEXT)
 
 # Always evaluated, but the stamp is only replaced when its content changes,
@@ -237,28 +236,21 @@ TEST_CONTRIB := true
 else
 TEST_CONTRIB := false
 endif
+# Run from the repository root. Octave does not search the private folders of
+# a package, so they must be added to the path explicitly.
 TEST_CMD := \
-	args = {'ContribModules',$(TEST_CONTRIB), 'Verbosity',2}; \
-	letter = getenv('CI_TEST_LETTER'); if ~isempty(letter), \
-	args = {args{:}, 'MatchPattern',['^Test' letter], 'XUnitFile','', \
-	'LogFile',sprintf('UnitTest_%s.log', letter)}; end, \
-	cvsetup(args{2}); [~,pass] = UnitTest(args{:}); exit(~pass);
-ALPHABET := A B C D E F G H I J K L M N O P Q R S T U V W X Y Z
-
-testci:
-ifdef WITH_OCTAVE
-	cd .ci && for letter in $(ALPHABET); do \
-		CI_TEST_LETTER=$$letter $(MATLAB) --eval "$(TEST_CMD)" || exit $$?; \
-	done
-else
-	cd .ci && for letter in $(ALPHABET); do \
-		CI_TEST_LETTER=$$letter $(MATLAB) -r "$(TEST_CMD)" || exit $$?; \
-	done
-endif
+	root = pwd; addpath(root, [root '/test']); \
+	if $(TEST_CONTRIB), addpath([root '/opencv_contrib']); end, \
+	if exist('OCTAVE_VERSION', 'builtin'), \
+	crash_dumps_octave_core(false); more('off'); \
+	addpath([root '/+cv/private']); \
+	if $(TEST_CONTRIB), addpath([root '/opencv_contrib/+cv/private']); end, end, \
+	[~,pass] = UnitTest('ContribModules',$(TEST_CONTRIB), 'Verbosity',2); \
+	exit(~pass);
 
 test:
 ifdef WITH_OCTAVE
-	cd .ci && $(MATLAB) --eval "$(TEST_CMD)"
+	$(MATLAB) --eval "$(TEST_CMD)"
 else
-	cd .ci && $(MATLAB) -r "$(TEST_CMD)"
+	$(MATLAB) -r "$(TEST_CMD)"
 endif

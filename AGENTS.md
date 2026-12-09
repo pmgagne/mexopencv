@@ -35,11 +35,15 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
 - `bash build/check_toolchain.sh` checks the local OpenCV/Octave link.
 - `build/build_opencv_macos.sh` deletes `build/opencv-build` and
   `build/dist` before rebuilding. Do not run it as routine verification.
-- README macOS examples and `build/build_mex_macos.sh` contain legacy
-  toolchain settings; verify against the current Makefile.
-- CI lives in `.github/workflows/ci.yml` (single macOS job). It builds
-  OpenCV 5.1 from the submodules and judges results by the `RESULT` line,
-  not the exit code. Linux/Windows are not covered.
+- `build/build_mex_macos.sh` contains legacy toolchain settings; verify
+  against the current Makefile.
+- `build/build_opencv_macos.sh` applies the patches in
+  `build/patches/opencv_contrib` to the pinned contrib submodule (through
+  `build/apply_patches.sh`). Do not edit `build/contrib` in place: this
+  repository does not record those edits. Add or change a patch file, and
+  rebuild OpenCV.
+- Binary packages are made by `packaging/octave/make_bundle.sh` (Octave
+  bundle) and the MATLAB projects in `packaging/matlab/`.
 - `img_hash` may require its separate library even with `opencv_world`;
   the Makefile detects and adds it.
 
@@ -48,27 +52,35 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
 Run a focused test class from the repository root:
 
 ```sh
-octave-cli --no-gui --no-init-file --no-history --quiet --eval "addpath('.ci'); cvsetup(true); [~,ok]=UnitTest('ContribModules',true,'MatchPattern','^TestResize$','LogFile','','XUnitFile','','Verbosity',2); exit(~ok);"
+export DYLD_LIBRARY_PATH="$PWD/build/dist/lib"
+octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; addpath(root, [root '/opencv_contrib'], [root '/test'], [root '/+cv/private'], [root '/opencv_contrib/+cv/private']); [~,ok]=UnitTest('ContribModules',true,'MatchPattern','^TestResize$','LogFile','','XUnitFile','','Verbosity',2); exit(~ok);"
 ```
 
-- Remove `MatchPattern` and its value for the full core/contrib suite.
-- Use `.ci/cvsetup.m`: Octave needs explicit private-directory paths;
-  adding only the repository root is insufficient.
+- Remove `MatchPattern` and its value for the full core/contrib suite. Use
+  `'^(?!TestBuild).'` to skip `TestBuildL18` and `TestBuildConfigL19`: they
+  run `make` inside the repository and can rewrite `lib/` and `+cv/`.
+- Octave needs the explicit private-directory paths (`+cv/private`,
+  `opencv_contrib/+cv/private`); adding only the repository root is
+  insufficient.
+- `DYLD_LIBRARY_PATH` must reach `octave-cli`. SIP-protected tools
+  (`/usr/bin/timeout`, `/usr/bin/make`, `/bin/bash`) drop it from the
+  environment they inherit, so export it in the same shell that starts
+  `octave-cli`, with no `timeout` or `make` in between.
 - `UnitTest` discovers `Test*.m` classes in `test/unit_tests` and
   `opencv_contrib/test/unit_tests`. Its filter is a class-name regex,
   not a filename glob. `+cv/+test/MxArrayTest.m` is a separate test suite.
 - Without explicit empty `LogFile`/`XUnitFile`, tests write timestamped
   logs and `tests.xml` into the working directory.
-- Setup attempts to load the image/statistics packages; individual tests
-  may need datasets, models or optional modules. Report skipped tests
-  separately from passing tests.
+- Individual tests may need datasets, models or optional modules. Report
+  skipped tests separately from passing tests.
 - Run crash-prone argument, memory and callback regressions in isolated
   Octave processes with timeouts.
-- The full contrib suite can crash Octave at teardown *after* printing
-  `RESULT ... failed=0` (bus error / segfault, exit 138/139). It is flaky
-  and pre-existing. Judge correctness by the `RESULT` line, not the exit
-  code, and re-run once if only the exit code is non-zero. See
-  `KNOWN_ISSUES.md` for evidence and next steps.
+- The Octave crash that used to follow the full contrib suite (bus error or
+  segfault, exit 138/139, after the `RESULT` line) was a heap overflow in
+  `RetinaFastToneMapping::create()` of opencv_contrib. It is fixed by a
+  patch in `build/patches/opencv_contrib`, which takes effect only after
+  OpenCV is rebuilt. See `KNOWN_ISSUES.md`. Judge correctness by the
+  `RESULT` line, not the exit code.
 
 ## C++ safety constraints from the audit
 

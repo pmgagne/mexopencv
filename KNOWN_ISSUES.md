@@ -88,8 +88,7 @@ sets (`makePtr<BasicRetinaFilter>(h, w, 3)`):
 
 - `build/patches/opencv_contrib/0001-bioinspired-retinafasttonemapping-table-size.patch`
 - `build/apply_patches.sh` applies every patch in that directory to
-  `build/contrib`. `build_opencv_macos.sh` runs it before configuring, so
-  CI picks it up too (the CI cache key includes the patch files).
+  `build/contrib`. `build_opencv_macos.sh` runs it before configuring.
 - The script is idempotent: a patch that is already applied is skipped. If
   neither the patch nor its reverse applies (upstream changed the code
   around it), it stops with an error. Then check whether upstream fixed the
@@ -102,11 +101,6 @@ The patch only takes effect after OpenCV is rebuilt and installed into
 standalone program built from the patched `retinafasttonemapping.cpp` runs
 cleanly under Guard Malloc, while the same program built from the original
 file crashes.
-
-### Impact on CI
-
-`.github/workflows/ci.yml` judges success by the `RESULT ... failed=0` line,
-not the process exit code, so this does not fail the job.
 
 ### How to read a suite run
 
