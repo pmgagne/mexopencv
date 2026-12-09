@@ -31,11 +31,20 @@
 .PARAMETER Clean
     Delete opencv-build and dist before configuring.
 
+.PARAMETER NonFree
+    Build the patented algorithms of OpenCV (OPENCV_ENABLE_NONFREE=ON): SURF,
+    BM3D denoising and TonemapDurand. Off by default, so that the result can
+    be redistributed. With it off, cv.SURF, cv.bm3dDenoising and
+    cv.TonemapDurand build but raise an error when used. This script always
+    passes the option, so switching it reconfigures the tree and rebuilds the
+    affected modules. Use it for a local build only.
+
 .PARAMETER CMakeArgs
     Extra arguments forwarded to the CMake configure step.
 
 .EXAMPLE
     powershell -File build\build_opencv_win64_octave.ps1
+    powershell -File build\build_opencv_win64_octave.ps1 -NonFree
     powershell -File build\build_opencv_win64_octave.ps1 -CMakeArgs '-DBUILD_opencv_world=OFF'
 #>
 [CmdletBinding()]
@@ -43,6 +52,7 @@ param(
     [string]$OctaveRoot,
     [int]$Jobs = [Environment]::ProcessorCount,
     [switch]$Clean,
+    [switch]$NonFree,
     [string[]]$CMakeArgs = @()
 )
 
@@ -141,7 +151,7 @@ $configure = @(
     '-D', 'BUILD_opencv_apps=OFF',
     '-D', 'BUILD_opencv_world=ON',
     '-D', 'OPENCV_GENERATE_PKGCONFIG=ON',
-    '-D', 'OPENCV_ENABLE_NONFREE=ON',
+    '-D', "OPENCV_ENABLE_NONFREE=$(if ($NonFree) { 'ON' } else { 'OFF' })",
     '-D', 'BUILD_JAVA=OFF',
     '-D', 'BUILD_opencv_python2=OFF',
     '-D', 'BUILD_opencv_python3=OFF',
@@ -155,6 +165,7 @@ $configure = @(
     '-D', 'OPENCV_VS_VERSIONINFO_SKIP_GENERATION=ON'
 ) + $CMakeArgs
 
+Write-Host "Non-free algorithms (SURF, BM3D, TonemapDurand): $(if ($NonFree) { 'ON' } else { 'OFF' })"
 Invoke-Native (Join-Path $mingwBin 'cmake.exe') $configure
 Invoke-Native (Join-Path $mingwBin 'cmake.exe') @('--build', $buildDir, '--parallel', $Jobs)
 Invoke-Native (Join-Path $mingwBin 'cmake.exe') @('--install', $buildDir)
