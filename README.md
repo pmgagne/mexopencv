@@ -288,10 +288,13 @@ Package after you build mexopencv. Both packages contain compiled binaries.
 
 ### Octave bundle
 
-The bundle is a tarball with the MEX files and the OpenCV libraries. It is
-relocatable: you can unpack it anywhere, and it needs no `DYLD_LIBRARY_PATH`.
+The bundle holds the MEX files and the OpenCV libraries. It is relocatable: you
+can unpack it anywhere. Each platform has its own bundle, made on that platform
+after you build mexopencv there: a tarball on macOS, a zip on Windows.
 
-To create it:
+#### macOS
+
+The bundle needs no `DYLD_LIBRARY_PATH`. To create it:
 
 ```sh
 packaging/octave/make_bundle.sh
@@ -319,7 +322,40 @@ files and the OpenCV library load some libraries by absolute path:
 - The Homebrew libraries that OpenCV uses, such as FFmpeg, HDF5, and
   Tesseract. `BUILD_INFO.txt` in the bundle lists them.
 
-The bundle is not an Octave `pkg install` package.
+#### Windows
+
+To create the zip, after [building mexopencv on Windows](#build-on-windows-with-octave):
+
+```powershell
+powershell -File packaging\octave\make_bundle_win64.ps1
+```
+
+The script writes
+`packaging\octave\dist\mexopencv-<opencv>-octave-<octave>-windows-<arch>.zip`,
+for example `mexopencv-5.1.0-octave-11.3.0-windows-x86_64.zip`. It builds
+nothing and does not change the repository. It also checks that every DLL
+the binaries import is in the bundle, in Octave, or in System32, then unpacks
+the zip in a temporary folder and loads it in a fresh Octave whose `PATH` has
+no reference to the build tree (`-SkipTest` skips that last step).
+
+To install it, unzip it, then run in Octave:
+
+```matlab
+addpath('C:\path\to\mexopencv-5.1.0-octave-11.3.0-windows-x86_64');
+mexopencv_setup
+```
+
+Windows has no rpath, so `mexopencv_setup` also puts the bundle's `lib` folder
+(the OpenCV DLLs) on the `PATH` of the session. Add the two lines to your
+`.octaverc` to load mexopencv in every session.
+
+The bundle works only with the same Octave version, because the MEX files and
+the OpenCV DLLs also load DLLs from the Octave installation (`libstdc++`,
+`libhdf5`, `liboctmex`, ...). `BUILD_INFO.txt` in the bundle lists them.
+
+#### Limits
+
+The bundles are not Octave `pkg install` packages.
 
 ### MATLAB toolbox
 
@@ -341,7 +377,7 @@ repository root, and check the version number and the file list.
 | `src/` | C++ sources. MEX sources are in `src/+cv/` and `src/+cv/private/`. |
 | `include/`, `lib/` | C++ headers and the compiled helper library. |
 | `build/` | OpenCV sources (submodules), build scripts, and `build/patches/` with local patches to `opencv_contrib`. |
-| `packaging/` | MATLAB toolbox projects (`matlab/`) and the Octave bundle script (`octave/`). |
+| `packaging/` | MATLAB toolbox projects (`matlab/`) and the Octave bundle scripts, one per platform (`octave/`). |
 | `test/` | Unit tests and test data. |
 | `samples/`, `doc/`, `utils/` | Examples, documentation, and utilities. |
 | `Makefile`, `Doxyfile` | Build and documentation configuration. |
