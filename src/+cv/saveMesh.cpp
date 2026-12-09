@@ -8,7 +8,7 @@
 using namespace std;
 using namespace cv;
 
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     nargchk(nrhs>=3 && (nrhs%2)==1 && nlhs==0);
     vector<MxArray> rhs(prhs, prhs+nrhs);
@@ -44,4 +44,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     if (!colors.empty() && colors.channels() == 1 && colors.cols == 3)
         colors = colors.reshape(3, 0);
     saveMesh(filename, vertices, indices, normals, colors, texCoords);
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

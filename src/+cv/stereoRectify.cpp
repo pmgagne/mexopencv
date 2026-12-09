@@ -44,7 +44,7 @@ MxArray toStruct(const Mat& R1, const Mat& R2, const Mat& P1, const Mat& P2,
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=7 && (nrhs%2)==1 && nlhs<=1);
@@ -83,4 +83,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         imageSize, R, T, R1, R2, P1, P2, Q, flags, alpha, newImageSize,
         &roi1, &roi2);
     plhs[0] = toStruct(R1, R2, P1, P2, Q, roi1, roi2);
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

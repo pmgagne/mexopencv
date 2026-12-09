@@ -42,7 +42,7 @@ const ConstMap<string,int> PamFormatMap = ConstMap<string,int>
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && (nrhs%2)==0 && nlhs<=2);
@@ -137,5 +137,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         plhs[1] = MxArray(success);
     else if (!success)
         mexErrMsgIdAndTxt("mexopencv:error", "imencode failed");
-    plhs[0] = MxArray(Mat(buf), mxUINT8_CLASS, false);
+    // The documented contract is a 1-by-N row vector of encoded bytes. Shape
+    // it explicitly instead of relying on the vector-Mat conversion layout.
+    const int len = checkedIntSize(static_cast<mwSize>(buf.size()),
+        "imencode buffer length");
+    Mat bytes(1, len, CV_8U, buf.empty() ? NULL : &buf[0]);
+    plhs[0] = MxArray(bytes, mxUINT8_CLASS);
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

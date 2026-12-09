@@ -6,39 +6,10 @@
  * @date 2011
  */
 #include "mexopencv.hpp"
+#include "mexopencv_hist.hpp"
 #include "opencv2/imgproc.hpp"
 using namespace std;
 using namespace cv;
-
-namespace {
-int check_arguments(int dims, bool uniform,
-    const vector<vector<float> > &ranges, const vector<int> &channels,
-    const vector<int> &histSize)
-{
-    // some defensive checks not covered in cv::calcHist
-    // TODO: we could also infer dims/histSize from hist0 if supplied
-    if (!histSize.empty() && !ranges.empty()) {
-        if (histSize.size() != ranges.size())
-            mexErrMsgIdAndTxt("mexopencv:error",
-                "HistSize must match histogram dimensionality");
-        if (!uniform) {
-            for (mwIndex i=0; i<ranges.size(); ++i) {
-                if (histSize[i] != (ranges[i].size() - 1))
-                    mexErrMsgIdAndTxt("mexopencv:error",
-                        "HistSize must match non-uniform ranges");
-            }
-        }
-    }
-    else if (!histSize.empty() && ranges.empty()) {
-        if (uniform)
-            dims = histSize.size();  // infer dims from histSize not ranges
-    }
-    if (!channels.empty() && channels.size() < dims)
-        mexErrMsgIdAndTxt("mexopencv:error",
-            "Channels must match histogram dimensionality");
-    return dims;
-}
-}
 
 /**
  * Main entry called from Matlab
@@ -47,7 +18,7 @@ int check_arguments(int dims, bool uniform,
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=2 && (nrhs%2)==0 && nlhs<=1);
@@ -64,6 +35,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             arrays.push_back(it->toMat(it->isUint8() ? CV_8U :
                 (it->isUint16() ? CV_16U : CV_32F)));
     }
+    validateHistImages(arrays);
 
     // channels: default to use all channels from all images to compute hist
     int total_channels = 0;
@@ -76,9 +48,6 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // ranges (cell array of vectors): bin boundaries in each hist dimension
     vector<vector<float> > ranges(MxArrayToVectorVectorPrimitive<float>(rhs[1]));
     int dims = static_cast<int>(ranges.size());  // histogram dimensionality
-    vector<const float*> ranges_ptr(dims);
-    for (mwIndex i=0; i<dims; ++i)
-        ranges_ptr[i] = (!ranges[i].empty() ? &ranges[i][0] : NULL);
 
     // histSize: number of levels in each hist dimension (non-uniform case)
     vector<int> histSize(dims);
@@ -112,16 +81,29 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
                 "Unrecognized option %s", key.c_str());
     }
 
+    // Validate capacities and contents before building raw pointer arrays.
+    dims = resolveHistDims(ranges, histSize, uniform);
+    validateHistDims(dims);
+    validateHistSizes(histSize, dims, ranges);
+    const bool implicitRanges = ranges.empty();
+    if (implicitRanges && arrays[0].depth() != CV_8U)
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "Implicit uniform ranges are only supported for uint8 images");
+    validateHistRanges(ranges, dims, histSize, uniform, implicitRanges);
+    validateHistChannels(channels, dims, total_channels, arrays);
+    validateHistMask(mask, arrays[0]);
+
+    vector<const float*> ranges_ptr(dims);
+    const float** ranges_arg = histRangesArgument(ranges_ptr, ranges);
+
     // Process
-    dims = check_arguments(dims, uniform, ranges, channels, histSize);
     if (sparse) {
         SparseMat hist;
         if (accumulate) hist = hist0.toSparseMat(CV_32F);
         calcHist((!arrays.empty() ? &arrays[0] : NULL), arrays.size(),
             (!channels.empty() ? &channels[0] : NULL), mask, hist, dims,
             (!histSize.empty() ? &histSize[0] : NULL),
-            (!ranges_ptr.empty() ? &ranges_ptr[0] : NULL),
-            uniform, accumulate);
+            ranges_arg, uniform, accumulate);
         plhs[0] = MxArray(hist);  // 2D sparse matrix
     }
     else {
@@ -130,8 +112,13 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         calcHist((!arrays.empty() ? &arrays[0] : NULL), arrays.size(),
             (!channels.empty() ? &channels[0] : NULL), mask, hist, dims,
             (!histSize.empty() ? &histSize[0] : NULL),
-            (!ranges_ptr.empty() ? &ranges_ptr[0] : NULL),
-            uniform, accumulate);
+            ranges_arg, uniform, accumulate);
         plhs[0] = MxArray(hist);  // multi-dim dense array
     }
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

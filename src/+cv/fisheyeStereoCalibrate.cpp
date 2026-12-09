@@ -45,7 +45,7 @@ MxArray toStruct(const Mat& K1, const Mat& D1, const Mat& K2, const Mat& D2,
  * @param nrhs number of right-hand-side arguments
  * @param prhs pointers to mxArrays in the right-hand-side
  */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     // Check the number of arguments
     nargchk(nrhs>=4 && (nrhs%2)==0 && nlhs<=1);
@@ -101,4 +101,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     double rms = fisheye::stereoCalibrate(objectPoints, imagePoints1, imagePoints2,
         K1, D1, K2, D2, imageSize, R, T, flags, criteria);
     plhs[0] = toStruct(K1, D1, K2, D2, R, T, rms);
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }

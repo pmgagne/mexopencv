@@ -8,7 +8,7 @@
 using namespace std;
 using namespace cv;
 
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static void mexFunctionImpl(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     nargchk(nrhs>=2 && (nrhs%2)==0 && nlhs<=2);
     vector<MxArray> rhs(prhs, prhs+nrhs);
@@ -37,4 +37,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         sensor_error_a, sensor_error_b, sensor_error_c);
     plhs[0] = MxArray(mask);
     if (nlhs > 1) plhs[1] = MxArray(plane_coefficients);
+}
+
+// MEX entry-point exception boundary (L06, core functions group).
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mexSafeCall([&]() { mexFunctionImpl(nlhs, plhs, nrhs, prhs); });
 }
