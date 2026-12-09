@@ -20,10 +20,10 @@ namespace rgbd {
 /// Register a modality and return a new object id
 int addModality(const cv::Ptr<cv::linemod::Modality>& m);
 
-/// Retrieve a modality by object id (null if not found)
+/// Retrieve a modality by object id; throws if not found
 cv::Ptr<cv::linemod::Modality> getModality(int id);
 
-/// Remove a modality by object id
+/// Remove a modality by object id; throws if not found
 bool eraseModality(int id);
 
 } // namespace rgbd

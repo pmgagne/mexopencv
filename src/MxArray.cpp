@@ -23,33 +23,69 @@ const char *cv_keypoint_fields[6] = {"pt", "size", "angle", "response",
 const char *cv_dmatch_fields[4] = {"queryIdx", "trainIdx", "imgIdx",
                                    "distance"};
 
-/** Translates data type definition used in MATLAB to that of OpenCV.
+/** Translate a MATLAB class to the equivalent native OpenCV depth.
  * @param classid data type of MATLAB's mxArray. e.g., \c mxDOUBLE_CLASS.
- * @return OpenCV's data type. e.g., \c CV_8U.
+ * @return OpenCV depth, e.g. \c CV_32U.
+ *
+ * OpenCV 5 provides native 32-bit unsigned and 64-bit signed/unsigned
+ * integer depths, so these classes are mapped without a signed cast.
+ * Logical data keeps the historical CV_8U representation; CV_Bool inputs
+ * are mapped back to logical in classIDOf().
  */
-const ConstMap<mxClassID, int> DepthOf = ConstMap<mxClassID, int>
-    (mxDOUBLE_CLASS,   CV_64F)
-    (mxSINGLE_CLASS,   CV_32F)
-    (mxINT8_CLASS,     CV_8S)
-    (mxUINT8_CLASS,    CV_8U)
-    (mxINT16_CLASS,    CV_16S)
-    (mxUINT16_CLASS,   CV_16U)
-    (mxINT32_CLASS,    CV_32S)
-    (mxUINT32_CLASS,   CV_32S)
-    (mxLOGICAL_CLASS,  CV_8U);
+int depthOf(mxClassID classid)
+{
+    switch (classid) {
+        case mxDOUBLE_CLASS:  return CV_64F;
+        case mxSINGLE_CLASS:  return CV_32F;
+        case mxINT8_CLASS:    return CV_8S;
+        case mxUINT8_CLASS:   return CV_8U;
+        case mxINT16_CLASS:   return CV_16S;
+        case mxUINT16_CLASS:  return CV_16U;
+        case mxINT32_CLASS:   return CV_32S;
+        case mxUINT32_CLASS:  return CV_32U;
+        case mxINT64_CLASS:   return CV_64S;
+        case mxUINT64_CLASS:  return CV_64U;
+        case mxLOGICAL_CLASS: return CV_8U;
+        case mxCHAR_CLASS:
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "char arrays have no real depth; convert to numeric first");
+            break;
+        default:
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "Unsupported MATLAB class ID %d", static_cast<int>(classid));
+    }
+    return CV_8U;  // unreachable
+}
 
-/** Translates data type definition used in OpenCV to that of MATLAB.
- * @param depth data depth of OpenCV's Mat class. e.g., \c CV_32F.
- * @return data type of MATLAB's mxArray. e.g., \c mxDOUBLE_CLASS.
+/** Translate a native OpenCV depth to a MATLAB class.
+ * @param depth data depth of OpenCV's Mat class. e.g., \c CV_32U.
+ * @return data type of MATLAB's mxArray. e.g., \c mxUINT32_CLASS.
+ *
+ * Half, bfloat16 and the FP8 family have no MATLAB storage class; half and
+ * bfloat16 are widened exactly to single, while the FP8 depths are rejected.
  */
-const ConstMap<int,mxClassID> ClassIDOf = ConstMap<int,mxClassID>
-    (CV_64F,    mxDOUBLE_CLASS)
-    (CV_32F,    mxSINGLE_CLASS)
-    (CV_8S,     mxINT8_CLASS)
-    (CV_8U,     mxUINT8_CLASS)
-    (CV_16S,    mxINT16_CLASS)
-    (CV_16U,    mxUINT16_CLASS)
-    (CV_32S,    mxINT32_CLASS);
+mxClassID classIDOf(int depth)
+{
+    switch (depth) {
+        case CV_64F:   return mxDOUBLE_CLASS;
+        case CV_32F:   return mxSINGLE_CLASS;
+        case CV_8S:    return mxINT8_CLASS;
+        case CV_8U:    return mxUINT8_CLASS;
+        case CV_16S:   return mxINT16_CLASS;
+        case CV_16U:   return mxUINT16_CLASS;
+        case CV_32S:   return mxINT32_CLASS;
+        case CV_32U:   return mxUINT32_CLASS;
+        case CV_64S:   return mxINT64_CLASS;
+        case CV_64U:   return mxUINT64_CLASS;
+        case CV_Bool:  return mxLOGICAL_CLASS;
+        case CV_16F:   return mxSINGLE_CLASS;
+        case CV_16BF:  return mxSINGLE_CLASS;
+        default:
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "OpenCV depth %d has no supported MATLAB class", depth);
+    }
+    return mxUNKNOWN_CLASS;  // unreachable
+}
 
 /** Comparison operator for sparse matrix elements.
  * This functor sorts SparseMat nodes in column-major order.
@@ -81,36 +117,31 @@ const ConstMap<std::string, int> TermCritType = ConstMap<std::string, int>
     ("EPS",       cv::TermCriteria::EPS)
     ("Count+EPS", cv::TermCriteria::COUNT+cv::TermCriteria::EPS);
 
-}  // anonymous namespace
-
-int MexErrorHandler(int status, const char *func_name, const char *err_msg,
-    const char *file_name, int line, void * /*userdata*/)
-{
-    mexErrMsgIdAndTxt("mexopencv:error",
-        "OpenCV Error:\n"
-        "  Status  : %d\n"
-        "  Message : %s\n"
-        "  Function: %s\n"
-        "  File    : <a href=\"matlab:opentoline('%s',%d)\">%s</a>\n"
-        "  Line    : %d\n",
-        status, err_msg,
-        (func_name ? func_name : "(unknown)"),
-        file_name, line, file_name, line);
-    return 0;
-}
-
-namespace {
-/** Install MexErrorHandler as the global OpenCV error callback at load time.
- *
- * Without this, an uncaught cv::Exception terminates the host process: MATLAB
- * catches C++ exceptions in its MEX harness, but Octave aborts. Routing OpenCV
- * errors through mexErrMsgIdAndTxt turns them into ordinary catchable errors.
+/** Write a 2-D source into a column-major destination view.
+ * @param src 2-D single-channel source, possibly strided.
+ * @param classid destination MATLAB class.
+ * @param destDepth destination single-channel depth.
+ * @param dst preallocated transposed destination (cols x rows).
  */
-struct MexErrorInstaller {
-    MexErrorInstaller() { cv::redirectError(MexErrorHandler); }
-};
-const MexErrorInstaller mexErrorInstaller;
+static void writeTransposed(const cv::Mat& src, mxClassID classid,
+    int destDepth, cv::Mat& dst)
+{
+    if (classid == mxLOGICAL_CLASS) {
+        cv::Mat tmp;
+        cv::compare(src, 0, tmp, cv::CMP_NE);
+        tmp.setTo(1, tmp);
+        cv::transpose(tmp, dst);
+    }
+    else if (src.depth() != destDepth) {
+        cv::Mat tmp;
+        src.convertTo(tmp, destDepth);
+        cv::transpose(tmp, dst);
+    }
+    else
+        cv::transpose(src, dst);
 }
+
+}  // anonymous namespace
 
 MxArray& MxArray::operator=(const MxArray& rhs)
 {
@@ -147,88 +178,49 @@ MxArray::MxArray(const std::string& s)
         mexErrMsgIdAndTxt("mexopencv:error", "Allocation error");
 }
 
-#if 0
-// - works for multi-channel arrays, but doesnt work for ND-arrays because
-// the order of dimensions is not right (row to column major order)
-// (the std::swap below only gets it right for 2D arrays).
-// - There's another bug regarding multi-channel arrays where mat.channels()
-// is limited because of cv::transpose, which is only implemented for a number
-// of cases, and asserts that mat.elementSize() <= 32
-// (elementSize = sizeof(depth)*nchannels), so for mat.depth()==CV_8U we can
-// go up to 32 channels, but for mat.depth()==CV_64F we can only go up to a
-// maximum of 4 channels (8*4 == 32)
-MxArray::MxArray(const cv::Mat& mat, mxClassID classid, bool transpose)
-{
-    // handle special case of empty input Mat by creating an empty array
-    classid = (classid == mxUNKNOWN_CLASS) ? ClassIDOf[mat.depth()] : classid;
-    if (mat.empty()) {
-        p_ = mxCreateNumericMatrix(0, 0, classid, mxREAL);
-        if (!p_)
-            mexErrMsgIdAndTxt("mexopencv:error", "Allocation error");
-        return;
-    }
-    // transpose cv::Mat if needed
-    cv::Mat input(mat);
-    if (input.dims == 2 && transpose)
-        input = input.t();
-    // Create a new mxArray (of the specified classID) equivalent to cv::Mat
-    const mwSize nchannels = input.channels();
-    const int* dims_ = input.size;
-    std::vector<mwSize> d(dims_, dims_ + input.dims);
-    d.push_back(nchannels); // mxCreate* ignores trailing singleton dimensions
-    std::swap(d[0], d[1]);
-    if (classid == mxLOGICAL_CLASS) {
-        // OpenCV's logical true is any nonzero, while MATLAB's true is 1.
-        cv::compare(input, 0, input, cv::CMP_NE);
-        input.setTo(1, input);
-        p_ = mxCreateLogicalArray(d.size(), &d[0]);
-    }
-    else
-        p_ = mxCreateNumericArray(d.size(), &d[0], classid, mxREAL);
-    if (!p_)
-        mexErrMsgIdAndTxt("mexopencv:error", "Allocation error");
-    // split input cv::Mat into several single-channel arrays
-    std::vector<cv::Mat> channels;
-    channels.reserve(nchannels);
-    cv::split(input, channels);
-    // Copy each channel from Mat to mxArray (converting to specified classid),
-    // as in: p_(:,:,i) <- cast_to_classid_type(channels[i])
-    std::vector<mwSize> si(d.size(), 0);               // subscript index
-    const int type = CV_MAKETYPE(DepthOf[classid], 1); // destination type
-    for (mwIndex i = 0; i < nchannels; ++i) {
-        si[si.size() - 1] = i;                   // last dim is a channel index
-        void *ptr = reinterpret_cast<void*>(
-            reinterpret_cast<size_t>(mxGetData(p_)) +
-            mxGetElementSize(p_) * subs(si));    // ptr to i-th channel data
-        cv::Mat m(input.dims, dims_, type, ptr); // only creates Mat header
-        channels[i].convertTo(m, type);          // Write to mxArray through m
-    }
-}
-#else
 // works for any cv::Mat/cv::MatND (any combination of channels and dimensions)
-MxArray::MxArray(const cv::Mat& mat, mxClassID classid, bool)
+MxArray::MxArray(const cv::Mat& mat, mxClassID classid)
 {
     // determine classID of output array
-    classid = (classid == mxUNKNOWN_CLASS) ? ClassIDOf[mat.depth()] : classid;
+    classid = (classid == mxUNKNOWN_CLASS) ? classIDOf(mat.depth()) : classid;
 
     // handle special case of empty input Mat by returning 0x0 array
     if (mat.empty()) {
         // TODO: maybe return empty array of same dimensions 0x1, 1x0x2, ...
-        p_ = mxCreateNumericMatrix(0, 0, classid, mxREAL);
+        p_ = (classid == mxLOGICAL_CLASS) ?
+            mxCreateLogicalMatrix(0, 0) :
+            mxCreateNumericMatrix(0, 0, classid, mxREAL);
         if (!p_)
             mexErrMsgIdAndTxt("mexopencv:error", "Allocation error");
         return;
     }
 
+    // A non-contiguous view (e.g. a ROI with row padding, or a sub-volume of
+    // an N-D Mat) cannot be flattened through mat.data. Make an independent
+    // contiguous copy first; the output never aliases the source buffer.
+    cv::Mat input = mat.isContinuous() ? mat : mat.clone();
+
     // Create output mxArray (of specified type), equivalent to the input Mat
-    const mwSize cn = mat.channels();
-    const mwSize len = mat.total() * cn;
-    std::vector<mwSize> sz(mat.size.p, mat.size.p + mat.dims);
+    if (input.dims < 1 || input.dims > CV_MAX_DIM)
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "cv::Mat rank %d is not supported (max %d)",
+            input.dims, CV_MAX_DIM);
+    const mwSize cn = input.channels();
+    checkedChannelCount(static_cast<int>(cn), "cv::Mat channels");
+    const mwSize len = checkedSizeProduct(input.total(), cn,
+        "cv::Mat element count");
+    std::vector<mwSize> sz(input.size.p, input.size.p + input.dims);
     if (cn > 1)
         sz.push_back(cn);  // channels is treated as another dimension
     if (sz.size() == 1)
         sz.push_back(1);   // OpenCV 5 can produce 1-D Mats; map to 2-D
-    std::reverse(sz.begin(), sz.end());  // row vs. column major order
+
+    // The direct 2-D path writes the final column-major buffer in place and
+    // needs the natural dimension order. Higher ranks keep the generic path,
+    // which allocates the reversed order and rearranges it with PERMUTE.
+    const bool directPath = (input.dims == 2);
+    if (!directPath)
+        std::reverse(sz.begin(), sz.end());  // row vs. column major order
     if (classid == mxLOGICAL_CLASS)
         p_ = mxCreateLogicalArray(sz.size(), &sz[0]);
     else
@@ -236,15 +228,36 @@ MxArray::MxArray(const cv::Mat& mat, mxClassID classid, bool)
     if (!p_)
         mexErrMsgIdAndTxt("mexopencv:error", "Allocation error");
 
+    if (directPath) {
+        const int destDepth = depthOf(classid);
+        const int destType = CV_MAKETYPE(destDepth, 1);
+        uchar *dst = static_cast<uchar*>(mxGetData(p_));
+        const size_t destElem = static_cast<size_t>(mxGetElementSize(p_));
+        const int rows = input.size[0];
+        const int cols = input.size[1];
+        const size_t plane = static_cast<size_t>(rows) * cols;
+        std::vector<cv::Mat> chans;
+        if (cn > 1)
+            cv::split(input, chans);  // one pass over interleaved data
+        for (mwSize ch = 0; ch < cn; ++ch) {
+            const cv::Mat& src = (cn == 1) ? input : chans[ch];
+            cv::Mat dstView(cols, rows, destType,
+                dst + ch*plane*destElem);
+            writeTransposed(src, classid, destDepth, dstView);
+        }
+        CV_DbgAssert(!isNull() && classID()==classid && numel()==len);
+        return;
+    }
+
     // fill output with values from input Mat
     // (linearized as a 1D-vector, both dimensions and channels)
     {
         // wrap destination data using a cv::Mat
-        const int type = CV_MAKETYPE(DepthOf[classid], 1); // destination type
+        const int type = CV_MAKETYPE(depthOf(classid), 1); // destination type
         cv::Mat m(len, 1, type, mxGetData(p_));  // only creates Mat header
 
         // copy flattened input to output array (converting to specified type)
-        const cv::Mat mat0(len, 1, mat.depth(), mat.data); // no data copying
+        const cv::Mat mat0(len, 1, input.depth(), input.data); // no data copying
         if (classid == mxLOGICAL_CLASS) {
             // OpenCV's logical true is any nonzero, while MATLAB's true is 1
             cv::compare(mat0, 0, m, cv::CMP_NE); // values either 0 or 255
@@ -275,7 +288,6 @@ MxArray::MxArray(const cv::Mat& mat, mxClassID classid, bool)
     mxDestroyArray(rhs[1]);
     CV_DbgAssert(!isNull() && classID()==classid && numel()==len);
 }
-#endif
 
 MxArray::MxArray(const cv::SparseMat& mat)
 {
@@ -303,7 +315,16 @@ MxArray::MxArray(const cv::SparseMat& mat)
     mwIndex *ir = mxGetIr(p_);  // array of length nzmax
     mwIndex *jc = mxGetJc(p_);  // array of length n+1
     double *pr = mxGetPr(p_);   // array of length nzmax
-    if (!ir || !jc || !pr)
+    if (!jc)
+        mexErrMsgIdAndTxt("mexopencv:error", "Null pointer error");
+    if (nnz == 0) {
+        // No entries: IR/PR may be null for a zero-length buffer. Jc still
+        // has n+1 entries, all zero.
+        for (mwIndex j = 0; j <= n; ++j)
+            jc[j] = 0;
+        return;
+    }
+    if (!ir || !pr)
         mexErrMsgIdAndTxt("mexopencv:error", "Null pointer error");
 
     // collect SparseMat nodes. They are enumerated semi-randomly
@@ -436,7 +457,7 @@ MxArray::MxArray(const std::vector<cv::KeyPoint>& v)
 }
 
 MxArray::MxArray(const cv::DMatch& m)
-    : p_(mxCreateStructMatrix(1, 1, 4, cv_keypoint_fields))
+    : p_(mxCreateStructMatrix(1, 1, 4, cv_dmatch_fields))
 {
     if (!p_)
         mexErrMsgIdAndTxt("mexopencv:error", "Allocation error");
@@ -495,6 +516,7 @@ MxArray::MxArray(const cv::TermCriteria& t)
 
 MxArray MxArray::clone() const
 {
+    checkNotNull("clone");
     mxArray *pm = mxDuplicateArray(p_);
     if (!pm)
         mexErrMsgIdAndTxt("mexopencv:error", "Allocation error");
@@ -503,13 +525,24 @@ MxArray MxArray::clone() const
 
 int MxArray::toInt() const
 {
+    checkDenseData("toInt");
     if (numel() != 1)
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not a scalar");
-    return at<int>(0);
+    const double v = at<double>(0);
+    if (!std::isfinite(v))
+        mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not finite");
+    if (std::floor(v) != v)
+        mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not an integer");
+    if (v < static_cast<double>(std::numeric_limits<int>::min()) ||
+        v > static_cast<double>(std::numeric_limits<int>::max()))
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "MxArray is outside the representable int range");
+    return static_cast<int>(v);
 }
 
 double MxArray::toDouble() const
 {
+    checkDenseData("toDouble");
     if (numel() != 1)
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not a scalar");
     return at<double>(0);
@@ -517,6 +550,7 @@ double MxArray::toDouble() const
 
 float MxArray::toFloat() const
 {
+    checkDenseData("toFloat");
     if (numel() != 1)
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not a scalar");
     return at<float>(0);
@@ -524,6 +558,7 @@ float MxArray::toFloat() const
 
 bool MxArray::toBool() const
 {
+    checkDenseData("toBool");
     if (numel() != 1)
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not a scalar");
     return at<bool>(0);
@@ -531,6 +566,7 @@ bool MxArray::toBool() const
 
 std::string MxArray::toString() const
 {
+    checkNotNull("toString");
     if (!isChar())
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray not of type char");
     char *pc = mxArrayToString(p_);
@@ -541,8 +577,9 @@ std::string MxArray::toString() const
     return s;
 }
 
-cv::Mat MxArray::toMat(int depth, bool transpose) const
+cv::Mat MxArray::toMat(int depth) const
 {
+    checkDenseData("toMat");
     CV_Assert(isNumeric() || isLogical() || isChar());
 
     // OpenCV 5 rejects an empty input in cv::merge; an empty array maps to an
@@ -550,82 +587,77 @@ cv::Mat MxArray::toMat(int depth, bool transpose) const
     if (isEmpty())
         return cv::Mat();
 
+    if (ndims() > CV_MAX_DIM)
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "MxArray rank %d is not supported (max %d)",
+            static_cast<int>(ndims()), CV_MAX_DIM);
+
     // the rest of this function works fine for 2D and 3D arrays, but for
     // higher ND-arrays the order of dimensions is not right (the std::swap
     // below is only intended for 2d array).
     // So instead we use MxArray::toMatND on the input ND-array and then
     // convert the last dimension of the MatND into channels.
     if (ndims() > 3) {
-        cv::Mat matnd(toMatND(depth, transpose));  // ND-array, 1-channel
-        CV_DbgAssert(matnd.isContinuous() && matnd.dims == ndims() && matnd.channels() == 1);
+        cv::Mat matnd(toMatND(depth));  // ND-array, 1-channel
+        CV_DbgAssert(matnd.isContinuous() && matnd.dims == static_cast<int>(ndims()) && matnd.channels() == 1);
         std::vector<int> d(matnd.size.p, matnd.size.p + matnd.dims);
-        const int cn = d.back();
-        const int type = CV_MAKETYPE(matnd.depth(), cn);
-        CV_Assert(cn <= CV_CN_MAX);
+        const int cn = checkedChannelCount(d.back(), "toMat channels");
         return matnd.reshape(cn, d.size()-1, &d[0]);
     }
 
     // Create cv::Mat object (of the specified depth), equivalent to mxArray.
     // At this point we create either a 2-dim with 1-channel mat, or a 2-dim
     // with multi-channels mat. Multi-dims case is handled above.
-    std::vector<int> d(dims(), dims()+ndims());
-    const mwSize ndims = (d.size()>2) ? d.size()-1 : d.size();
-    const mwSize nchannels = (d.size()>2) ? d.back() : 1;
-    depth = (depth == MxAUTO_DEPTH) ? DepthOf[classID()] : depth;
+    // Dimensions are narrowed to int only after an explicit range check.
+    std::vector<int> d;
+    d.reserve(ndims());
+    for (mwSize i = 0; i < ndims(); i++)
+        d.push_back(checkedIntSize(dims()[i], "MxArray dimension"));
+    const mwSize matndims = (d.size()>2) ? d.size()-1 : d.size();
+    const int nchannels = (d.size()>2) ?
+        checkedChannelCount(d.back(), "toMat channels") : 1;
+    depth = (depth == MxAUTO_DEPTH) ? depthOf(classID()) :
+        checkedDepth(depth, "toMat depth");
     std::swap(d[0], d[1]);
-    cv::Mat mat(ndims, &d[0], CV_MAKETYPE(depth, nchannels));
+    cv::Mat mat(checkedIntSize(matndims, "toMat rank"), &d[0],
+        CV_MAKETYPE(depth, nchannels));
     // Copy each channel from mxArray to Mat (converting to specified depth),
     // as in: channels[i] <- cast_to_mat_depth(p_(:,:,i))
     std::vector<cv::Mat> channels(nchannels);
     std::vector<mwSize> si(d.size(), 0);                 // subscript index
-    const int type = CV_MAKETYPE(DepthOf[classID()], 1); // Source type
-    for (mwIndex i = 0; i<nchannels; ++i) {
+    const int type = CV_MAKETYPE(depthOf(classID()), 1); // Source type
+    for (mwIndex i = 0; i < static_cast<mwIndex>(nchannels); ++i) {
         si[si.size() - 1] = i;                   // last dim is a channel idx
         void *pd = reinterpret_cast<void*>(
             reinterpret_cast<size_t>(mxGetData(p_)) +
             mxGetElementSize(p_)*subs(si));      // ptr to i-th channel data
-        const cv::Mat m(ndims, &d[0], type, pd); // only creates Mat headers
-        // Read from mxArray through m, writing into channels[i]
-        // (Note that saturate_cast<> is applied, so values are clipped
-        // rather than wrap-around in a two's complement sense. In
-        // floating-point to integer conversion, numbers are first rounded
-        // to nearest integer then clamped).
+        const cv::Mat m(checkedIntSize(matndims, "toMat rank"), &d[0],
+            type, pd);                           // only creates Mat headers
+        // Read from mxArray through m, writing into channels[i].
+        // cv::Mat::convertTo saturates to the destination depth (rounding
+        // floating-point values first) instead of wrapping around. This is
+        // the data policy; it is distinct from the finite/integral/range
+        // checks applied to integer parameters by toInt().
         m.convertTo(channels[i], CV_MAKETYPE(depth, 1));
-        // transpose cv::Mat if needed. We do this inside the loop on each 2d
-        // 1-cn slice to avoid cv::transpose limitation on number of channels
-        if (transpose)
-            cv::transpose(channels[i], channels[i]);  // in-place transpose
+        // Convert the column-major buffer to a row-major 2-D Mat. Transpose
+        // inside the loop on each 1-channel slice to avoid cv::transpose
+        // limitations on the number of channels.
+        cv::transpose(channels[i], channels[i]);
     }
     // Merge channels back into one cv::Mat array
     cv::merge(channels, mat);
     return mat;
 }
 
-#if 0
-// works for 2D, but for ND-arrays the dimensions are not arranged correctly
-cv::MatND MxArray::toMatND(int depth, bool transpose) const
-{
-    // Create cv::MatND object (of the specified depth), equivalent to mxArray
-    std::vector<int> d(dims(), dims()+ndims());
-    std::swap(d[0], d[1]);
-    depth = (depth == MxAUTO_DEPTH) ? DepthOf[classID()] : depth;
-    cv::MatND mat(d.size(), &d[0], CV_MAKETYPE(depth, 1));
-    // Copy from mxArray to cv::MatND (converting to specified depth)
-    const int type = CV_MAKETYPE(DepthOf[classID()], 1);     // source type
-    const cv::MatND m(d.size(), &d[0], type, mxGetData(p_)); // only Mat header
-    // Read from mxArray through m, writing into mat
-    m.convertTo(mat, CV_MAKETYPE(depth, 1));
-    // transpose cv::MatND if needed
-    if (mat.dims==2 && transpose)
-        cv::transpose(mat, mat);  // in-place transpose
-    return mat;
-}
-#else
 // works for any number of dimensions
-cv::MatND MxArray::toMatND(int depth, bool) const
+cv::MatND MxArray::toMatND(int depth) const
 {
+    checkDenseData("toMatND");
     CV_Assert(isNumeric() || isLogical() || isChar());
-    CV_Assert(ndims() <= CV_MAX_DIM);
+    if (ndims() > CV_MAX_DIM)
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "MxArray rank %d is not supported (max %d)",
+            static_cast<int>(ndims()), CV_MAX_DIM);
 
     // rearrange ND-array from MATLAB-style (column-major order, first dim
     // changes fastest) to C-style (row-major order, last dim changes fastest)
@@ -648,14 +680,19 @@ cv::MatND MxArray::toMatND(int depth, bool) const
 
     // Create output cv::MatND object of the specified depth, and of same size
     // as mxArray. This is a single-channel multi-dimensional array.
-    std::vector<int> d(dims(), dims() + ndims());
-    depth = (depth == MxAUTO_DEPTH) ? DepthOf[classID()] : depth;
-    cv::MatND mat(d.size(), &d[0], CV_MAKETYPE(depth, 1));
+    std::vector<int> d;
+    d.reserve(ndims());
+    for (mwSize i = 0; i < ndims(); i++)
+        d.push_back(checkedIntSize(dims()[i], "MxArray dimension"));
+    depth = (depth == MxAUTO_DEPTH) ? depthOf(classID()) :
+        checkedDepth(depth, "toMatND depth");
+    cv::MatND mat(checkedIntSize(d.size(), "toMatND rank"), &d[0],
+        CV_MAKETYPE(depth, 1));
 
     // Copy data from mxArray to cv::MatND (converting to specified depth)
     {
         // wrap source data using a cv::Mat (only creates header, data shared)
-        const int type = CV_MAKETYPE(DepthOf[classID()], 1);  // source type
+        const int type = CV_MAKETYPE(depthOf(classID()), 1);  // source type
         const cv::MatND m(d.size(), &d[0], type, mxGetData(lhs));
 
         // Read from mxArray through m, writing into mat
@@ -666,27 +703,33 @@ cv::MatND MxArray::toMatND(int depth, bool) const
     mxDestroyArray(lhs);
     return mat;
 }
-#endif
 
 cv::SparseMat MxArray::toSparseMat(int depth) const
 {
+    checkNotNull("toSparseMat");
     // check if it's sparse. MATLAB only has 2D double sparse arrays.
     if (!isSparse() || !isDouble() || isComplex() || ndims() != 2)
         mexErrMsgIdAndTxt("mexopencv:error",
             "MxArray is not real 2D double sparse");
 
     // create cv::SparseMat of same size and requested depth
-    depth = (depth == MxAUTO_DEPTH) ? DepthOf[classID()] : depth;
+    depth = (depth == MxAUTO_DEPTH) ? depthOf(classID()) :
+        checkedDepth(depth, "toSparseMat depth");
     const mwSize m = rows(), n = cols();
-    const int dims[] = {static_cast<int>(m), static_cast<int>(n)};
+    const int dims[] = {checkedIntSize(m, "sparse rows"),
+        checkedIntSize(n, "sparse cols")};
     cv::SparseMat mat(2, dims, depth);
 
     // get pointers to data (PR, IR, JC)
     const mwIndex *ir = mxGetIr(p_);  // array of length nzmax
     const mwIndex *jc = mxGetJc(p_);  // array of length n+1
     const double *pr = mxGetPr(p_);   // array of length nzmax
-    if (!ir || !jc || !pr)
-         mexErrMsgIdAndTxt("mexopencv:error", "Null pointer error");
+    if (!jc)
+        mexErrMsgIdAndTxt("mexopencv:error", "Null pointer error");
+    // IR/PR may be null for an empty sparse array; only require them when
+    // there is at least one stored entry.
+    if (jc[n] > 0 && (!ir || !pr))
+        mexErrMsgIdAndTxt("mexopencv:error", "Null pointer error");
 
     // copy data by converting from CSC format to (row,col,val) triplets
     for (mwIndex j = 0; j < n; ++j) {
@@ -728,6 +771,7 @@ cv::SparseMat MxArray::toSparseMat(int depth) const
 
 cv::Moments MxArray::toMoments(mwIndex index) const
 {
+    checkNotNull("toMoments");
     if (!isStruct())
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not struct");
     // the muXX and nuXX are computed from mXX
@@ -739,14 +783,15 @@ cv::Moments MxArray::toMoments(mwIndex index) const
         (isField("m11")) ? at("m11", index).toDouble() : 0,
         (isField("m02")) ? at("m02", index).toDouble() : 0,
         (isField("m30")) ? at("m30", index).toDouble() : 0,
-        (isField("m12")) ? at("m12", index).toDouble() : 0,
         (isField("m21")) ? at("m21", index).toDouble() : 0,
+        (isField("m12")) ? at("m12", index).toDouble() : 0,
         (isField("m03")) ? at("m03", index).toDouble() : 0
     );
 }
 
 cv::KeyPoint MxArray::toKeyPoint(mwIndex index) const
 {
+    checkNotNull("toKeyPoint");
     if (!isStruct())
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not struct");
     return cv::KeyPoint(
@@ -761,6 +806,7 @@ cv::KeyPoint MxArray::toKeyPoint(mwIndex index) const
 
 cv::DMatch MxArray::toDMatch(mwIndex index) const
 {
+    checkNotNull("toDMatch");
     if (!isStruct())
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not struct");
     return cv::DMatch(
@@ -773,6 +819,7 @@ cv::DMatch MxArray::toDMatch(mwIndex index) const
 
 cv::Range MxArray::toRange() const
 {
+    checkNotNull("toRange");
     cv::Range r;
     if (isNumeric() && numel()==2)
         r = cv::Range(at<int>(0), at<int>(1));
@@ -785,6 +832,7 @@ cv::Range MxArray::toRange() const
 
 cv::RotatedRect MxArray::toRotatedRect(mwIndex index) const
 {
+    checkNotNull("toRotatedRect");
     if (!isStruct())
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not struct");
     cv::RotatedRect rr;
@@ -796,6 +844,7 @@ cv::RotatedRect MxArray::toRotatedRect(mwIndex index) const
 
 cv::TermCriteria MxArray::toTermCriteria(mwIndex index) const
 {
+    checkNotNull("toTermCriteria");
     if (!isStruct())
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not struct");
     const MxArray _type(at("type", index));
@@ -808,6 +857,7 @@ cv::TermCriteria MxArray::toTermCriteria(mwIndex index) const
 
 std::string MxArray::fieldname(int fieldnumber) const
 {
+    checkNotNull("fieldname");
     if (!isStruct())
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not struct");
     const char *fname = mxGetFieldNameByNumber(p_, fieldnumber);
@@ -819,6 +869,7 @@ std::string MxArray::fieldname(int fieldnumber) const
 
 std::vector<std::string> MxArray::fieldnames() const
 {
+    checkNotNull("fieldnames");
     if (!isStruct())
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not a struct array");
     const mwSize n = nfields();
@@ -831,6 +882,7 @@ std::vector<std::string> MxArray::fieldnames() const
 
 mwIndex MxArray::subs(mwIndex i, mwIndex j) const
 {
+    checkNotNull("subs");
     if (i >= rows() || j >= cols())
         mexErrMsgIdAndTxt("mexopencv:error", "Subscript out of range");
     mwIndex si[] = {i, j};
@@ -839,12 +891,14 @@ mwIndex MxArray::subs(mwIndex i, mwIndex j) const
 
 mwIndex MxArray::subs(const std::vector<mwIndex>& si) const
 {
+    checkNotNull("subs");
     std::vector<mwIndex> v(si);
     return mxCalcSingleSubscript(p_, si.size(), (!v.empty() ? &v[0] : NULL));
 }
 
 MxArray MxArray::at(const std::string& fieldName, mwIndex index) const
 {
+    checkNotNull("at");
     if (!isStruct())
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not struct");
     if (numel() <= index)
@@ -859,6 +913,7 @@ MxArray MxArray::at(const std::string& fieldName, mwIndex index) const
 template <>
 MxArray MxArray::at(mwIndex index) const
 {
+    checkNotNull("at");
     if (!isCell())
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not cell");
     if (numel() <= index)
@@ -869,6 +924,7 @@ MxArray MxArray::at(mwIndex index) const
 template <>
 void MxArray::set(mwIndex index, const MxArray& value)
 {
+    checkNotNull("set");
     if (!isCell())
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not cell");
     if (numel() <= index)
@@ -879,6 +935,7 @@ void MxArray::set(mwIndex index, const MxArray& value)
 template <>
 std::vector<MxArray> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     std::vector<MxArray> v;
     if (isCell()) {
         const mwSize n = numel();
@@ -913,6 +970,7 @@ std::vector<cv::Mat> MxArray::toVector() const
 template <>
 std::vector<cv::Point> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Point> vp;
         if (numel() == 2)
@@ -931,6 +989,7 @@ std::vector<cv::Point> MxArray::toVector() const
 template <>
 std::vector<cv::Point2f> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Point2f> vp;
         if (numel() == 2)
@@ -949,6 +1008,7 @@ std::vector<cv::Point2f> MxArray::toVector() const
 template <>
 std::vector<cv::Point2d> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Point2d> vp;
         if (numel() == 2)
@@ -967,6 +1027,7 @@ std::vector<cv::Point2d> MxArray::toVector() const
 template <>
 std::vector<cv::Point3i> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Point3i> vp;
         if (numel() == 3)
@@ -985,6 +1046,7 @@ std::vector<cv::Point3i> MxArray::toVector() const
 template <>
 std::vector<cv::Point3f> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Point3f> vp;
         if (numel() == 3)
@@ -1003,6 +1065,7 @@ std::vector<cv::Point3f> MxArray::toVector() const
 template <>
 std::vector<cv::Point3d> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Point3d> vp;
         if (numel() == 3)
@@ -1021,6 +1084,7 @@ std::vector<cv::Point3d> MxArray::toVector() const
 template <>
 std::vector<cv::Size> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Size> vs;
         if (numel() == 2)
@@ -1038,6 +1102,7 @@ std::vector<cv::Size> MxArray::toVector() const
 template <>
 std::vector<cv::Rect> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Rect> vr;
         if (numel() == 4)
@@ -1055,6 +1120,7 @@ std::vector<cv::Rect> MxArray::toVector() const
 template <>
 std::vector<cv::Vec2i> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Vec2i> vv;
         if (numel() == 2)
@@ -1073,6 +1139,7 @@ std::vector<cv::Vec2i> MxArray::toVector() const
 template <>
 std::vector<cv::Vec2f> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Vec2f> vv;
         if (numel() == 2)
@@ -1091,6 +1158,7 @@ std::vector<cv::Vec2f> MxArray::toVector() const
 template <>
 std::vector<cv::Vec3i> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Vec3i> vv;
         if (numel() == 3)
@@ -1109,6 +1177,7 @@ std::vector<cv::Vec3i> MxArray::toVector() const
 template <>
 std::vector<cv::Vec3f> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Vec3f> vv;
         if (numel() == 3)
@@ -1127,6 +1196,7 @@ std::vector<cv::Vec3f> MxArray::toVector() const
 template <>
 std::vector<cv::Vec4i> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Vec4i> vv;
         if (numel() == 4)
@@ -1145,6 +1215,7 @@ std::vector<cv::Vec4i> MxArray::toVector() const
 template <>
 std::vector<cv::Vec4f> MxArray::toVector() const
 {
+    checkNotNull("toVector");
     if (isNumeric()) {
         std::vector<cv::Vec4f> vv;
         if (numel() == 4)

@@ -6,7 +6,9 @@
 #ifndef MXARRAY_HPP
 #define MXARRAY_HPP
 
+#include <cmath>
 #include <functional>
+#include <limits>
 #include <map>
 #include <stdint.h>
 #include <string>
@@ -19,6 +21,60 @@
  *  Replaces the CV_USRTYPE1 macro, which was dropped in OpenCV 4.0.
  */
 enum { MxAUTO_DEPTH = -1 };
+
+/** Convert a size value to int, rejecting values that do not fit.
+ * @param value size or dimension to convert.
+ * @param context description used in the error message.
+ * @return value as int.
+ */
+inline int checkedIntSize(mwSize value, const char *context = "size")
+{
+    if (value > static_cast<mwSize>(std::numeric_limits<int>::max()))
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s exceeds the supported int range", context);
+    return static_cast<int>(value);
+}
+
+/** Multiply two sizes with an overflow check.
+ * @param a first factor.
+ * @param b second factor.
+ * @param context description used in the error message.
+ * @return a*b, or a controlled error on overflow.
+ */
+inline mwSize checkedSizeProduct(mwSize a, mwSize b,
+    const char *context = "size")
+{
+    if (a != 0 && b > std::numeric_limits<mwSize>::max() / a)
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s product overflows mwSize", context);
+    return a * b;
+}
+
+/** Validate an OpenCV channel count.
+ * @param cn channel count.
+ * @param context description used in the error message.
+ * @return cn.
+ */
+inline int checkedChannelCount(int cn, const char *context = "channels")
+{
+    if (cn < 1 || cn > CV_CN_MAX)
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s must be between 1 and %d (got %d)", context, CV_CN_MAX, cn);
+    return cn;
+}
+
+/** Validate an OpenCV matrix depth.
+ * @param depth OpenCV depth, e.g. \c CV_32U.
+ * @param context description used in the error message.
+ * @return depth.
+ */
+inline int checkedDepth(int depth, const char *context = "depth")
+{
+    if (depth < 0 || depth >= CV_DEPTH_MAX)
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s is not a valid OpenCV depth (%d)", context, depth);
+    return depth;
+}
 
 /** Type traits for mxArray.
  */
@@ -112,19 +168,6 @@ template<> struct MxTypes<bool> {
     static const mxClassID type = mxLOGICAL_CLASS;
 };
 
-/** Cutom error callback to be invoked by cv::error(), CV_Assert, etc.
- * @param status status code.
- * @param func_name function name.
- * @param err_msg error message.
- * @param file_name filename path.
- * @param line line number.
- * @param userdata optional user data pointer (unused).
- * @return zero code.
- * @sa cv::redirectError
- */
-int MexErrorHandler(int status, const char *func_name, const char *err_msg,
-    const char *file_name, int line, void *userdata);
-
 /** mxArray object wrapper for data conversion and manipulation.
  */
 class MxArray
@@ -168,18 +211,12 @@ class MxArray
      * @param classid classid of mxArray. e.g., \c mxDOUBLE_CLASS. When
      *    \c mxUNKNOWN_CLASS is specified, classid will be automatically
      *    determined from the type of cv::Mat. default: \c mxUNKNOWN_CLASS.
-     * @param transpose Optional transposition to the return value so that
-     *    rows and columns of the 2D Mat are mapped to the 2nd and 1st
-     *    dimensions in MxArray, respectively. This does not apply the N-D
-     *    array conversion. default true.
      * @return MxArray object.
      *
-     * Convert cv::Mat object to an MxArray. When the cv::Mat object is 2D, the
-     * width, height, and channels are mapped to the first, second, and third
-     * dimensions of the MxArray unless \p transpose flag is set to false. When
-     * the cv::Mat object is N-D, <tt>(dim 1, dim 2,...dim N, channels)</tt>
-     * are mapped to <tt>(dim 2, dim 1, ..., dim N, dim N+1)</tt>,
-     * respectively.
+     * Convert cv::Mat object to an MxArray. For a 2-D Mat, rows, columns,
+     * and channels map to the first, second, and third MxArray dimensions.
+     * For an N-D Mat, the OpenCV dimensions and channels are preserved in
+     * order. No implicit transposition is performed.
      *
      * Example:
      * @code
@@ -188,7 +225,7 @@ class MxArray
      * @endcode
      */
     explicit MxArray(const cv::Mat& mat,
-        mxClassID classid = mxUNKNOWN_CLASS, bool transpose = true);
+        mxClassID classid = mxUNKNOWN_CLASS);
     /** Convert float cv::SparseMat to MxArray.
      * @param mat cv::SparseMat object.
      * @return MxArray object, a 2D sparse array.
@@ -346,6 +383,10 @@ class MxArray
     operator mxArray*() const { return const_cast<mxArray*>(p_); };
     /** Convert MxArray to int.
      * @return int value.
+     *
+     * The input must be a finite integer scalar representable as int.
+     * Fractions, NaN, infinities and out-of-range values raise a controlled
+     * error; values are never silently truncated or wrapped.
      */
     int toInt() const;
     /** Convert MxArray to double.
@@ -366,63 +407,42 @@ class MxArray
     std::string toString() const;
     /** Convert MxArray to cv::Mat.
      * @param depth depth of cv::Mat. e.g., \c CV_8U, \c CV_32F. When
-     *    \c CV_USERTYPE1 is specified, depth will be automatically determined
-     *    from the classid of the MxArray. default: \c CV_USERTYPE1.
-     * @param transpose Optional transposition to the return value so that
-     *     rows and columns of the 2D Mat are mapped to the 2nd and 1st
-     *     dimensions in MxArray, respectively. This does not apply the N-D
-     *     array conversion. default true.
+     *    \c MxAUTO_DEPTH is specified, depth will be automatically determined
+     *    from the classid of the MxArray. default: \c MxAUTO_DEPTH.
      * @return cv::Mat object.
      *
      * Convert a MxArray object to a cv::Mat object. When the dimensionality
-     * of the MxArray is more than 2, the last dimension will be mapped to the
-     * channels of the cv::Mat. Also, if the resulting cv::Mat is 2D, the 1st
-     * and 2nd dimensions of the MxArray are mapped to rows and columns of the
-     * cv::Mat unless \p transpose flag is false. That is, when MxArray is 3D,
-     * <tt>(dim 1, dim 2, dim 3)</tt> are mapped to
-     * <tt>(cols, rows, channels)</tt> of the cv::Mat by default, whereas if
-     * MxArray is more than 4D, <tt>(dim 1, dim 2, ..., dim N-1, dim N)</tt>
-     * are mapped to <tt>(dim 2, dim 1, ..., dim N-1, channels)</tt> of the
-     * cv::Mat, respectively.
+     * of the MxArray is more than 2, the last dimension is mapped to the
+     * channels of the cv::Mat. The first and second dimensions map to rows
+     * and columns. No implicit transposition is performed.
      *
      * Example:
      * @code
      * cv::Mat x(MxArray(prhs[0]).toMat());
      * @endcode
      */
-    cv::Mat toMat(int depth = MxAUTO_DEPTH, bool transpose = true) const;
+    cv::Mat toMat(int depth = MxAUTO_DEPTH) const;
     /** Convert MxArray to a single-channel cv::Mat.
      * @param depth depth of cv::Mat. e.g., \c CV_8U, \c CV_32F. When
-     *    \c CV_USERTYPE1 is specified, depth will be automatically determined
-     *    from the the classid of the MxArray. default: \c CV_USERTYPE1.
-     * @param transpose Optional transposition to the return value so that
-     *    rows and columns of the 2D Mat are mapped to the 2nd and 1st
-     *    dimensions in MxArray, respectively. This does not apply the N-D
-     *    array conversion. default true.
+     *    \c MxAUTO_DEPTH is specified, depth will be automatically determined
+     *    from the the classid of the MxArray. default: \c MxAUTO_DEPTH.
      * @return const cv::Mat object.
      *
-     * Convert a MxArray object to a single-channel cv::Mat object. If the
-     * MxArray is 2D, the 1st and 2nd dimensions of the MxArray are mapped to
-     * rows and columns of the cv::Mat unless \p transpose flag is false. If
-     * the MxArray is more than 3D, the 1st and 2nd dimensions of the MxArray
-     * are mapped to 2nd and 1st dimensions of the cv::Mat. That is, when
-     * MxArray is 2D, <tt>(dim 1, dim 2)</tt> are mapped to
-     * <tt>(cols, rows)</tt> of the cv::Mat by default, whereas if MxArray is
-     * more than 3D, <tt>(dim 1, dim 2, dim 3, ..., dim N)</tt> are mapped to
-     * <tt>(dim 2, dim 1, dim 3, ..., dim N)</tt> of the cv::Mat,
-     * respectively.
+     * Convert a MxArray object to a single-channel cv::Mat object. The
+     * dimensions are kept as a single-channel N-D array without implicit
+     * transposition; use toMat() to fold the last dimension into channels.
      *
      * Example:
      * @code
      * cv::Mat x(MxArray(prhs[0]).toMatND());
      * @endcode
      */
-    cv::MatND toMatND(int depth = MxAUTO_DEPTH, bool transpose = true) const;
+    cv::MatND toMatND(int depth = MxAUTO_DEPTH) const;
     /** Convert double sparse MxArray to 2D single-channel cv::SparseMat.
      * @param depth depth of cv::SparseMat. e.g., \c CV_32F, \c CV_64F. When
-     *    \c CV_USERTYPE1 is specified, depth will be automatically determined
+     *    \c MxAUTO_DEPTH is specified, depth will be automatically determined
      *    from the the classid of the MxArray (which is double, the only
-     *    supported type for MATLAB sparse arrays). default: \c CV_USERTYPE1.
+     *    supported type for MATLAB sparse arrays). default: \c MxAUTO_DEPTH.
      * @return cv::SparseMat object.
      */
     cv::SparseMat toSparseMat(int depth = MxAUTO_DEPTH) const;
@@ -745,6 +765,79 @@ class MxArray
      * @return true for floating-point numeric arrays, false otherwise.
      */
     inline bool isFloat() const { return (isDouble() || isSingle()); }
+    /** Determine whether array is a non-null dense real array.
+     * @return true for numeric or logical dense arrays with real data,
+     *         false for sparse, complex or null arrays.
+     *
+     * This is the category accepted by dense data conversions such as
+     * toMat/toMatND/toVector. Sparse arrays must use toSparseMat and complex
+     * arrays must use an explicit complex contract.
+     */
+    inline bool isDenseReal() const
+    {
+        return !isNull() && (isNumeric() || isLogical())
+            && !isSparse() && !isComplex();
+    }
+    /** Determine whether array is a numeric scalar.
+     * @return true for a 1-element dense real numeric array (logical arrays
+     *         are excluded), false otherwise.
+     */
+    inline bool isNumericScalar() const
+    {
+        return isDenseReal() && isNumeric() && numel() == 1;
+    }
+    /** Determine whether array is a numeric or logical scalar.
+     * @return true for a 1-element dense real array, false otherwise.
+     */
+    inline bool isRealScalar() const
+    {
+        return isDenseReal() && numel() == 1;
+    }
+    /** Determine whether array is a finite integer scalar representable as
+     * int.
+     * @return true when the single element is finite, integral and within
+     *         <tt>[INT_MIN, INT_MAX]</tt>, false otherwise.
+     */
+    inline bool isFiniteIntegerScalar() const
+    {
+        if (!isRealScalar())
+            return false;
+        const double v = at<double>(0);
+        return std::isfinite(v) && std::floor(v) == v
+            && v >= static_cast<double>(std::numeric_limits<int>::min())
+            && v <= static_cast<double>(std::numeric_limits<int>::max());
+    }
+    /** Determine whether array has an exact 2-D shape.
+     * @param m expected number of rows.
+     * @param n expected number of columns.
+     * @return true when the array is 2-D with the requested shape.
+     */
+    inline bool hasShape(mwSize m, mwSize n) const
+    {
+        return !isNull() && ndims() == 2 && rows() == m && cols() == n;
+    }
+    /** Determine whether array satisfies an explicit image contract.
+     * @param classid expected MATLAB class, e.g. \c mxUINT8_CLASS.
+     * @param channels expected number of channels (last dimension).
+     * @return true when the array is a dense real array of the requested
+     *         class, 2-D with one channel, or 3-D with \p channels channels.
+     *
+     * This predicate only describes layout and class; colour space and
+     * intensity range are part of the caller's contract.
+     */
+    inline bool isImage(mxClassID classid, mwSize channels) const
+    {
+        if (!isDenseReal() || classID() != classid || channels < 1)
+            return false;
+        switch (ndims()) {
+            case 2:
+                return channels == 1;
+            case 3:
+                return dims()[2] == channels;
+            default:
+                return false;
+        }
+    }
     /** Determine whether a struct array has a specified field.
      * @param fieldName name of field to check
      * @return true if struct array has specified field, false otherwise.
@@ -912,6 +1005,34 @@ class MxArray
      * of type \c T to MxArray).
      */
     template <typename T> void fromVector(const std::vector<T>& v);
+    /** Throw a controlled error when the wrapped pointer is null.
+     * @param context method or operation name used in the message.
+     *
+     * Guards are required because the MEX API does not guarantee behaviour
+     * for null mxArray pointers.
+     */
+    inline void checkNotNull(const char *context) const
+    {
+        if (p_ == NULL)
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "%s: MxArray is null", context);
+    }
+    /** Throw a controlled error for sparse or complex dense-data access.
+     * @param context method or operation name used in the message.
+     *
+     * Sparse arrays must be consumed through toSparseMat; complex arrays
+     * have no implicit real conversion.
+     */
+    inline void checkDenseData(const char *context) const
+    {
+        checkNotNull(context);
+        if (isSparse())
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "%s: MxArray is sparse; use toSparseMat", context);
+        if (isComplex())
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "%s: MxArray is complex; real data expected", context);
+    }
     /** const pointer to the mxArray opaque object.
      */
     const mxArray* p_;
@@ -1075,6 +1196,7 @@ MxArray::MxArray(const cv::Matx<T,m,n>& mat)
 template <typename T>
 cv::Point_<T> MxArray::toPoint_() const
 {
+    checkDenseData("toPoint_");
     if (!isNumeric() || numel() != 2)
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not a cv::Point");
     return cv::Point_<T>(at<T>(0), at<T>(1));
@@ -1083,6 +1205,7 @@ cv::Point_<T> MxArray::toPoint_() const
 template <typename T>
 cv::Point3_<T> MxArray::toPoint3_() const
 {
+    checkDenseData("toPoint3_");
     if (!isNumeric() || numel() != 3)
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not a cv::Point3");
     return cv::Point3_<T>(at<T>(0), at<T>(1), at<T>(2));
@@ -1091,6 +1214,7 @@ cv::Point3_<T> MxArray::toPoint3_() const
 template <typename T>
 cv::Size_<T> MxArray::toSize_() const
 {
+    checkDenseData("toSize_");
     if (!isNumeric() || numel() != 2)
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not a cv::Size");
     return cv::Size_<T>(at<T>(0), at<T>(1));
@@ -1099,6 +1223,7 @@ cv::Size_<T> MxArray::toSize_() const
 template <typename T>
 cv::Rect_<T> MxArray::toRect_() const
 {
+    checkDenseData("toRect_");
     if (!isNumeric() || numel() != 4)
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not a cv::Rect");
     return cv::Rect_<T>(at<T>(0), at<T>(1), at<T>(2), at<T>(3));
@@ -1107,6 +1232,7 @@ cv::Rect_<T> MxArray::toRect_() const
 template <typename T>
 cv::Scalar_<T> MxArray::toScalar_() const
 {
+    checkDenseData("toScalar_");
     const mwSize n = numel();
     if (!isNumeric() || n < 1 || 4 < n)
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not a cv::Scalar");
@@ -1122,6 +1248,7 @@ cv::Scalar_<T> MxArray::toScalar_() const
 template <typename T, int cn>
 cv::Vec<T,cn> MxArray::toVec() const
 {
+    checkDenseData("toVec");
     if (!isNumeric() || numel() != cn)
         mexErrMsgIdAndTxt("mexopencv:error",
             "MxArray is not a cv::Vec%d", cn);
@@ -1139,6 +1266,7 @@ cv::Vec<T,cn> MxArray::toVec() const
 template <typename T, int m, int n>
 cv::Matx<T,m,n> MxArray::toMatx() const
 {
+    checkDenseData("toMatx");
     if (!isNumeric() || numel() != m*n || rows() != m || cols() != n)
         mexErrMsgIdAndTxt("mexopencv:error",
             "MxArray is not a cv::Matx%d%d", m, n);
@@ -1159,9 +1287,14 @@ cv::Matx<T,m,n> MxArray::toMatx() const
 template <typename T>
 std::vector<T> MxArray::toVector() const
 {
+    checkDenseData("toVector");
     const mwSize n = numel();
     std::vector<T> vt;
     vt.reserve(n);
+    // Avoid pointer arithmetic on a possibly null data pointer for empty
+    // arrays; an empty cell array also yields an empty vector.
+    if (n == 0 && (isNumeric() || isLogical() || isChar() || isCell()))
+        return vt;
     if (isNumeric() || isLogical() || isChar()) {
         /*
         // shorter but slower implementation
@@ -1262,8 +1395,7 @@ auto MxArray::toVector(F f) const
 template <typename T>
 T MxArray::at(mwIndex index) const
 {
-    if (!p_)
-        mexErrMsgIdAndTxt("mexopencv:error", "Null pointer error");
+    checkDenseData("at");
     if (!isNumeric() && !isLogical() && !isChar())
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not primitive");
     if (numel() <= index)
@@ -1322,8 +1454,7 @@ T MxArray::at(const std::vector<mwIndex>& si) const
 template <typename T>
 void MxArray::set(mwIndex index, const T& value)
 {
-    if (!p_)
-        mexErrMsgIdAndTxt("mexopencv:error", "Null pointer error");
+    checkDenseData("set");
     if (!isNumeric() && !isLogical() && !isChar())
         mexErrMsgIdAndTxt("mexopencv:error", "MxArray is not primitive");
     if (numel() <= index)

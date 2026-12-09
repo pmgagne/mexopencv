@@ -4,13 +4,11 @@
  * @ingroup rgbd
  */
 #include "mexopencv_rgbd.hpp"
-#include <map>
+#include "MxObjectRegistry.hpp"
 
 namespace {
-/// Last modality object id to allocate
-int last_id = 0;
-/// Modality object container
-std::map<int, cv::Ptr<cv::linemod::Modality> > obj_;
+/// Per-MEX modality registry, one mexLock per live handle
+MxObjectRegistry<cv::linemod::Modality> obj_;
 }
 
 namespace mexopencv {
@@ -18,20 +16,18 @@ namespace rgbd {
 
 int addModality(const cv::Ptr<cv::linemod::Modality>& m)
 {
-    obj_[++last_id] = m;
-    return last_id;
+    return obj_.add(m, "Modality");
 }
 
 cv::Ptr<cv::linemod::Modality> getModality(int id)
 {
-    std::map<int, cv::Ptr<cv::linemod::Modality> >::const_iterator it =
-        obj_.find(id);
-    return (it == obj_.end()) ? cv::Ptr<cv::linemod::Modality>() : it->second;
+    return obj_.get(id, "Modality");
 }
 
 bool eraseModality(int id)
 {
-    return (obj_.erase(id) > 0);
+    obj_.erase(id, "Modality");
+    return true;
 }
 
 } // namespace rgbd

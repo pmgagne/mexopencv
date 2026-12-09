@@ -13,6 +13,14 @@
 
 #include "MxArray.hpp"
 #include <cstring>
+#include <exception>
+#include <stdexcept>
+#ifdef HAVE_OCTAVE
+// Octave reports mexErrMsgIdAndTxt, interrupts and interpreter exits with C++
+// exceptions derived from std::exception. The boundary must rethrow them
+// untouched instead of treating them as user errors.
+#include "octave/quit.h"
+#endif
 
 /** Coerce a size-1 operand so the result of a binary arithmetic op follows the
  *  type of the array operand.
@@ -25,17 +33,103 @@
  * @param a first operand
  * @param b second operand
  */
+inline double scalarToDouble(const cv::Mat& s)
+{
+    switch (s.depth()) {
+        case CV_8U:  return static_cast<double>(s.at<uchar>(0));
+        case CV_8S:  return static_cast<double>(s.at<schar>(0));
+        case CV_16U: return static_cast<double>(s.at<ushort>(0));
+        case CV_16S: return static_cast<double>(s.at<short>(0));
+        case CV_32S: return static_cast<double>(s.at<int>(0));
+        case CV_32U: return static_cast<double>(s.at<unsigned>(0));
+        case CV_64S: return static_cast<double>(s.at<int64_t>(0));
+        case CV_64U: return static_cast<double>(s.at<uint64_t>(0));
+        case CV_32F: return static_cast<double>(s.at<float>(0));
+        case CV_64F: return s.at<double>(0);
+        default:     return 0.0;
+    }
+}
+
+/** Determine whether a scalar can be coerced to target depth without losing
+ *  its value or saturating. A non-integral scalar is never coerced to an
+ *  integer array depth.
+ */
+inline bool scalarCastableTo(const cv::Mat& s, int targetDepth)
+{
+    if (s.depth() == targetDepth)
+        return true;
+    const double v = scalarToDouble(s);
+    switch (targetDepth) {
+        case CV_64F: return true;
+        case CV_32F:
+            return static_cast<double>(static_cast<float>(v)) == v;
+        case CV_8U:  return std::isfinite(v) && std::floor(v) == v
+            && v >= 0 && v <= 255;
+        case CV_8S:  return std::isfinite(v) && std::floor(v) == v
+            && v >= -128 && v <= 127;
+        case CV_16U: return std::isfinite(v) && std::floor(v) == v
+            && v >= 0 && v <= 65535;
+        case CV_16S: return std::isfinite(v) && std::floor(v) == v
+            && v >= -32768 && v <= 32767;
+        case CV_32S: return std::isfinite(v) && std::floor(v) == v
+            && v >= static_cast<double>(std::numeric_limits<int>::min())
+            && v <= static_cast<double>(std::numeric_limits<int>::max());
+        case CV_32U: return std::isfinite(v) && std::floor(v) == v
+            && v >= 0 && v <= 4294967295.0;
+        case CV_64S: return std::isfinite(v) && std::floor(v) == v
+            && v >= -9223372036854775808.0 && v <= 9223372036854775807.0;
+        case CV_64U: return std::isfinite(v) && std::floor(v) == v && v >= 0;
+        default:     return false;
+    }
+}
+
+/** Coerce a scalar operand to the other operand's depth when exact, else
+ *  promote the array operand to the scalar's precision so the scalar value
+ *  survives until the arithmetic completes. One-element multi-channel
+ *  matrices are arrays, not scalars.
+ */
 inline void matchOperandTypes(cv::Mat& a, cv::Mat& b)
 {
-    if (a.total() == 1 && b.total() != 1) {
-        cv::Mat t;
-        a.convertTo(t, b.depth());
-        a = t;
+    const bool aScalar = a.total() == 1 && a.channels() == 1;
+    const bool bScalar = b.total() == 1 && b.channels() == 1;
+    if (aScalar && !bScalar) {
+        if (scalarCastableTo(a, b.depth())) {
+            cv::Mat t;
+            a.convertTo(t, b.depth());
+            a = t;
+        }
+        else {
+            cv::Mat t;
+            b.convertTo(t, a.depth());
+            b = t;
+        }
     }
-    else if (b.total() == 1 && a.total() != 1) {
-        cv::Mat t;
-        b.convertTo(t, a.depth());
-        b = t;
+    else if (bScalar && !aScalar) {
+        if (scalarCastableTo(b, a.depth())) {
+            cv::Mat t;
+            b.convertTo(t, a.depth());
+            b = t;
+        }
+        else {
+            cv::Mat t;
+            a.convertTo(t, b.depth());
+            a = t;
+        }
+    }
+    else if (aScalar && bScalar && a.depth() != b.depth()) {
+        // Both operands are scalars. Preserve the first operand's depth when
+        // the second scalar fits; otherwise promote the first scalar to the
+        // second's precision so a fractional value survives.
+        if (scalarCastableTo(b, a.depth())) {
+            cv::Mat t;
+            b.convertTo(t, a.depth());
+            b = t;
+        }
+        else if (scalarCastableTo(a, b.depth())) {
+            cv::Mat t;
+            a.convertTo(t, b.depth());
+            a = t;
+        }
     }
 }
 
@@ -70,19 +164,23 @@ cv::Mat vectorToMat(const std::vector<T>& v)
  * @param classname numeric MATLAB data type, e.g. \c uint8.
  * @return equivalent OpenCV data type, e.g. \c CV_8U.
  *
- * Note: 64-bit integer types are not supported by OpenCV.
- *       Also, OpenCV only has signed 32-bit integer type.
+ * OpenCV 5 has native depths for unsigned 32-bit and signed/unsigned 64-bit
+ * integers, so no signed reinterpretation is needed. "logical" keeps the
+ * historical CV_8U representation; "bool" selects the native CV_Bool depth.
  */
 const ConstMap<std::string,int> ClassNameMap = ConstMap<std::string,int>
     ("uint8",   CV_8U)
     ("int8",    CV_8S)
     ("uint16",  CV_16U)
     ("int16",   CV_16S)
-  //("uint32",  CV_32S)
+    ("uint32",  CV_32U)
     ("int32",   CV_32S)
+    ("int64",   CV_64S)
+    ("uint64",  CV_64U)
     ("single",  CV_32F)
     ("double",  CV_64F)
-    ("logical", CV_8U);
+    ("logical", CV_8U)
+    ("bool",    CV_Bool);
 
 /** Translates data type definition used in OpenCV to that of MATLAB.
  * @param depth OpenCV cv::Mat data depth, e.g. \c CV_8U.
@@ -94,20 +192,25 @@ const ConstMap<int,std::string> ClassNameInvMap = ConstMap<int,std::string>
     (CV_16U, "uint16")
     (CV_16S, "int16")
     (CV_32S, "int32")
+    (CV_32U, "uint32")
+    (CV_64S, "int64")
+    (CV_64U, "uint64")
+    (CV_Bool, "logical")
     (CV_32F, "single")
     (CV_64F, "double");
 
 /** Translates MATLAB color names (see \c ColorSpec) into OpenCV scalars.
  * @param name short name of MATLAB colors. One of eight predefined colors.
- * @return BGR triplet as an OpenCV Scalar.
+ * @return RGB triplet as an OpenCV Scalar, matching the RGB order of images
+ *    returned by the codecs (cv.imread/cv.imdecode) by default.
  */
 const ConstMap<std::string,cv::Scalar> ColorType = ConstMap<std::string,cv::Scalar>
-    ("r", cv::Scalar(  0,  0,255))
+    ("r", cv::Scalar(255,  0,  0))
     ("g", cv::Scalar(  0,255,  0))
-    ("b", cv::Scalar(255,  0,  0))
-    ("c", cv::Scalar(255,255,  0))
+    ("b", cv::Scalar(  0,  0,255))
+    ("c", cv::Scalar(  0,255,255))
     ("m", cv::Scalar(255,  0,255))
-    ("y", cv::Scalar(  0,255,255))
+    ("y", cv::Scalar(255,255,  0))
     ("k", cv::Scalar(  0,  0,  0))
     ("w", cv::Scalar(255,255,255));
 
@@ -232,6 +335,163 @@ inline void nargchk(bool cond)
     if (!cond) {
         mexErrMsgIdAndTxt("mexopencv:error", "Wrong number of arguments");
     }
+}
+
+/**************************************************************\
+*                    Exception boundary                        *
+\**************************************************************/
+
+/** Run a MEX entry point body behind a controlled exception boundary.
+ * @param body callable covering argument construction, conversions, the
+ *        OpenCV call and output construction.
+ *
+ * Host control exceptions are rethrown unchanged: Octave's
+ * execution_exception (already translated mexErrMsgIdAndTxt errors),
+ * interrupt_exception and exit_exception must not be swallowed or
+ * re-translated. Known C++ exceptions (cv::Exception first, then
+ * std::exception) are translated with a constant "%s" format. Unknown
+ * exceptions become a controlled error instead of terminating the host.
+ *
+ * This is intentionally a prototype helper until L06 deploys it to every
+ * entry point and removes the global OpenCV error callback.
+ */
+template <typename F>
+inline void mexSafeCall(F&& body)
+{
+    try {
+        body();
+    }
+#ifdef HAVE_OCTAVE
+    catch (const octave::execution_exception&) {
+        throw;  // already formatted host error; keep identifier and stack
+    }
+    catch (const octave::interrupt_exception&) {
+        throw;  // user interrupt
+    }
+    catch (const octave::exit_exception&) {
+        throw;  // interpreter exit
+    }
+#endif
+    catch (const cv::Exception& e) {
+        mexErrMsgIdAndTxt("mexopencv:error", "%s", e.what());
+    }
+    catch (const std::exception& e) {
+        mexErrMsgIdAndTxt("mexopencv:error", "%s", e.what());
+    }
+    catch (...) {
+        mexErrMsgIdAndTxt("mexopencv:error", "Unknown C++ exception");
+    }
+}
+
+/**************************************************************\
+*                Input validation helpers                      *
+\**************************************************************/
+
+/** Validate that an input is a non-null dense real array.
+ * @param arr input MxArray.
+ * @param name argument name used in the error message.
+ *
+ * Rejects sparse arrays (use toSparseMat explicitly), complex arrays and
+ * non-numeric classes before any access to a dense data buffer.
+ */
+inline void validateDenseReal(const MxArray& arr, const char *name = "argument")
+{
+    if (arr.isNull())
+        mexErrMsgIdAndTxt("mexopencv:error", "%s must not be null", name);
+    if (arr.isSparse())
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s must be dense; use toSparseMat for sparse arrays", name);
+    if (arr.isComplex())
+        mexErrMsgIdAndTxt("mexopencv:error", "%s must be real", name);
+    if (!arr.isNumeric() && !arr.isLogical())
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s must be numeric or logical", name);
+}
+
+/** Validate that an input is a numeric scalar.
+ * @param arr input MxArray.
+ * @param name argument name used in the error message.
+ */
+inline void validateNumericScalar(const MxArray& arr,
+    const char *name = "argument")
+{
+    if (arr.isNull())
+        mexErrMsgIdAndTxt("mexopencv:error", "%s must not be null", name);
+    if (!arr.isNumeric() || arr.isLogical())
+        mexErrMsgIdAndTxt("mexopencv:error", "%s must be numeric", name);
+    if (arr.isSparse())
+        mexErrMsgIdAndTxt("mexopencv:error", "%s must be dense", name);
+    if (arr.isComplex())
+        mexErrMsgIdAndTxt("mexopencv:error", "%s must be real", name);
+    if (arr.numel() != 1)
+        mexErrMsgIdAndTxt("mexopencv:error", "%s must be a scalar", name);
+}
+
+/** Validate that an input is a finite integer scalar representable as int.
+ * @param arr input MxArray.
+ * @param name argument name used in the error message.
+ */
+inline void validateFiniteIntegerScalar(const MxArray& arr,
+    const char *name = "argument")
+{
+    validateNumericScalar(arr, name);
+    const double v = arr.at<double>(0);
+    if (!std::isfinite(v))
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s must be finite", name);
+    if (std::floor(v) != v)
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s must be an integer", name);
+    if (v < static_cast<double>(std::numeric_limits<int>::min())
+        || v > static_cast<double>(std::numeric_limits<int>::max()))
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s is outside the representable int range", name);
+}
+
+/** Validate that an input has an exact 2-D shape.
+ * @param arr input MxArray.
+ * @param m expected number of rows.
+ * @param n expected number of columns.
+ * @param name argument name used in the error message.
+ */
+inline void validateMatrixShape(const MxArray& arr, mwSize m, mwSize n,
+    const char *name = "argument")
+{
+    validateDenseReal(arr, name);
+    if (!arr.hasShape(m, n))
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s must be a %dx%d matrix (got %g-by-%g)", name,
+            static_cast<int>(m), static_cast<int>(n),
+            static_cast<double>(arr.rows()), static_cast<double>(arr.cols()));
+}
+
+/** Validate that an input satisfies an explicit image contract.
+ * @param arr input MxArray.
+ * @param classid expected MATLAB class, e.g. \c mxUINT8_CLASS.
+ * @param channels expected number of channels (last dimension).
+ * @param name argument name used in the error message.
+ *
+ * The contract covers layout and class only; colour space and intensity
+ * range remain the caller's responsibility.
+ */
+inline void validateImage(const MxArray& arr, mxClassID classid,
+    mwSize channels, const char *name = "argument")
+{
+    validateDenseReal(arr, name);
+    if (channels < 1)
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s channel contract must be positive", name);
+    if (arr.classID() != classid)
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s must have class ID %d (got '%s')", name,
+            static_cast<int>(classid), arr.className().c_str());
+    if (arr.ndims() != 2 && arr.ndims() != 3)
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s must be a 2-D or 3-D image", name);
+    if (!arr.isImage(classid, channels))
+        mexErrMsgIdAndTxt("mexopencv:error",
+            "%s must have %d channel(s) in its last dimension", name,
+            static_cast<int>(channels));
 }
 
 /**************************************************************\

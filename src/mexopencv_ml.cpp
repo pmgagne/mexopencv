@@ -75,7 +75,6 @@ Ptr<TrainData> createTrainData(
     nargchk((std::distance(first, last) % 2) == 0);
     int layout = cv::ml::ROW_SAMPLE;
     Mat varIdx, sampleIdx, sampleWeights, varType;
-    Mat missing;  //TODO: currently not possible through TrainData interface
     int splitCount = -1;       // [0, nsamples)
     double splitRatio = -1.0;  // [0.0, 1.0)
     bool splitShuffle = true;
@@ -111,7 +110,9 @@ Ptr<TrainData> createTrainData(
                 mexErrMsgIdAndTxt("mexopencv:error", "Invalid VarType value");
         }
         else if (key == "MissingMask")
-            missing = val.toMat(CV_8U);  //TODO: unused, see TrainData::setData
+            mexErrMsgIdAndTxt("mexopencv:error",
+                "MissingMask is not supported: cv::ml::TrainData::create "
+                "has no missing-mask parameter");
         else if (key == "TrainTestSplitCount")
             splitCount = val.toInt();
         else if (key == "TrainTestSplitRatio")
