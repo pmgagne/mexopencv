@@ -31,6 +31,8 @@ function make(varargin)
 %   debug version of OpenCV libraries. default false
 % * __extra__ extra arguments passed to Unix make command. default empty
 %   string
+% * __keepgoing__ continue after a failed compilation and list the failures at
+%   the end, like `make -k` (Windows only). default `false`
 %
 % ## Example
 %
@@ -88,8 +90,10 @@ else  % Windows
 
     % Compile MxArray and any other shared sources into OBJs (compile-only)
     files = collect_mxarray_files(opts);
+    objs_rebuilt = false;
     for i=1:numel(files)
         if compile_needed(files(i).src, files(i).dst, opts)
+            objs_rebuilt = true;
             if ~mexopencv.isOctave()
                 cmd = sprintf('mex %s -c ''%s'' -outdir ''%s''', ...
                     mex_flags, files(i).src, fileparts(files(i).out));
@@ -108,8 +112,25 @@ else  % Windows
             error('mexopencv:make', 'Failed to compile "%s"', files(i).src);
         end
     end
-    objs = strtrim(sprintf(' ''%s''',files.dst));
-    %objs = fullfile(mexopencv.root(),'lib',['*.' objext()]);
+    if ~mexopencv.isOctave()
+        objs = strtrim(sprintf(' ''%s''',files.dst));
+        %objs = fullfile(mexopencv.root(),'lib',['*.' objext()]);
+    else
+        % Like the Makefile, link against a static library instead of listing
+        % every object: the linker then only pulls the members a MEX-file
+        % needs. Linking all objects fails with duplicate symbols, e.g.
+        % toStruct(Ptr<Feature2D>) in both mexopencv_stitching and
+        % mexopencv_videostab.
+        libdir = fullfile(mexopencv.root(), 'lib');
+        libfile = fullfile(libdir, 'libMxArray.a');
+        if objs_rebuilt || ~exist(libfile, 'file')
+            archive_objects(libfile, {files.dst}, opts);
+        end
+        % GNU ld resolves a static library's undefined symbols only with
+        % libraries listed after it, so repeat the OpenCV libraries here.
+        [~, cv_libs] = pkg_config(opts);
+        objs = sprintf('-L''%s'' -lMxArray %s', libdir, cv_libs);
+    end
 
     % show progress
     if opts.progressbar
@@ -127,6 +148,7 @@ else  % Windows
 
     % Build MEX files
     files = collect_mex_files(opts);
+    failed = {};
     for i = 1:numel(files)
         if opts.progressbar
             waitbar(i/numel(files), hWait, strrep(files(i).name,'_','\_'));
@@ -154,7 +176,9 @@ else  % Windows
                     eval(cmd);
                 catch me
                     if exist(tmp_mex, 'file'), delete(tmp_mex); end
-                    rethrow(me);
+                    if ~opts.keepgoing, rethrow(me); end
+                    failed{end+1} = files(i).src; %#ok<AGROW>
+                    continue;
                 end
                 if ~exist(tmp_mex, 'file')
                     error('mexopencv:make', ...
@@ -172,6 +196,12 @@ else  % Windows
         if ~opts.dryrun && ~exist(files(i).dst, 'file')
             error('mexopencv:make', 'Failed to compile "%s"', files(i).src);
         end
+    end
+
+    % report the files that failed to build (keepgoing mode)
+    if ~isempty(failed)
+        fprintf('%d file(s) failed to build:\n', numel(failed));
+        fprintf('  %s\n', failed{:});
     end
 
     %HACK: Octave mex command leaves behind temporary obj files in current dir
@@ -612,6 +642,27 @@ function l = lib_names(L_path)
     end
 end
 
+function archive_objects(libfile, objfiles, opts)
+    %ARCHIVE_OBJECTS  Create a static library from object files (Octave only)
+    %
+    % See also: ar
+    %
+
+    ar = fullfile(matlabroot(), 'bin', 'ar.exe');
+    if ~exist(ar, 'file')
+        ar = 'ar';  % from the PATH
+    end
+    cmd = sprintf('"%s" -crs "%s"', ar, libfile);
+    cmd = [cmd sprintf(' "%s"', objfiles{:})];
+    if opts.verbose > 0, disp(cmd); end
+    if opts.dryrun, return; end
+    if exist(libfile, 'file'), delete(libfile); end
+    [status, out] = system(cmd);
+    if status ~= 0
+        error('mexopencv:make', 'Failed to create "%s": %s', libfile, out);
+    end
+end
+
 function r = compile_needed(src, dst, opts)
     %COMPILE_NEEDED  check timestamps
     %
@@ -646,6 +697,9 @@ function files = prepare_source_files(dir_src, src_ext, dir_dst, dst_ext)
 
     % get directory listing of sources
     f = dir(fullfile(dir_src,['*.' src_ext]));
+    % On Windows, the wildcard also matches 8.3 short names, so a disabled
+    % wrapper such as "foo.cpp_" would be listed: keep exact extensions only.
+    f = f(~cellfun(@isempty, regexp({f.name}, ['\.' src_ext '$'], 'once')));
 
     % base filenames
     [~,names] = cellfun(@fileparts, {f.name}, 'UniformOutput',false);
@@ -786,6 +840,31 @@ function check_path_mexopencv(opts)
     end
 end
 
+function p = default_opencv_path()
+    %DEFAULT_OPENCV_PATH  OpenCV install prefix used when none is given
+    %
+    % Prefers the OpenCV built by build/build_opencv_win64_octave.ps1
+    % (build/dist), otherwise the conventional C:\opencv\build.
+    %
+
+    p = fullfile(mexopencv.root(), 'build', 'dist');
+    if ~isdir(fullfile(p, 'include'))
+        p = 'C:\opencv\build';
+    end
+end
+
+function tf = default_progressbar()
+    %DEFAULT_PROGRESSBAR  Show the progress bar only when a GUI is available
+    %
+    % waitbar needs a graphical session; octave-cli has none.
+    %
+
+    tf = true;
+    if mexopencv.isOctave() && exist('isguirunning', 'builtin') && ~isguirunning()
+        tf = false;
+    end
+end
+
 %%
 % Helper function to parse options
 %
@@ -797,16 +876,17 @@ function opts = getargs(varargin)
     %
 
     % default values
-    opts.opencv_path = 'C:\opencv\build';  % OpenCV location
+    opts.opencv_path = default_opencv_path();  % OpenCV location
     opts.opencv_contrib = false;     % optional/extra OpenCV modules
     opts.clean = false;              % clean mode
     opts.test = false;               % unittest mode
     opts.dryrun = false;             % dry run mode
     opts.force = false;              % force recompilation of all files
     opts.verbose = 1;                % output verbosity
-    opts.progressbar = true;         % show a progress bar GUI during compilation
+    opts.progressbar = default_progressbar();  % progress bar GUI during compilation
     opts.debug = false;              % enable debug symbols in MEX-files
     opts.extra = '';                 % extra options to be passed to MAKE (Unix only)
+    opts.keepgoing = false;          % continue after a failed compilation (Windows only)
 
     nargs = length(varargin);
     if mod(nargs,2) ~= 0
@@ -838,6 +918,8 @@ function opts = getargs(varargin)
                 opts.extra = char(val);
             case 'debug'
                 opts.debug = logical(val);
+            case 'keepgoing'
+                opts.keepgoing = logical(val);
             otherwise
                 error('mexopencv:make', 'Invalid parameter name:  %s.', pname);
         end
