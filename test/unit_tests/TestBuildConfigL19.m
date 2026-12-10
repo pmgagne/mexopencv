@@ -2,12 +2,29 @@ classdef TestBuildConfigL19
     %TestBuildConfigL19  C++17, debug flags and configuration invalidation
 
     methods (Static)
+        function test_makefile_and_distdir_agree
+            % The Makefile and mexopencv.distdir() compute the output folder
+            % independently: they must give the same answer.
+            if ~mexopencv.isOctave()
+                error('mexopencv:testskip', 'Octave build test');
+            end
+            repo = TestBuildConfigL19.setup();
+            [st, out] = system(sprintf( ...
+                'cd "%s" && make -s WITH_OCTAVE=1 print-dist 2>&1', repo));
+            assert(st == 0, 'make print-dist failed: %s', out);
+            assert(strcmp(strtrim(out), mexopencv.distdir()), ...
+                'Makefile: "%s", mexopencv.distdir: "%s"', ...
+                strtrim(out), mexopencv.distdir());
+        end
+
         function test_cxx17_and_debug_flags
             repo = TestBuildConfigL19.setup();
+            target = fullfile(mexopencv.distdir(), '+cv', 'add.mex');
             base = sprintf(['cd "%s" && make MATLABDIR="%s" MEXEXT=%s ' ...
-                'WITH_OCTAVE=1 -n -B'], repo, matlabroot(), mexext());
+                'WITH_OCTAVE=1 DIST="%s" -n -B'], ...
+                repo, matlabroot(), mexext(), mexopencv.distdir());
 
-            [st, out] = system([base ' +cv/add.mex 2>&1']);
+            [st, out] = system([base ' "' target '" 2>&1']);
             assert(st == 0, sprintf('dry-run failed: %s', out));
             flags = TestBuildConfigL19.flag_line(out);
             assert(~isempty(strfind(flags, '-std=c++17')), ...
@@ -17,7 +34,7 @@ classdef TestBuildConfigL19
             assert(~isempty(regexp(flags, '(^|[\s"])-s(\s|$)', 'once')), ...
                 'the optimized build must strip (-s)');
 
-            [st, out] = system([base ' DEBUG=true +cv/add.mex 2>&1']);
+            [st, out] = system([base ' DEBUG=true "' target '" 2>&1']);
             assert(st == 0, sprintf('debug dry-run failed: %s', out));
             flags = TestBuildConfigL19.flag_line(out);
             assert(~isempty(regexp(flags, '(^|[\s"])-g(\s|$)', 'once')), ...
@@ -32,7 +49,7 @@ classdef TestBuildConfigL19
             tmp = TestBuildConfigL19.fake_project();
             cleanObj = onCleanup(@() TestBuildConfigL19.remove_tree(tmp));
 
-            target = fullfile(tmp, '+cv', 'x.mex');
+            target = TestBuildConfigL19.fake_target(tmp);
             [st, out] = TestBuildConfigL19.run_fake(tmp, 'ONE');
             assert(st == 0, 'initial fake build failed: %s', out);
             assert(exist(target, 'file') > 0);
@@ -59,7 +76,7 @@ classdef TestBuildConfigL19
             tmp = TestBuildConfigL19.fake_project();
             cleanObj = onCleanup(@() TestBuildConfigL19.remove_tree(tmp));
 
-            target = fullfile(tmp, '+cv', 'x.mex');
+            target = TestBuildConfigL19.fake_target(tmp);
             [st, out] = TestBuildConfigL19.run_fake(tmp, 'ONE');
             assert(st == 0, out);
             first = TestBuildConfigL19.stamp(target);
@@ -121,8 +138,6 @@ classdef TestBuildConfigL19
             mkdir(fullfile(tmp, 'include'));
             mkdir(fullfile(tmp, 'src'));
             mkdir(fullfile(tmp, 'src', '+cv'));
-            mkdir(fullfile(tmp, '+cv'));
-            mkdir(fullfile(tmp, 'lib'));
 
             copyfile(fullfile(repo, 'Makefile'), fullfile(tmp, 'Makefile'));
 
@@ -155,11 +170,19 @@ classdef TestBuildConfigL19
             system(sprintf('chmod +x "%s"', mex));
         end
 
+        function target = fake_target(tmp)
+            % the output folder the Makefile of the scratch project uses
+            [st, out] = system(sprintf( ...
+                'cd "%s" && make -s WITH_OCTAVE=1 print-dist 2>&1', tmp));
+            assert(st == 0, 'make print-dist failed: %s', out);
+            target = fullfile(strtrim(out), '+cv', 'x.mex');
+        end
+
         function [st, out] = run_fake(tmp, tag)
             mex = fullfile(tmp, 'fake-mex.sh');
             cmd = sprintf(['cd "%s" && make MEX="%s" MEXEXT=mex ' ...
-                'WITH_OCTAVE=1 CXXFLAGS=-D%s +cv/x.mex 2>&1'], ...
-                tmp, mex, tag);
+                'WITH_OCTAVE=1 CXXFLAGS=-D%s "%s" 2>&1'], ...
+                tmp, mex, tag, TestBuildConfigL19.fake_target(tmp));
             [st, out] = system(cmd);
         end
 

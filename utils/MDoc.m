@@ -1164,8 +1164,8 @@ function t = enumerate_mexopencv_files(~)
 
     % corresponding M-files
     paths = {
-        fullfile(mexopencv.root(), '+cv')
-        fullfile(mexopencv.root(), 'opencv_contrib', '+cv')
+        fullfile(mexopencv.root(), 'src', '+cv')
+        fullfile(mexopencv.root(), 'opencv_contrib', 'src', '+cv')
     };
     mfiles = strcat(paths(iscontrib + 1), filesep(), names, '.m');
 

@@ -83,7 +83,7 @@ passes and the full suite no longer stops (1708 passed, 3 failed for FreeType2,
 `src/mexopencv_videostab.cpp` defines `toStruct(Ptr<FeatureDetector>)`.
 `FeatureDetector` is an alias of `Feature2D`, so both are the same function.
 Linking both object files into one MEX file fails with "multiple definition".
-The `Makefile` and `mexopencv.make` link the static library `lib/libMxArray.a`
+The `Makefile` and `mexopencv.make` link the static library `build/obj-<tag>/libMxArray.a`
 instead, where the linker only pulls the members a MEX file needs, so no
 current MEX file is affected. A new MEX file that needs both modules would
 fail to link on any platform.
@@ -248,11 +248,26 @@ crashes the interpreter at exit.
   protected by SIP and strips `DYLD_*` variables, so do not launch Octave
   through it. Every `.mex` then fails with "Library not loaded".
 - `TestBuildL18` and `TestBuildConfigL19` run `make` inside the repository.
-  A run that includes them can rewrite `lib/.build-config`, the lib objects
-  and `+cv/add.mex`. Exclude them when bisecting, for example with
+  A run that includes them can rewrite `build/obj-<tag>/.build-config`, the
+  objects there and `dist/<tag>/+cv/add.mex`. Exclude them when bisecting, for example with
   `MatchPattern` set to `^(?!TestBuild).` (the trailing `.` is needed:
   `UnitTest` treats an empty regexp match as no match).
 - Crash reports are in `~/Library/Logs/DiagnosticReports/octave-cli-*.ips`.
   Running the suite under `lldb` (`process launch -X false`) gives the
   faulting frame, and Guard Malloc turns an overflow into an immediate
   fault at the writing instruction.
+
+## MATLAB build and toolbox projects (not updated for `dist/`)
+
+The build now writes to `dist/<interpreter>-<os>-<cpu>` and
+`build/obj-<interpreter>-<os>-<cpu>`, and the `.m` sources are in `src/+cv/` and
+`opencv_contrib/src/+cv/`. Only the Octave paths were run and tested (Windows,
+Linux; the macOS scripts were read, not run). Not updated, and not tested:
+
+- The MATLAB branch of `mexopencv.make` (`dist/matlab-*`), and the MATLAB
+  `Makefile` path.
+- The toolbox projects `packaging/matlab/*.prj`, which list the files of the old
+  `+cv/` and `opencv_contrib/+cv/` folders. Regenerate the file lists from
+  `dist/matlab-<os>-<cpu>/+cv` before you package.
+- `build/windows/matlab/mex_compile.m`, which copies `opencv_contrib/+cv` into
+  `+cv` (the old layout).

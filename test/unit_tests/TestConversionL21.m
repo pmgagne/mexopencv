@@ -72,7 +72,7 @@ classdef TestConversionL21
 
     methods (Static, Access = private)
         function B = rt(A)
-            privateDir = fullfile(mexopencv.root(), '+cv', '+test', ...
+            privateDir = fullfile(mexopencv.distdir(), '+cv', '+test', ...
                 'private');
             addpath(privateDir);
             B = testMxArray1_('roundtrip', A);

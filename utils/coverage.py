@@ -4,7 +4,8 @@
 The OpenCV public (wrapper-bound) API is approximated by scanning the
 installed headers for `CV_EXPORTS_W` free functions/classes and `CV_WRAP`
 class methods.  A declaration counts as *wrapped* when mexopencv ships a
-`.m` file with the same base name under `+cv/` or `opencv_contrib/+cv/`.
+`.m` file with the same base name under `src/+cv/` or
+`opencv_contrib/src/+cv/`.
 
 This is a rough guide, not an exact diff: mexopencv renames a few functions
 (e.g. `fisheyeCalibrate`) and exposes some classes through a generic wrapper.
@@ -63,7 +64,7 @@ METHOD_IMPL_RE = re.compile(r'method\s*==\s*"(\w+)"')
 
 def wrapped_names(root: pathlib.Path):
     names = set()
-    for sub in ("+cv", "opencv_contrib/+cv"):
+    for sub in ("src/+cv", "opencv_contrib/src/+cv"):
         d = root / sub
         if d.is_dir():
             names.update(p.stem for p in d.glob("*.m"))

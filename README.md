@@ -87,11 +87,14 @@ This is the tested configuration. Run all commands from the repository root.
         CXXFLAGS=-std=c++17 all contrib
     ```
 
-    The core MEX files go to `+cv/`, and the contrib ones to
-    `opencv_contrib/+cv/`.
+    The build never writes in the source tree. The `+cv` package (the `.m` and
+    `.mex` files, core and contrib together) is made in
+    `dist/octave-macos-<cpu>/`, for example `dist/octave-macos-arm64`, and the
+    objects and `libMxArray.a` in `build/obj-octave-macos-<cpu>/`.
 
     To rebuild a single function, replace `all contrib` with its output file,
-    for example `+cv/resize.mex`, and keep the other options.
+    for example `dist/octave-macos-arm64/+cv/resize.mex`, and keep the other
+    options. `make print-dist` prints the output folder.
 
 5. Let the MEX files find the OpenCV libraries:
 
@@ -102,7 +105,7 @@ This is the tested configuration. Run all commands from the repository root.
 6. Check the build:
 
     ```sh
-    octave-cli --no-gui --eval "addpath(pwd); disp(cv.add(uint8([1 2 3]), uint8([4 5 6])))"
+    octave-cli --no-gui --eval "addpath(pwd, mexopencv.distdir(), fullfile(mexopencv.distdir(), '+cv', 'private')); disp(cv.add(uint8([1 2 3]), uint8([4 5 6])))"
     ```
 
     The output is `5 7 9`.
@@ -167,8 +170,10 @@ from the repository root in PowerShell.
     octave-cli --no-gui --eval "addpath(pwd); mexopencv.make('opencv_contrib', true, 'progress', false, 'keepgoing', true)"
     ```
 
-    The core MEX files go to `+cv/`, and the contrib ones to
-    `opencv_contrib/+cv/`. The build compiles one file at a time and takes a
+    The `+cv` package (the `.m` and `.mex` files, core and contrib together)
+    is made in `dist/octave-windows-x86_64/`, and the objects and
+    `libMxArray.a` in `build/obj-octave-windows-x86_64/`; the source tree is
+    not written to. The build compiles one file at a time and takes a
     long while. With `keepgoing`, a file that fails to compile is listed at
     the end instead of stopping the build. Expect one failure,
     `src/+cv/private/FreeType2_.cpp` (see [Known issues](#known-issues)).
@@ -176,7 +181,7 @@ from the repository root in PowerShell.
 5. Check the build, in the same PowerShell session:
 
     ```powershell
-    octave-cli --no-gui --eval "addpath(pwd); disp(cv.add(uint8([1 2 3]), uint8([4 5 6])))"
+    octave-cli --no-gui --eval "addpath(pwd, mexopencv.distdir(), fullfile(mexopencv.distdir(), '+cv', 'private')); disp(cv.add(uint8([1 2 3]), uint8([4 5 6])))"
     ```
 
     The output is `5 7 9`. To run the unit tests, see
@@ -219,7 +224,8 @@ What the script does:
    [Linux](#linux)) and installs it in a scratch prefix to check it.
 
 The output is in `build/docker-out/`: `artifacts/opencv/` (the OpenCV install),
-`artifacts/mex/` (the `.mex` files, in the same `+cv` layout as the repository),
+`artifacts/dist/octave-linux-x86_64/` (the `+cv` package, `.m` and `.mex` files:
+the same as `dist/octave-linux-x86_64` in the repository after a native build),
 `artifacts/BUILD_INFO.txt`, with `--test` `tests/tests.log` and
 `tests/RESULT.txt`, and with `--package` `package/*.tar.gz`. As on Windows, the
 non-free algorithms (SURF, BM3D, TonemapDurand) are off unless you pass
@@ -283,22 +289,25 @@ written for OpenCV 3. Then, in MATLAB:
 addpath('C:\path\to\mexopencv')
 mexopencv.make('opencv_path', 'C:\OpenCV\build')                         % core
 mexopencv.make('opencv_path', 'C:\OpenCV\build', 'opencv_contrib', true) % with contrib
-mexopencv.make('clean', true, 'opencv_contrib', true)                    % remove old build output
+mexopencv.make('clean', true)                                            % remove the build output
 ```
 
 `opencv_path` is the `CMAKE_INSTALL_PREFIX` that you used to build OpenCV.
-Clean old build output before you build with a different configuration.
+The output is in `dist/matlab-windows-x86_64/`. Clean it before you build with
+a different configuration. (This path of the build is not tested in this fork.)
 
 ## Use mexopencv
 
-Add the repository (or an unpacked [bundle](#octave-bundle)) to the path, then
-call the functions through the `cv` package.
+Add the build output to the path (or an unpacked [bundle](#octave-bundle), or
+load the [package](#create-a-package)), then call the functions through the `cv`
+package. The repository root holds `+mexopencv` and the test data, and
+`dist/<tag>` holds the `cv` package that you built. `mexopencv.distdir()` returns
+that folder.
 
 ```matlab
 addpath('/path/to/mexopencv');
-addpath('/path/to/mexopencv/opencv_contrib');          % contrib functions
-addpath('/path/to/mexopencv/+cv/private');             % Octave only, see below
-addpath('/path/to/mexopencv/opencv_contrib/+cv/private');
+addpath('/path/to/mexopencv/dist/octave-linux-x86_64');             % the platform you built
+addpath('/path/to/mexopencv/dist/octave-linux-x86_64/+cv/private'); % Octave only, see below
 
 img = cv.imread('/path/to/image.png');
 out = cv.GaussianBlur(img, 'KSize', [5 5]);
@@ -329,7 +338,7 @@ Run the unit tests from the repository root, with `DYLD_LIBRARY_PATH` set as in
 the build steps:
 
 ```sh
-octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; addpath(root, [root '/opencv_contrib'], [root '/test'], [root '/+cv/private'], [root '/opencv_contrib/+cv/private']); r = UnitTest('ContribModules', true, 'MatchPattern', '^(?!TestBuild).', 'LogFile', '', 'XUnitFile', '', 'Verbosity', 1); printf('\nRESULT passed=%d failed=%d incomplete=%d\n', r.Passed, r.Failed, r.Incomplete);"
+octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; dist = mexopencv.distdir(); addpath(root, [root '/test'], dist, [dist '/+cv/private']); r = UnitTest('ContribModules', true, 'MatchPattern', '^(?!TestBuild).', 'LogFile', '', 'XUnitFile', '', 'Verbosity', 1); printf('\nRESULT passed=%d failed=%d incomplete=%d\n', r.Passed, r.Failed, r.Incomplete);"
 ```
 
 The test run succeeded if the output has a `RESULT` line with `failed=0`.
@@ -337,7 +346,7 @@ Tests that need datasets, models, or optional modules are counted as
 `incomplete`, not `failed`.
 
 - The command skips `TestBuildL18` and `TestBuildConfigL19`, because they run
-  `make` inside the repository and can overwrite files in `lib/` and `+cv/`.
+  `make` inside the repository and can rebuild `dist/` and `build/obj-*`.
   To include them, remove the `MatchPattern` argument.
 - To run one test class, use `'MatchPattern', '^TestResize$'` instead. The
   value is a regular expression matched against the class name.
@@ -352,6 +361,9 @@ Tests that need datasets, models, or optional modules are counted as
 ## Create a package
 
 Package after you build mexopencv. Both packages contain compiled binaries.
+The Octave scripts read the build output of their platform in
+`dist/octave-<os>-<cpu>` (set `DIST_DIR`, or `-DistDir` on Windows, to use
+another folder) and the OpenCV install in `build/dist`.
 
 ### Octave bundle
 
@@ -494,12 +506,12 @@ repository root, and check the version number and the file list.
 
 | Path | Contents |
 | --- | --- |
-| `+cv/` | The `cv` package: MEX functions and their help files. |
-| `+mexopencv/` | Utility functions for building and using mexopencv. |
-| `opencv_contrib/` | The wrappers (sources, samples, tests, own `+cv/`) of the opencv_contrib modules. Not the OpenCV contrib sources: those are in `build/contrib`. |
-| `src/` | C++ sources. MEX sources are in `src/+cv/` and `src/+cv/private/`. |
-| `include/`, `lib/` | C++ headers and the compiled helper library. |
-| `build/` | The OpenCV sources (submodules `opencv/` and `contrib/`), `apply_patches.sh` and `patches/` (local patches to opencv_contrib), and the build scripts by platform: `macos/`, `windows/` (`matlab/` holds the old MATLAB and Visual Studio scripts) and `linux/` (Docker). Generated and ignored: `opencv-build/`, `dist/`, `docker-out/`, `.venv/`. `LICENSE` (MIT) and `OpenCV_Logo.png` are here too. |
+| `+mexopencv/` | Utility functions for building and using mexopencv (`mexopencv.make`, `mexopencv.distdir`, ...). |
+| `src/` | The sources of the `cv` package: `src/+cv/*.cpp` (MEX), `src/+cv/*.m` (the help file of each function, and the class front ends), `src/+cv/private/` (MEX back ends of the classes). Also the shared C++ (`MxArray.cpp`). |
+| `include/` | C++ headers. |
+| `opencv_contrib/` | The same layout (`src/+cv/`, `include/`, `samples/`, `test/`) for the wrappers of the opencv_contrib modules. Not the OpenCV contrib sources: those are in `build/contrib`. |
+| `dist/` | Build output, one folder per platform (`octave-windows-x86_64`, `octave-linux-x86_64`, `octave-macos-arm64`): the `+cv` package, with the `.m` and `.mex` files of the core and contrib together. Generated and ignored. Not `build/dist`, which is the OpenCV install. |
+| `build/` | The OpenCV sources (submodules `opencv/` and `contrib/`), `apply_patches.sh` and `patches/` (local patches to opencv_contrib), and the build scripts by platform: `macos/`, `windows/` (`matlab/` holds the old MATLAB and Visual Studio scripts) and `linux/` (Docker). Generated and ignored: `opencv-build/`, `dist/` (the OpenCV install), `obj-*/` (the intermediate files of the mexopencv build), `docker-out/`, `.venv/`. `LICENSE` (MIT) and `OpenCV_Logo.png` are here too. |
 | `packaging/` | MATLAB toolbox projects (`matlab/`) and the Octave package and bundle scripts, one set per platform (`octave/`). |
 | `test/` | Unit tests and test data. |
 | `samples/`, `doc/`, `utils/` | Examples, documentation sources, and tools (`MDoc.m` builds the HTML help and `Contents.m`, `publish_samples.m` the published samples). |
@@ -515,7 +527,7 @@ repository root, and check the version number and the file list.
 | `OpenCV 5 package was not found in pkg-config search path` | Set `PKG_CONFIG_PATH` to `build/dist/lib/pkgconfig` before you run `make`. |
 | `make` cannot run `mkoctfile` | Add `MEX='mkoctfile --mex'` to the `make` command. |
 | `'Something_' undefined` in Octave | The `private` folders are not on the path. Add them as described in [Use mexopencv](#use-mexopencv). |
-| `member 'Something' in package 'cv' does not exist` | The function is a contrib function. Add `opencv_contrib` to the path, and build with `WITH_CONTRIB=1`. |
+| `member 'Something' in package 'cv' does not exist` | The function is a contrib function, or `dist/<tag>` is not on the path. Build with `WITH_CONTRIB=1` (or `'opencv_contrib', true`) and add `dist/<tag>` to the path. |
 
 ## Known issues
 

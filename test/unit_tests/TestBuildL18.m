@@ -34,7 +34,7 @@ classdef TestBuildL18
 
         function test_dryrun_does_not_modify
             TestBuildL18.require_make();
-            target = fullfile(mexopencv.root(), '+cv', 'add.mex');
+            target = fullfile(mexopencv.distdir(), '+cv', 'add.mex');
             if exist(target, 'file') ~= 3
                 error('mexopencv:testskip', 'add.mex is not built');
             end
@@ -50,7 +50,8 @@ classdef TestBuildL18
         function test_failed_compile_preserves_old_binary
             TestBuildL18.require_make();
             repo = mexopencv.root();
-            target = fullfile(repo, '+cv', 'add.mex');
+            dist = mexopencv.distdir();
+            target = fullfile(dist, '+cv', 'add.mex');
             src = fullfile(repo, 'src', '+cv', 'add.cpp');
             if exist(target, 'file') ~= 3
                 error('mexopencv:testskip', 'add.mex is not built');
@@ -60,13 +61,13 @@ classdef TestBuildL18
             % Force this one wrapper to rebuild with an invalid flag.
             system(sprintf('touch "%s"', src));
             rebuild = sprintf(['cd "%s" && make MATLABDIR="%s" ' ...
-                'MEXEXT=%s WITH_OCTAVE=1 +cv/add.mex'], ...
-                repo, matlabroot(), mexext());
+                'MEXEXT=%s WITH_OCTAVE=1 DIST="%s" "%s"'], ...
+                repo, matlabroot(), mexext(), dist, target);
             cleanObj = onCleanup(@() system(rebuild));
             cmd = sprintf(['cd "%s" && make MATLABDIR="%s" ' ...
                 'MEXEXT=%s WITH_OCTAVE=1 ' ...
-                'CXXFLAGS=--mexopencv-invalid-flag +cv/add.mex 2>&1'], ...
-                repo, matlabroot(), mexext());
+                'DIST="%s" CXXFLAGS=--mexopencv-invalid-flag "%s" 2>&1'], ...
+                repo, matlabroot(), mexext(), dist, target);
             [status, output] = system(cmd);
 
             assert(status ~= 0, 'invalid compile flags must fail the build');
@@ -76,7 +77,7 @@ classdef TestBuildL18
             after = TestBuildL18.signature(target);
             assert(isequal(before, after), ...
                 'a failed build must preserve the previous MEX-file');
-            assert(isempty(dir(fullfile(repo, '+cv', 'add.tmp.*'))), ...
+            assert(isempty(dir(fullfile(dist, '+cv', 'add.tmp.*'))), ...
                 'a failed build must not leave temporary outputs behind');
         end
     end

@@ -3,8 +3,8 @@
 # make_package_linux.sh  Build the mexopencv Octave package (pkg install) for Linux.
 #
 # Makes a real Octave package, installable with "pkg install", from the MEX
-# files built in this repository. It builds nothing: build OpenCV and mexopencv
-# first (see README.md, "Build on Linux with Octave, in Docker"; the Docker
+# files built from this repository (dist/octave-linux-<cpu>/, made by the
+# Makefile). It builds nothing: build OpenCV and mexopencv first (see README.md, "Build on Linux with Octave, in Docker"; the Docker
 # build runs this script, see build/linux/build.sh --package).
 #
 # Layout, following the Octave manual ("Creating Packages"):
@@ -46,6 +46,8 @@
 #
 # Environment:
 #   OPENCV_PREFIX     OpenCV install prefix (default: build/dist)
+#   DIST_DIR          the mexopencv build output, with its +cv folder (default:
+#                     dist/octave-linux-<cpu>)
 #   OPENCV_NONFREE    ON or OFF: how OpenCV was built (default: read from
 #                     build/opencv-build/CMakeCache.txt)
 #   OPENCV_LICENSE    OpenCV's LICENSE file (default: build/opencv/LICENSE; the
@@ -59,6 +61,10 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 PREFIX="${OPENCV_PREFIX:-$ROOT/build/dist}"
+# the tag is the one of the Makefile and mexopencv.distdir(): aarch64 is arm64
+DIST_CPU="$(uname -m)"
+case "$DIST_CPU" in aarch64) DIST_CPU=arm64 ;; amd64) DIST_CPU=x86_64 ;; esac
+DIST_DIR="${DIST_DIR:-$ROOT/dist/octave-linux-$DIST_CPU}"
 OUT_DIR="${OUT_DIR:-$HERE/dist}"
 RUN_TEST=true
 
@@ -100,11 +106,20 @@ case "$NONFREE" in ON|OFF) ;; *) die "OPENCV_NONFREE must be ON or OFF (got '$NO
 echo "OpenCV non-free algorithms: $NONFREE$([ "$NONFREE" = ON ] && echo ' (do not redistribute this package)')"
 
 # --- the build must exist -------------------------------------------------------
-count_mex() { find "$1" -maxdepth 1 -name '*.mex' | wc -l | tr -d ' '; }
-N_CORE="$(count_mex "$ROOT/+cv")"
-N_CONTRIB="$(count_mex "$ROOT/opencv_contrib/+cv")"
-[ "$N_CORE" -gt 0 ]    || die "no MEX files in +cv/. Build mexopencv first (see README.md)"
-[ "$N_CONTRIB" -gt 0 ] || die "no MEX files in opencv_contrib/+cv/. Build with WITH_CONTRIB=1"
+# The core and the contrib files are in the same folder: count the MEX files of
+# each, from their sources.
+[ -d "$DIST_DIR/+cv" ] || die "$DIST_DIR/+cv not found. Build mexopencv first (see README.md)"
+count_built() {   # count_built <folder with the .cpp sources>
+    local n=0 cpp
+    for cpp in "$1"/*.cpp; do
+        [ ! -f "$DIST_DIR/+cv/$(basename "$cpp" .cpp).mex" ] || n=$((n + 1))
+    done
+    echo "$n"
+}
+N_CORE="$(count_built "$ROOT/src/+cv")"
+N_CONTRIB="$(count_built "$ROOT/opencv_contrib/src/+cv")"
+[ "$N_CORE" -gt 0 ]    || die "no MEX files in $DIST_DIR/+cv. Build mexopencv first (see README.md)"
+[ "$N_CONTRIB" -gt 0 ] || die "no opencv_contrib MEX files in $DIST_DIR/+cv. Build with WITH_CONTRIB=1"
 
 # --- package version: the one of mexopencv (Contents.m) ---------------------------
 VERSION="$(tr -d '\r' < "$ROOT/Contents.m" | sed -n 's/^%[[:space:]]*Version[[:space:]]\{1,\}\([^[:space:]]\{1,\}\).*/\1/p' | head -1)"
@@ -126,15 +141,10 @@ echo "Staging $NAME ($N_CORE core + $N_CONTRIB contrib MEX files)"
 # inst/<arch>/+cv (otherwise "help cv.add" finds nothing); the others (the
 # classdef files) go to inst/+cv. inst/+mexopencv: make.m builds from the
 # sources, so it is of no use in an installed package.
-# Core and contrib are two folders of the same package in the repository. They
-# are merged here: refuse if a file name is in both.
-for src in "$ROOT/+cv" "$ROOT/opencv_contrib/+cv"; do
-    for f in "$src"/*.m; do
-        base="$(basename "$f" .m)"
-        if [ -f "$src/$base.mex" ]; then dest="$ARCH_INST/+cv"; else dest="$INST/+cv"; fi
-        [ ! -e "$dest/$base.m" ] || die "$base.m is in both +cv and opencv_contrib/+cv"
-        cp "$f" "$dest/"
-    done
+for f in "$DIST_DIR/+cv"/*.m; do
+    base="$(basename "$f" .m)"
+    if [ -f "$DIST_DIR/+cv/$base.mex" ]; then dest="$ARCH_INST/+cv"; else dest="$INST/+cv"; fi
+    cp "$f" "$dest/"
 done
 for f in "$ROOT/+mexopencv"/*.m; do
     [ "$(basename "$f")" = make.m ] || cp "$f" "$INST/+mexopencv/"
@@ -142,14 +152,11 @@ done
 cp "$ROOT/Contents.m" "$INST/"
 
 # .mex files: inst/<arch>/+cv (and +cv/private), without the test helpers
-for src in "$ROOT/+cv" "$ROOT/opencv_contrib/+cv"; do
-    while IFS= read -r -d '' f; do
-        rel="${f#"$src"/}"
-        [ ! -e "$ARCH_INST/+cv/$rel" ] || die "$rel is in both +cv and opencv_contrib/+cv"
-        mkdir -p "$(dirname "$ARCH_INST/+cv/$rel")"
-        cp "$f" "$ARCH_INST/+cv/$rel"
-    done < <(find "$src" -name '*.mex' -not -path '*/+test/*' -print0 | sort -z)
-done
+while IFS= read -r -d '' f; do
+    rel="${f#"$DIST_DIR/+cv"/}"
+    mkdir -p "$(dirname "$ARCH_INST/+cv/$rel")"
+    cp "$f" "$ARCH_INST/+cv/$rel"
+done < <(find "$DIST_DIR/+cv" -name '*.mex' -not -path '*/+test/*' -print0 | sort -z)
 N_MEX="$(find "$ARCH_INST/+cv" -name '*.mex' | wc -l | tr -d ' ')"
 N_M="$(find "$INST" "$ARCH_INST" -name '*.m' | wc -l | tr -d ' ')"
 

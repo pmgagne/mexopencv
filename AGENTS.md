@@ -7,15 +7,21 @@
 - Shared conversions live in `include/MxArray.hpp` and `src/MxArray.cpp`;
   wrapper helpers live in `include/mexopencv.hpp`. Fix shared conversion
   defects there instead of adding wrapper-specific workarounds.
-- `src/+cv/` builds into `+cv/`; contrib wrappers build into
-  `opencv_contrib/+cv/`. Public `.m` files may be help stubs or class
-  frontends calling private MEX dispatchers: inspect both before changing
-  an interface.
+- The build never writes in the source tree. `src/+cv/*.cpp` and
+  `opencv_contrib/src/+cv/*.cpp` build into one folder, `dist/<tag>/+cv/`
+  (`<tag>` = `octave-<os>-<cpu>`, e.g. `octave-windows-x86_64`;
+  `mexopencv.distdir()` and `make print-dist` give it), where the `.m` files
+  of `src/+cv/` and `opencv_contrib/src/+cv/` are copied too. Intermediates
+  are in `build/obj-<tag>/`. Edit the `.m` and `.cpp` in `src/`, never the
+  copies in `dist/`. The same name in core and contrib is a build error.
+  Public `.m` files may be help stubs or class frontends calling private MEX
+  dispatchers: inspect both before changing an interface.
+- `build/dist` (OpenCV install prefix) is not `dist/` (mexopencv output).
 - `build/opencv` and `build/contrib` are dependency submodules, distinct
   from this project's `opencv_contrib/` wrappers.
 - OpenCV's contrib sources are required even for some core wrappers:
   OpenCV 5 moved ML and parts of object detection there.
-- Helpers linked from `lib/libMxArray.a` do not provide a process-wide
+- Helpers linked from `build/obj-<tag>/libMxArray.a` do not provide a process-wide
   object registry shared by separately linked MEX modules.
 
 ## Build
@@ -29,7 +35,8 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
 ```
 
 - For one wrapper, replace `all contrib` with its output target, e.g.
-  `+cv/resize.mex`. Keep the same configuration flags.
+  `dist/octave-linux-x86_64/+cv/resize.mex` (`make print-dist` gives the
+  folder). Keep the same configuration flags.
 - Plain `make` selects MATLAB, not Octave. The Octave Makefile defaults
   to `/usr/bin/mkoctfile`; override `MEX` for Homebrew installations.
 - `bash build/macos/check_toolchain.sh` checks the local OpenCV/Octave link.
@@ -57,7 +64,8 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
   layout: `build/dist/x64/mingw/{bin,lib}`, library `libopencv_world510`.
 - MEX files: use `mexopencv.make('opencv_contrib', true, 'progress', false,
   'keepgoing', true)` in `octave-cli`, not the Makefile. It builds
-  `lib/libMxArray.a` and links with it. Expected failure: `FreeType2_`.
+  `build/obj-octave-windows-x86_64/libMxArray.a`, links with it and writes
+  `dist/octave-windows-x86_64`. Expected failure: `FreeType2_`.
 - Run Octave with `build\dist\x64\mingw\bin` on `PATH` (no
   `DYLD_LIBRARY_PATH`). Exclude `TestBuild*`. The only expected failures are
   the 3 FreeType2 tests. See `KNOWN_ISSUES.md`.
@@ -89,14 +97,15 @@ Run a focused test class from the repository root:
 
 ```sh
 export DYLD_LIBRARY_PATH="$PWD/build/dist/lib"
-octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; addpath(root, [root '/opencv_contrib'], [root '/test'], [root '/+cv/private'], [root '/opencv_contrib/+cv/private']); [~,ok]=UnitTest('ContribModules',true,'MatchPattern','^TestResize$','LogFile','','XUnitFile','','Verbosity',2); exit(~ok);"
+octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; dist = mexopencv.distdir(); addpath(root, [root '/test'], dist, [dist '/+cv/private']); [~,ok]=UnitTest('ContribModules',true,'MatchPattern','^TestResize$','LogFile','','XUnitFile','','Verbosity',2); exit(~ok);"
 ```
 
 - Remove `MatchPattern` and its value for the full core/contrib suite. Use
   `'^(?!TestBuild).'` to skip `TestBuildL18` and `TestBuildConfigL19`: they
-  run `make` inside the repository and can rewrite `lib/` and `+cv/`.
-- Octave needs the explicit private-directory paths (`+cv/private`,
-  `opencv_contrib/+cv/private`); adding only the repository root is
+  run `make` inside the repository and can rebuild `dist/` and `build/obj-*`.
+- Octave needs the output folder `dist/<tag>` and its private folder
+  `dist/<tag>/+cv/private` on the path, besides the repository root (it
+  holds `+mexopencv` and the test data); adding only the root is
   insufficient.
 - `DYLD_LIBRARY_PATH` must reach `octave-cli`. SIP-protected tools
   (`/usr/bin/timeout`, `/usr/bin/make`, `/bin/bash`) drop it from the
@@ -104,7 +113,8 @@ octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; addp
   `octave-cli`, with no `timeout` or `make` in between.
 - `UnitTest` discovers `Test*.m` classes in `test/unit_tests` and
   `opencv_contrib/test/unit_tests`. Its filter is a class-name regex,
-  not a filename glob. `+cv/+test/MxArrayTest.m` is a separate test suite.
+  not a filename glob. `src/+cv/+test/MxArrayTest.m` (copied to
+  `dist/<tag>/+cv/+test`) is a separate test suite.
 - Without explicit empty `LogFile`/`XUnitFile`, tests write timestamped
   logs and `tests.xml` into the working directory.
 - Individual tests may need datasets, models or optional modules. Report

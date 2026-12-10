@@ -2,6 +2,7 @@
 addpath(pwd);
 cd ..
 addpath(pwd);
+addpath(mexopencv.distdir());  % the +cv package built by mexopencv.make
 
 %% Add all dnn networks
 if exist('dnn.zip', 'file')
@@ -9,8 +10,8 @@ if exist('dnn.zip', 'file')
 end
 
 %%
-% No need to add open_contrib because we copied it into +cv
-% addpath(fullfile(pwd, 'open_contrib'))
+% No need to add opencv_contrib: the core and contrib files are both in the
+% dist folder added above.
 
 %% Publish samples
 publish_files = dir(fullfile(pwd, 'samples', '*.m'));

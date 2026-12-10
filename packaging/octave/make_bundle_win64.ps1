@@ -7,7 +7,9 @@
     OpenCV and mexopencv first (see README.md, "Build on Windows with Octave"),
     then run this script. It stages
 
-        +cv/, +mexopencv/, opencv_contrib/+cv/   the .m files and the .mex files
+        +cv/, +mexopencv/                        the .m files and the .mex files
+                                                 (core and contrib; +cv comes
+                                                 from dist\octave-windows-x86_64)
         lib/                                     the OpenCV DLLs
         mexopencv_setup.m, Contents.m, LICENSE, README.md, BUILD_INFO.txt
 
@@ -33,6 +35,10 @@
 .PARAMETER OutDir
     Output directory. Default: packaging\octave\dist.
 
+.PARAMETER DistDir
+    The mexopencv build output, with its +cv folder. Default:
+    dist\octave-windows-x86_64.
+
 .PARAMETER SkipTest
     Do not unpack and load the finished zip in a fresh Octave.
 
@@ -43,6 +49,7 @@
 param(
     [string]$OctaveRoot,
     [string]$OutDir,
+    [string]$DistDir,
     [switch]$SkipTest
 )
 
@@ -56,6 +63,8 @@ $here = $PSScriptRoot
 $root = (Resolve-Path (Join-Path $here '..\..')).Path
 $dist = Join-Path $root 'build\dist'
 if (-not $OutDir) { $OutDir = Join-Path $here 'dist' }
+# $dist is OpenCV's install prefix; $distDir is the mexopencv build output
+if (-not $DistDir) { $DistDir = Join-Path $root 'dist\octave-windows-x86_64' }
 
 # --- Octave (MinGW-w64) ---------------------------------------------------
 if (-not $OctaveRoot) {
@@ -88,10 +97,18 @@ foreach ($d in $cvDlls) {
 }
 
 # --- the build must exist -------------------------------------------------
-$nCore = @(Get-ChildItem (Join-Path $root '+cv') -Filter '*.mex' -File -ErrorAction SilentlyContinue).Count
-$nContrib = @(Get-ChildItem (Join-Path $root 'opencv_contrib\+cv') -Filter '*.mex' -File -ErrorAction SilentlyContinue).Count
-if ($nCore -eq 0) { Stop-Bundle 'no MEX files in +cv\. Build mexopencv first (see README.md)' }
-if ($nContrib -eq 0) { Stop-Bundle "no MEX files in opencv_contrib\+cv\. Build with 'opencv_contrib', true" }
+# The core and the contrib files are in the same folder: count the MEX files
+# of each, from their sources.
+$distCv = Join-Path $DistDir '+cv'
+if (-not (Test-Path $distCv)) { Stop-Bundle "$distCv not found. Build mexopencv first (see README.md)" }
+function Measure-Built([string]$Sources) {
+    @(Get-ChildItem (Join-Path $root $Sources) -Filter '*.cpp' -File |
+        Where-Object { $_.Extension -eq '.cpp' -and (Test-Path (Join-Path $distCv ($_.BaseName + '.mex'))) }).Count
+}
+$nCore = Measure-Built 'src\+cv'
+$nContrib = Measure-Built 'opencv_contrib\src\+cv'
+if ($nCore -eq 0) { Stop-Bundle "no MEX files in $distCv. Build mexopencv first (see README.md)" }
+if ($nContrib -eq 0) { Stop-Bundle "no opencv_contrib MEX files in $distCv. Build with 'opencv_contrib', true" }
 
 $name = "mexopencv-$cvVersion-octave-$octVersion-windows-$arch"
 $stageRoot = Join-Path ([IO.Path]::GetTempPath()) ("mexopencv-bundle-" + [guid]::NewGuid().ToString('N'))
@@ -99,7 +116,7 @@ $stage = Join-Path $stageRoot $name
 $testRoot = $null
 
 try {
-    New-Item -ItemType Directory -Force (Join-Path $stage 'lib'), (Join-Path $stage 'opencv_contrib'), $OutDir | Out-Null
+    New-Item -ItemType Directory -Force (Join-Path $stage 'lib'), $OutDir | Out-Null
     Write-Host "Staging $name ($nCore core + $nContrib contrib MEX files)"
 
     # runtime files only: .m and .mex, without tests or sources
@@ -114,9 +131,8 @@ try {
             Copy-Item $_.FullName $target
         }
     }
-    Copy-Package (Join-Path $root '+cv') (Join-Path $stage '+cv')
+    Copy-Package $distCv (Join-Path $stage '+cv')
     Copy-Package (Join-Path $root '+mexopencv') (Join-Path $stage '+mexopencv')
-    Copy-Package (Join-Path $root 'opencv_contrib\+cv') (Join-Path $stage 'opencv_contrib\+cv')
     foreach ($f in 'Contents.m', 'LICENSE', 'README.md') { Copy-Item (Join-Path $root $f) $stage }
     Copy-Item (Join-Path $here 'mexopencv_setup.m') $stage
 

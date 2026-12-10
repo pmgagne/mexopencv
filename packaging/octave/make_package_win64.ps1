@@ -4,7 +4,8 @@
 
 .DESCRIPTION
     Makes a real Octave package, installable with "pkg install", from the MEX
-    files built in this repository. It builds nothing: build OpenCV and
+    files built from this repository (dist\octave-windows-x86_64, made by
+    mexopencv.make). It builds nothing: build OpenCV and
     mexopencv first (see README.md, "Build on Windows with Octave").
 
     Layout, following the Octave manual ("Creating Packages"):
@@ -45,6 +46,10 @@
 .PARAMETER OutDir
     Output directory. Default: packaging\octave\dist.
 
+.PARAMETER DistDir
+    The mexopencv build output, with its +cv folder (core and contrib files
+    together). Default: dist\octave-windows-x86_64.
+
 .PARAMETER SkipTest
     Do not install and load the finished package in a fresh Octave.
 
@@ -55,6 +60,7 @@
 param(
     [string]$OctaveRoot,
     [string]$OutDir,
+    [string]$DistDir,
     [switch]$SkipTest
 )
 
@@ -68,6 +74,8 @@ $here = $PSScriptRoot
 $root = (Resolve-Path (Join-Path $here '..\..')).Path
 $dist = Join-Path $root 'build\dist'
 if (-not $OutDir) { $OutDir = Join-Path $here 'dist' }
+# $dist is OpenCV's install prefix; $distDir is the mexopencv build output
+if (-not $DistDir) { $DistDir = Join-Path $root 'dist\octave-windows-x86_64' }
 
 # --- Octave (MinGW-w64) ---------------------------------------------------
 if (-not $OctaveRoot) {
@@ -114,16 +122,17 @@ foreach ($d in $cvDlls) {
 }
 
 # --- the build must exist -------------------------------------------------
-$mexDirs = @(
-    @{ Src = (Join-Path $root '+cv');                     Name = 'core' },
-    @{ Src = (Join-Path $root 'opencv_contrib\+cv');      Name = 'contrib' }
-)
+# The core and the contrib files are in the same folder: count the MEX files
+# of each, from their sources.
+$distCv = Join-Path $DistDir '+cv'
+if (-not (Test-Path $distCv)) { Stop-Package "$distCv not found. Build mexopencv first (see README.md)" }
 $counts = @{}
-foreach ($m in $mexDirs) {
-    $counts[$m.Name] = @(Get-ChildItem $m.Src -Filter '*.mex' -File -ErrorAction SilentlyContinue).Count
+foreach ($m in @{ Name = 'core'; Src = 'src\+cv' }, @{ Name = 'contrib'; Src = 'opencv_contrib\src\+cv' }) {
+    $counts[$m.Name] = @(Get-ChildItem (Join-Path $root $m.Src) -Filter '*.cpp' -File |
+        Where-Object { $_.Extension -eq '.cpp' -and (Test-Path (Join-Path $distCv ($_.BaseName + '.mex'))) }).Count
 }
-if ($counts['core'] -eq 0) { Stop-Package 'no MEX files in +cv\. Build mexopencv first (see README.md)' }
-if ($counts['contrib'] -eq 0) { Stop-Package "no MEX files in opencv_contrib\+cv\. Build with 'opencv_contrib', true" }
+if ($counts['core'] -eq 0) { Stop-Package "no MEX files in $distCv. Build mexopencv first (see README.md)" }
+if ($counts['contrib'] -eq 0) { Stop-Package "no opencv_contrib MEX files in $distCv. Build with 'opencv_contrib', true" }
 
 # --- package version: the one of mexopencv (Contents.m) --------------------
 $contents = Get-Content (Join-Path $root 'Contents.m')
@@ -148,17 +157,13 @@ try {
         (Join-Path $stage 'doc'), $OutDir | Out-Null
     Write-Host "Staging $name ($($counts['core']) core + $($counts['contrib']) contrib MEX files)"
 
-    # Core and contrib are two folders of the same package in the repository.
-    # They are merged here: refuse if a file name is in both.
-    $seen = @{}
-    function Copy-Files([string]$Source, [string[]]$Extensions, [string]$Destination, [bool]$Merge) {
+    function Copy-Files([string]$Source, [string[]]$Extensions, [string]$Destination) {
         $src = (Resolve-Path $Source).Path
         Get-ChildItem $src -Recurse -File | Where-Object {
             ($_.Extension -in $Extensions) -and ($_.FullName.Substring($src.Length) -notmatch '\\\+test\\')
         } | ForEach-Object {
             $rel = $_.FullName.Substring($src.Length).TrimStart('\')
             $target = Join-Path $Destination $rel
-            if ($Merge -and (Test-Path $target)) { Stop-Package "$rel is in both +cv and opencv_contrib\+cv" }
             New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
             Copy-Item $_.FullName $target
         }
@@ -167,21 +172,16 @@ try {
     # inst/<arch>/+cv (otherwise "help cv.add" finds nothing); the others (the
     # classdef files) go to inst/+cv. inst/+mexopencv: make.m builds from the
     # sources, so it is of no use in an installed package.
-    foreach ($src in (Join-Path $root '+cv'), (Join-Path $root 'opencv_contrib\+cv')) {
-        foreach ($f in Get-ChildItem $src -Filter '*.m' -File) {
-            $hasMex = Test-Path (Join-Path $src ($f.BaseName + '.mex'))
-            $destDir = if ($hasMex) { Join-Path $archInst '+cv' } else { Join-Path $inst '+cv' }
-            $target = Join-Path $destDir $f.Name
-            if (Test-Path $target) { Stop-Package "$($f.Name) is in both +cv and opencv_contrib\+cv" }
-            Copy-Item $f.FullName $target
-        }
+    foreach ($f in Get-ChildItem $distCv -Filter '*.m' -File | Where-Object { $_.Extension -eq '.m' }) {
+        $hasMex = Test-Path (Join-Path $distCv ($f.BaseName + '.mex'))
+        $destDir = if ($hasMex) { Join-Path $archInst '+cv' } else { Join-Path $inst '+cv' }
+        Copy-Item $f.FullName (Join-Path $destDir $f.Name)
     }
-    Copy-Files (Join-Path $root '+mexopencv') @('.m') (Join-Path $inst '+mexopencv') $false
+    Copy-Files (Join-Path $root '+mexopencv') @('.m') (Join-Path $inst '+mexopencv')
     Remove-Item (Join-Path $inst '+mexopencv\make.m')
     Copy-Item (Join-Path $root 'Contents.m') $inst
     # .mex files: inst/<arch>/+cv (and +cv/private)
-    Copy-Files (Join-Path $root '+cv') @('.mex') (Join-Path $archInst '+cv') $true
-    Copy-Files (Join-Path $root 'opencv_contrib\+cv') @('.mex') (Join-Path $archInst '+cv') $true
+    Copy-Files $distCv @('.mex') (Join-Path $archInst '+cv')
     # OpenCV DLLs (the FFmpeg plugin is loaded from the folder of the world DLL)
     foreach ($d in $cvDlls) { Copy-Item (Join-Path $cvBin $d) (Join-Path $archInst 'bin') }
 
@@ -359,7 +359,10 @@ try {
         # a PATH without the build tree and without the OpenCV DLLs
         $savedPath = $env:PATH
         $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -and ($_ -notlike "$root*") }) -join ';'
-        $env:PATH = "$octBin;$env:PATH"
+        # Octave's own launcher also puts usr\bin on the PATH: "pkg install" unpacks
+        # the tarball with the MSYS tar that is there (not the one of System32,
+        # which does not understand the paths that Octave gives it).
+        $env:PATH = "$octBin;$(Join-Path $OctaveRoot 'usr\bin');$env:PATH"
         # Three Octave sessions, as a user would: install, use, uninstall. The
         # last one has to be separate: Windows cannot delete DLLs that the
         # session that used them still has loaded.

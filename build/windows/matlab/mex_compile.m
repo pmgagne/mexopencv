@@ -25,6 +25,10 @@ MDoc('-helptoc')
 MDoc('-index')
 MDoc('-helptoc')
 
+% NOTE: written for the old layout (MEX files in +cv/ and opencv_contrib/+cv/ of
+% the source tree). The build now writes to dist/matlab-windows-x86_64/+cv (see
+% mexopencv.distdir), with the core and contrib files together, so the two copies
+% below are no longer needed and the dll copies below should go there. Not tested.
 % Group binaries in the same folder in order to only copy the dll once. 
 copyfile(fullfile(pwd, 'opencv_contrib', '+cv'), fullfile(pwd, '+cv'));
 copyfile(fullfile(pwd, 'opencv_contrib', '+cv', 'private'), fullfile(pwd, '+cv', 'private'));

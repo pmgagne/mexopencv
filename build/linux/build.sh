@@ -20,7 +20,9 @@
 #
 # Output, under --out:
 #   artifacts/opencv/   the OpenCV install prefix (lib/, include/, ...)
-#   artifacts/mex/      +cv/ and opencv_contrib/+cv/ MEX files, libMxArray.a
+#   artifacts/dist/octave-linux-x86_64/   the build output: +cv/ (.m and .mex files, core and
+#                       contrib), as dist/octave-linux-x86_64 in the repository
+#   artifacts/build/obj-octave-linux-x86_64/   libMxArray.a
 #   artifacts/BUILD_INFO.txt
 #   tests/              with --test: tests.log and RESULT.txt (the Totals)
 #   package/            with --package: mexopencv-<version>-octave-<octave>-linux-<cpu>.tar.gz

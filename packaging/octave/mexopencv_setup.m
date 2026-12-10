@@ -8,9 +8,10 @@ function mexopencv_setup()
 %     addpath('/path/to/mexopencv-bundle');
 %     mexopencv_setup
 %
-% It adds the bundle root and its opencv_contrib folder to the path, plus
-% the private MEX folders, which Octave cannot reach through the package
-% folders alone (https://savannah.gnu.org/bugs/?45444). The bundled OpenCV
+% It adds the bundle root to the path (the +cv package, with the core and the
+% opencv_contrib functions, and +mexopencv), plus the private MEX folder,
+% which Octave cannot reach through the package folder alone
+% (https://savannah.gnu.org/bugs/?45444). The bundled OpenCV
 % libraries are found through the rpath of each MEX file on macOS, so no
 % DYLD_LIBRARY_PATH is needed. Windows has no rpath: on Windows this function
 % also puts the bundle's lib folder on the PATH of the session, which is where
@@ -21,9 +22,7 @@ function mexopencv_setup()
     root = fileparts(mfilename('fullpath'));
 
     addpath(root);
-    addpath(fullfile(root, 'opencv_contrib'));
     addpath(fullfile(root, '+cv', 'private'));
-    addpath(fullfile(root, 'opencv_contrib', '+cv', 'private'));
 
     if ispc()
         libdir = fullfile(root, 'lib');

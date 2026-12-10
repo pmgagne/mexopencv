@@ -31,9 +31,22 @@
 #
 # all      Builds mexopencv.
 # contrib  Builds the extra modules. Needs opencv_contrib.
-# clean    Deletes temporary and generated files.
+# clean    Deletes the output folder and the intermediate files.
 # doc      Generates source documentation using Doxygen.
 # test     Run the unit-tests, in Octave when WITH_OCTAVE is set.
+# mfiles   Copies the .m files only.
+# print-dist  Prints the output folder.
+#
+# The sources are never written to. The build makes:
+#
+#    dist/<interpreter>-<os>-<cpu>/+cv    the .m and .mex files (core and
+#                                         contrib together), e.g.
+#                                         dist/octave-linux-x86_64
+#    build/obj-<interpreter>-<os>-<cpu>   objects and libMxArray.a
+#
+# (DIST and OBJDIR override them.) Put the repository root and the dist folder
+# on the path, plus dist/.../+cv/private in Octave. mexopencv.distdir() in
+# +mexopencv/ computes the same folder.
 #
 # Note that the Makefile uses pkg-config to locate OpenCV, so you need to have
 # the opencv.pc file accessible from the PKG_CONFIG_PATH environment variable.
@@ -64,6 +77,29 @@ endif
 ifeq ($(MEXEXT),)
     $(error "MEX extension not set")
 endif
+
+# output folders, one per interpreter, operating system and CPU
+# (keep in sync with +mexopencv/distdir.m)
+ifdef WITH_OCTAVE
+TAG_INTERP := octave
+else
+TAG_INTERP := matlab
+endif
+UNAME_S := $(shell uname -s)
+UNAME_M := $(shell uname -m)
+ifneq (,$(findstring Linux,$(UNAME_S)))
+TAG_OS := linux
+else ifneq (,$(findstring Darwin,$(UNAME_S)))
+TAG_OS := macos
+else ifneq (,$(filter MINGW% MSYS% CYGWIN%,$(UNAME_S)))
+TAG_OS := windows
+else
+TAG_OS := $(shell echo $(UNAME_S) | tr '[:upper:]' '[:lower:]')
+endif
+TAG_CPU := $(patsubst aarch64,arm64,$(patsubst amd64,x86_64,$(UNAME_M)))
+TAG     := $(TAG_INTERP)-$(TAG_OS)-$(TAG_CPU)
+DIST    ?= $(CURDIR)/dist/$(TAG)
+OBJDIR  ?= $(CURDIR)/build/obj-$(TAG)
 
 # options
 PKG_CONFIG_OPENCV ?= opencv5
@@ -110,7 +146,7 @@ MX_CFLAGS  += -Iinclude
 ifdef WITH_CONTRIB
 MX_CFLAGS  += -Iopencv_contrib/include
 endif
-MX_LDFLAGS := -Llib -lMxArray
+MX_LDFLAGS := -L$(OBJDIR) -lMxArray
 override CXXFLAGS := $(MX_CFLAGS) $(CV_CFLAGS) $(CXXFLAGS)
 override LDFLAGS  := $(MX_LDFLAGS) $(CV_LDFLAGS) $(LDFLAGS)
 
@@ -130,7 +166,7 @@ endif
 # Configuration fingerprint. The stamp only changes when the toolchain,
 # flags, or OpenCV installation change; an unchanged stamp preserves
 # timestamps so up-to-date objects and MEX-files are not rebuilt.
-CONFIG_STAMP     := lib/.build-config
+CONFIG_STAMP     := $(OBJDIR)/.build-config
 CONFIG_OPENCV_ID := $(shell pkg-config --modversion $(PKG_CONFIG_OPENCV) 2>/dev/null)-$(shell pkg-config --variable=libdir $(PKG_CONFIG_OPENCV) 2>/dev/null)
 CONFIG_TEXT       = "$(MEX)" "$(CXXFLAGS)" "$(CXXSTD)" "$(LDFLAGS)" "$(WITH_CONTRIB)" "$(PKG_CONFIG_OPENCV)" "$(CONFIG_OPENCV_ID)"
 
@@ -146,10 +182,25 @@ SRCS1    := $(wildcard src/+cv/*.cpp) \
             $(wildcard src/+cv/+test/private/*.cpp)
 SRCS2    := $(wildcard opencv_contrib/src/+cv/*.cpp) \
             $(wildcard opencv_contrib/src/+cv/private/*.cpp)
-OBJECTS0 := $(subst src,lib,$(SRCS0:.cpp=.$(OBJEXT)))
-TARGETS0 := lib/libMxArray.$(LIBEXT)
-TARGETS1 := $(subst src/+cv,+cv,$(SRCS1:.cpp=.$(MEXEXT)))
-TARGETS2 := $(subst opencv_contrib/src/+cv,opencv_contrib/+cv,$(SRCS2:.cpp=.$(MEXEXT)))
+OBJECTS0 := $(patsubst opencv_contrib/src/%,$(OBJDIR)/contrib/%,$(patsubst src/%,$(OBJDIR)/%,$(SRCS0:.cpp=.$(OBJEXT))))
+TARGETS0 := $(OBJDIR)/libMxArray.$(LIBEXT)
+TARGETS1 := $(patsubst src/+cv/%,$(DIST)/+cv/%,$(SRCS1:.cpp=.$(MEXEXT)))
+TARGETS2 := $(patsubst opencv_contrib/src/+cv/%,$(DIST)/+cv/%,$(SRCS2:.cpp=.$(MEXEXT)))
+
+# help and class files, copied next to the MEX-files
+MFILES1  := $(wildcard src/+cv/*.m) $(wildcard src/+cv/+test/*.m)
+MFILES2  := $(wildcard opencv_contrib/src/+cv/*.m)
+MTARGETS1 := $(patsubst src/+cv/%,$(DIST)/+cv/%,$(MFILES1))
+MTARGETS2 := $(patsubst opencv_contrib/src/+cv/%,$(DIST)/+cv/%,$(MFILES2))
+
+# core and contrib share the output folder: a name in both would overwrite
+ifdef WITH_CONTRIB
+DUPLICATES := $(filter $(patsubst src/+cv/%,%,$(SRCS1) $(MFILES1)),\
+                       $(patsubst opencv_contrib/src/+cv/%,%,$(SRCS2) $(MFILES2)))
+ifneq (,$(strip $(DUPLICATES)))
+    $(error "In both core and opencv_contrib: $(DUPLICATES)")
+endif
+endif
 
 # search path for prerequisites of pattern rules
 # Note that VPATH/vpath are designed to find sources, not targets!
@@ -165,7 +216,7 @@ vpath %.cpp opencv_contrib/src/+cv/private
 endif
 
 # special targets
-.PHONY: all contrib clean doc test FORCE
+.PHONY: all contrib mfiles clean doc test print-dist FORCE
 .SUFFIXES: .cpp .$(OBJEXT) .$(LIBEXT) .$(MEXEXT)
 
 # Always evaluated, but the stamp is only replaced when its content changes,
@@ -177,13 +228,28 @@ $(CONFIG_STAMP): FORCE
 	@if [ -f $@ ] && cmp -s $@.tmp $@; then $(RM) $@.tmp; else mv -f $@.tmp $@; fi
 
 # main targets
-all: $(TARGETS1)
-contrib: $(TARGETS2)
+all: $(TARGETS1) $(MTARGETS1)
+contrib: $(TARGETS2) $(MTARGETS2)
+
+# the .m files only (the Docker build compiles first, then copies them)
+mfiles: $(MTARGETS1) $(if $(WITH_CONTRIB),$(MTARGETS2))
+
+print-dist:
+	@echo $(DIST)
+
+# .m files
+$(MTARGETS1): $(DIST)/+cv/%: src/+cv/%
+	@mkdir -p $(@D)
+	cp $< $@
+$(MTARGETS2): $(DIST)/+cv/%: opencv_contrib/src/+cv/%
+	@mkdir -p $(@D)
+	cp $< $@
 
 # MxArray objects
-lib/%.$(OBJEXT) \
-opencv_contrib/lib/%.$(OBJEXT) \
+$(OBJDIR)/%.$(OBJEXT) \
+$(OBJDIR)/contrib/%.$(OBJEXT) \
 : %.cpp $(HEADERS) $(CONFIG_STAMP)
+	@mkdir -p $(@D)
 ifdef WITH_OCTAVE
 	$(MEX_CXX_ENV) $(MEX) -c $(CXXFLAGS) -o $@ $<
 else
@@ -195,12 +261,11 @@ $(TARGETS0): $(OBJECTS0) $(CONFIG_STAMP)
 	$(AR) -crs $@ $(OBJECTS0)
 
 # MEX-files
-+cv/%.$(MEXEXT) \
-+cv/private/%.$(MEXEXT) \
-+cv/+test/private/%.$(MEXEXT) \
-opencv_contrib/+cv/%.$(MEXEXT) \
-opencv_contrib/+cv/private/%.$(MEXEXT) \
+$(DIST)/+cv/%.$(MEXEXT) \
+$(DIST)/+cv/private/%.$(MEXEXT) \
+$(DIST)/+cv/+test/private/%.$(MEXEXT) \
 : %.cpp $(TARGETS0) $(CONFIG_STAMP)
+	@mkdir -p $(@D)
 ifdef WITH_OCTAVE
 	tmp=${@:.$(MEXEXT)=}.tmp.$$$$; \
 	$(MEX_CXX_ENV) $(MEX) $(CXXFLAGS) -o $$tmp $< $(LDFLAGS) && \
@@ -216,16 +281,7 @@ endif
 
 # other targets
 clean:
-	$(RM) -r \
-        *.$(OBJEXT) \
-        lib/*.$(LIBEXT) lib/*.$(OBJEXT) \
-        lib/.build-config lib/.build-config.tmp \
-        +cv/*.$(MEXEXT) \
-        +cv/private/*.$(MEXEXT) \
-        +cv/+test/private/*.$(MEXEXT) \
-        opencv_contrib/lib/*.$(OBJEXT) \
-        opencv_contrib/+cv/*.$(MEXEXT) \
-        opencv_contrib/+cv/private/*.$(MEXEXT)
+	$(RM) -r $(DIST) $(OBJDIR) *.$(OBJEXT)
 
 doc:
 	doxygen Doxyfile
@@ -239,12 +295,10 @@ endif
 # Run from the repository root. Octave does not search the private folders of
 # a package, so they must be added to the path explicitly.
 TEST_CMD := \
-	root = pwd; addpath(root, [root '/test']); \
-	if $(TEST_CONTRIB), addpath([root '/opencv_contrib']); end, \
+	root = pwd; dist = '$(DIST)'; addpath(root, [root '/test'], dist); \
 	if exist('OCTAVE_VERSION', 'builtin'), \
 	crash_dumps_octave_core(false); more('off'); \
-	addpath([root '/+cv/private']); \
-	if $(TEST_CONTRIB), addpath([root '/opencv_contrib/+cv/private']); end, end, \
+	addpath([dist '/+cv/private']); end, \
 	[~,pass] = UnitTest('ContribModules',$(TEST_CONTRIB), 'Verbosity',2); \
 	exit(~pass);
 

@@ -8,13 +8,19 @@ function make(varargin)
 % in the project root. In Windows, the function takes an optional argument
 % to specify installed OpenCV path.
 %
+% The build never writes in the source tree. The `+cv` package (the `.m` and
+% the `.mex` files, core and contrib together) is made in
+% `dist/<interpreter>-<os>-<cpu>` (see `mexopencv.distdir`) and the
+% intermediate files in `build/obj-<interpreter>-<os>-<cpu>`.
+%
 % ## Options
 % * **opencv_path** string specifying the path to OpenCV installation.
 %   default `'C:\OpenCV\build'`
 % * **opencv_contrib** flag to indicate whether optional opencv modules are
 %   available or not. These can only be selected in OpenCV at compile-time.
 %   default `false`.
-% * __clean__ clean all compiled MEX files. default `false`
+% * __clean__ delete the output folder and the intermediate files of this
+%   platform. default `false`
 % * __test__ run all unit-tests. default `false`
 % * __dryrun__ dont actually run commands, just print them. default `false`
 % * __force__ Unconditionally build all files. default `false`
@@ -47,7 +53,7 @@ function make(varargin)
 %     mexopencv.make('extra','--jobs=2')           % instruct Make to execute N
 %                                                  % jobs in parallel (Unix only)
 %
-% See also: mex
+% See also: mex, mexopencv.distdir
 %
 
 % navigate to directory
@@ -94,6 +100,7 @@ else  % Windows
     for i=1:numel(files)
         if compile_needed(files(i).src, files(i).dst, opts)
             objs_rebuilt = true;
+            make_folder(fileparts(files(i).dst), opts);
             if ~mexopencv.isOctave()
                 cmd = sprintf('mex %s -c ''%s'' -outdir ''%s''', ...
                     mex_flags, files(i).src, fileparts(files(i).out));
@@ -114,16 +121,17 @@ else  % Windows
     end
     if ~mexopencv.isOctave()
         objs = strtrim(sprintf(' ''%s''',files.dst));
-        %objs = fullfile(mexopencv.root(),'lib',['*.' objext()]);
+        %objs = fullfile(obj_dir(),['*.' objext()]);
     else
         % Like the Makefile, link against a static library instead of listing
         % every object: the linker then only pulls the members a MEX-file
         % needs. Linking all objects fails with duplicate symbols, e.g.
         % toStruct(Ptr<Feature2D>) in both mexopencv_stitching and
         % mexopencv_videostab.
-        libdir = fullfile(mexopencv.root(), 'lib');
+        libdir = obj_dir();
         libfile = fullfile(libdir, 'libMxArray.a');
         if objs_rebuilt || ~exist(libfile, 'file')
+            make_folder(libdir, opts);
             archive_objects(libfile, {files.dst}, opts);
         end
         % GNU ld resolves a static library's undefined symbols only with
@@ -157,6 +165,7 @@ else  % Windows
         if compile_needed(files(i).src, files(i).dst, opts)
             % Build into a temporary name and install atomically. A failed
             % compile must never replace a previously valid MEX-file.
+            make_folder(fileparts(files(i).dst), opts);
             tmp_out = [files(i).out '.buildtmp'];
             tmp_mex = [tmp_out '.' mexext()];
             if ~opts.dryrun && exist(tmp_mex, 'file')
@@ -203,6 +212,9 @@ else  % Windows
         fprintf('%d file(s) failed to build:\n', numel(failed));
         fprintf('  %s\n', failed{:});
     end
+
+    % copy the help and class .m files next to the MEX files
+    copy_mfiles(opts);
 
     %HACK: Octave mex command leaves behind temporary obj files in current dir
     if ~opts.dryrun && mexopencv.isOctave()
@@ -261,44 +273,20 @@ end
 function target_clean(opts)
     %TARGET_CLEAN  make clean
     %
+    % The build outputs are in <root>/dist/<tag> and <root>/build/obj-<tag>:
+    % delete both folders.
 
-    % files to delete
-    del_cmds = {
-        fullfile('+cv', ['*.' mexext()]) ;
-        fullfile('+cv', '*.pdb') ;
-        fullfile('+cv', '*.idb') ;
-        fullfile('+cv', 'private', ['*.' mexext()]) ;
-        fullfile('+cv', 'private', '*.pdb') ;
-        fullfile('+cv', 'private', '*.idb') ;
-        fullfile('+cv', '+test', 'private', ['*.' mexext()]) ;
-        fullfile('+cv', '+test', 'private', '*.pdb') ;
-        fullfile('+cv', '+test', 'private', '*.idb') ;
-        fullfile('lib', '*.obj') ;
-        fullfile('lib', '*.o') ;
-        fullfile('lib', '*.lib') ;
-        fullfile('lib', '*.a') ;
-        fullfile('lib', '*.pdb') ;
-        fullfile('lib', '*.idb')
-    };
-    if opts.opencv_contrib
-        del_cmds = [del_cmds ; ...
-            fullfile('opencv_contrib', '+cv', ['*.' mexext()]) ; ...
-            fullfile('opencv_contrib', '+cv', '*.pdb') ; ...
-            fullfile('opencv_contrib', '+cv', '*.idb') ; ...
-            fullfile('opencv_contrib', '+cv', 'private', ['*.' mexext()]) ; ...
-            fullfile('opencv_contrib', '+cv', 'private', '*.pdb') ; ...
-            fullfile('opencv_contrib', '+cv', 'private', '*.idb') ;
-            fullfile('opencv_contrib', 'lib', '*.obj') ;
-            fullfile('opencv_contrib', 'lib', '*.o') ...
-        ];
-    end
-
-    % delete files
+    dirs = {mexopencv.distdir(), obj_dir()};
     if opts.verbose > 0, fprintf('Cleaning all generated files...\n'); end
-    for i=1:numel(del_cmds)
-        cmd = fullfile(mexopencv.root(), del_cmds{i});
-        if opts.verbose > 0, disp(cmd); end
-        if ~opts.dryrun, delete(cmd); end
+    for i=1:numel(dirs)
+        if opts.verbose > 0, disp(dirs{i}); end
+        if ~opts.dryrun && exist(dirs{i}, 'dir')
+            [ok, msg] = rmdir(dirs{i}, 's');
+            if ~ok
+                error('mexopencv:make', ...
+                    'Failed to delete "%s": %s', dirs{i}, msg);
+            end
+        end
     end
 end
 
@@ -307,6 +295,10 @@ function target_test(opts)
     %
 
     if opts.verbose > 0, fprintf('Running unit-tests...\n'); end
+    addpath(mexopencv.distdir());
+    if mexopencv.isOctave()
+        addpath(fullfile(mexopencv.distdir(), '+cv', 'private'));
+    end
     cd(fullfile(mexopencv.root(),'test'));
     if ~opts.dryrun
         UnitTest(...
@@ -717,6 +709,26 @@ function files = prepare_source_files(dir_src, src_ext, dir_dst, dst_ext)
     files = struct('name',names, 'src',srcs, 'dst',dsts, 'out',outs);
 end
 
+function d = obj_dir()
+    %OBJ_DIR  Folder of the intermediate files (objects, libMxArray.a)
+    %
+    % Same tag as the output folder: build/obj-<tag>
+
+    [~, tag] = mexopencv.distdir();
+    d = fullfile(mexopencv.root(), 'build', ['obj-' tag]);
+end
+
+function make_folder(d, opts)
+    %MAKE_FOLDER  Create a folder (and its parents) unless in a dry-run
+
+    if ~opts.dryrun && exist(d, 'dir') ~= 7
+        [ok, msg] = mkdir(d);
+        if ~ok
+            error('mexopencv:make', 'Failed to create "%s": %s', d, msg);
+        end
+    end
+end
+
 function files = collect_mxarray_files(opts)
     %COLLECT_MXARRAY_FILES  Collect all source files for MxArray library
     %
@@ -726,13 +738,13 @@ function files = collect_mxarray_files(opts)
     % MCVROOT\src\*.cpp
     files{end+1} = prepare_source_files(...
         fullfile(mexopencv.root(),'src'), 'cpp', ...
-        fullfile(mexopencv.root(),'lib'), objext());
+        obj_dir(), objext());
 
     if opts.opencv_contrib
         % MCVROOT\opencv_contrib\src\*.cpp
         files{end+1} = prepare_source_files(...
             fullfile(mexopencv.root(),'opencv_contrib','src'), 'cpp', ...
-            fullfile(mexopencv.root(),'opencv_contrib','lib'), objext());
+            fullfile(obj_dir(),'contrib'), objext());
     end
 
     % all combined as an array of structs
@@ -742,38 +754,96 @@ end
 function files = collect_mex_files(opts)
     %COLLECT_MEX_FILES  Collect all source files to be compiled into MEX
     %
+    % The core and the contrib MEX files go to the same folders of the
+    % output tree (dist/<tag>/+cv).
 
+    dist = mexopencv.distdir();
     files = {};
 
     % MCVROOT\src\+cv\*.cpp
     files{end+1} = prepare_source_files(...
         fullfile(mexopencv.root(),'src','+cv'), 'cpp', ...
-        fullfile(mexopencv.root(),'+cv'), mexext());
+        fullfile(dist,'+cv'), mexext());
 
     % MCVROOT\src\+cv\private\*.cpp
     files{end+1} = prepare_source_files(...
         fullfile(mexopencv.root(),'src','+cv','private'), 'cpp', ...
-        fullfile(mexopencv.root(),'+cv','private'), mexext());
+        fullfile(dist,'+cv','private'), mexext());
 
     % MCVROOT\src\+cv\+test\private\*.cpp
     files{end+1} = prepare_source_files(...
         fullfile(mexopencv.root(),'src','+cv','+test','private'), 'cpp', ...
-        fullfile(mexopencv.root(),'+cv','+test','private'), mexext());
+        fullfile(dist,'+cv','+test','private'), mexext());
 
     if opts.opencv_contrib
         % MCVROOT\opencv_contrib\src\+cv\*.cpp
         files{end+1} = prepare_source_files(...
             fullfile(mexopencv.root(),'opencv_contrib','src','+cv'), 'cpp', ...
-            fullfile(mexopencv.root(),'opencv_contrib','+cv'), mexext());
+            fullfile(dist,'+cv'), mexext());
 
         % MCVROOT\opencv_contrib\src\+cv\private\*.cpp
         files{end+1} = prepare_source_files(...
             fullfile(mexopencv.root(),'opencv_contrib','src','+cv','private'), 'cpp', ...
-            fullfile(mexopencv.root(),'opencv_contrib','+cv','private'), mexext());
+            fullfile(dist,'+cv','private'), mexext());
     end
 
     % all combined as an array of structs
     files = [files{:}];
+
+    % a name built twice would silently overwrite one MEX-file
+    dsts = {files.dst};
+    [~, ia] = unique(dsts);
+    if numel(ia) ~= numel(dsts)
+        dup = dsts; dup(ia) = [];
+        error('mexopencv:make', ...
+            'MEX-file(s) in both core and opencv_contrib: %s', ...
+            strjoin(dup, ', '));
+    end
+end
+
+function copy_mfiles(opts)
+    %COPY_MFILES  Copy the .m files of the package to the output tree
+    %
+    % src/+cv/*.m (and opencv_contrib/src/+cv/*.m with contrib) go to
+    % dist/<tag>/+cv, so that "help cv.add" finds the text next to the MEX-file.
+    % The .m_ files (disabled wrappers) are not copied.
+
+    dist = mexopencv.distdir();
+    srcdirs = {fullfile(mexopencv.root(),'src','+cv')};
+    if opts.opencv_contrib
+        srcdirs{end+1} = fullfile(mexopencv.root(),'opencv_contrib','src','+cv');
+    end
+    sub = {'', fullfile('+test')};
+    seen = {};
+    for i=1:numel(srcdirs)
+        for k=1:numel(sub)
+            f = dir(fullfile(srcdirs{i}, sub{k}, '*.m'));
+            f = f(~cellfun(@isempty, regexp({f.name}, '\.m$', 'once')));
+            f = f(~[f.isdir]);
+            for j=1:numel(f)
+                rel = fullfile(sub{k}, f(j).name);
+                if any(strcmp(rel, seen))
+                    error('mexopencv:make', ...
+                        '%s is in both core and opencv_contrib', rel);
+                end
+                seen{end+1} = rel; %#ok<AGROW>
+                src = fullfile(srcdirs{i}, rel);
+                dst = fullfile(dist, '+cv', rel);
+                if compile_needed(src, dst, opts)
+                    if opts.verbose > 1, fprintf('Copy "%s"\n', src); end
+                    if opts.dryrun, continue; end
+                    make_folder(fileparts(dst), opts);
+                    % the destination is the folder: copyfile of Octave on
+                    % Windows (xcopy) asks whether a file name is a file
+                    [ok, msg] = copyfile(src, fileparts(dst), 'f');
+                    if ~ok
+                        error('mexopencv:make', ...
+                            'Failed to copy "%s": %s', src, msg);
+                    end
+                end
+            end
+        end
+    end
 end
 
 function check_path_opencv(opts)
@@ -804,37 +874,31 @@ end
 function check_path_mexopencv(opts)
     %CHECK_PATH_MEXOPENCV  check mexopencv is on MATLAB search path
     %
+    % Two folders are needed: the repository root (+mexopencv, test data, ...)
+    % and the output folder dist/<tag> (the +cv package). Octave also needs
+    % dist/<tag>/+cv/private for the MEX back ends of the classes.
+    %
     % See also: path, addpath
     %
 
-    % check MATLAB search path
     C = textscan(path(), '%s', 'Delimiter',pathsep());
-    if ~any(strcmpi(mexopencv.root(), C{1}))
-        % reminder
-        if opts.verbose > 0
-            disp('To use mexopencv, add its root folder to MATLAB search path.');
-            fprintf(' addpath(''%s'')\n', mexopencv.root());
-        end
-
-        % add mexopencv to path temporarily for this session
-        if ~opts.dryrun
-            addpath(mexopencv.root(), '-end');
-        end
+    wanted = {mexopencv.root(), mexopencv.distdir()};
+    if mexopencv.isOctave()
+        wanted{end+1} = fullfile(mexopencv.distdir(), '+cv', 'private');
     end
-
-    % same for contrib modules
-    if opts.opencv_contrib
-        mcv_contrib = fullfile(mexopencv.root(),'opencv_contrib');
-        if ~any(strcmpi(mcv_contrib, C{1}))
+    for i=1:numel(wanted)
+        if ~any(strcmpi(wanted{i}, C{1}))
             % reminder
             if opts.verbose > 0
-                disp('To enable opencv_contrib, add it to MATLAB search path.');
-                fprintf(' addpath(''%s'')\n', mcv_contrib);
+                if i == 1
+                    disp('To use mexopencv, add these folders to the search path.');
+                end
+                fprintf(' addpath(''%s'')\n', wanted{i});
             end
 
-            % add contrib to path temporarily for this session
-            if ~opts.dryrun
-                addpath(mcv_contrib, '-end');
+            % add it temporarily for this session
+            if ~opts.dryrun && exist(wanted{i}, 'dir') == 7
+                addpath(wanted{i}, '-end');
             end
         end
     end

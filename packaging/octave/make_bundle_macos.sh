@@ -6,7 +6,9 @@
 # packaging/matlab. It does not build anything: build mexopencv first
 # (see README.md), then run this script. It stages
 #
-#     +cv/, +mexopencv/, opencv_contrib/+cv/   the .m files and the .mex files
+#     +cv/, +mexopencv/                        the .m files and the .mex files
+#                                              (core and contrib; +cv comes
+#                                              from dist/octave-macos-<cpu>)
 #     lib/                                     the OpenCV libraries
 #     mexopencv_setup.m, Contents.m, LICENSE, README.md, BUILD_INFO.txt
 #
@@ -22,6 +24,8 @@
 # Environment:
 #   PKG_CONFIG_OPENCV  pkg-config package name (default: opencv5)
 #   OUT_DIR            output directory (default: packaging/octave/dist)
+#   DIST_DIR           the mexopencv build output, with its +cv folder
+#                      (default: dist/octave-macos-<cpu>)
 #
 # Usage: packaging/octave/make_bundle_macos.sh
 
@@ -29,7 +33,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-DIST="$ROOT/build/dist"
+DIST="$ROOT/build/dist"      # OpenCV's install prefix
 PKG="${PKG_CONFIG_OPENCV:-opencv5}"
 OUT_DIR="${OUT_DIR:-$HERE/dist}"
 
@@ -45,12 +49,23 @@ CV_VERSION="$(pkg-config --modversion "$PKG")" || die "pkg-config package '$PKG'
 OCT_VERSION="$(octave-config -v)"
 ARCH="$(uname -m)"
 NAME="mexopencv-$CV_VERSION-octave-$OCT_VERSION-macos-$ARCH"
+# the tag is the one of the Makefile and mexopencv.distdir()
+DIST_DIR="${DIST_DIR:-$ROOT/dist/octave-macos-$ARCH}"
 
 # the build must exist: Octave MEX files for the core and the contrib modules
-n_core=$(find "$ROOT/+cv" -maxdepth 1 -name '*.mex' | wc -l | tr -d ' ')
-n_contrib=$(find "$ROOT/opencv_contrib/+cv" -maxdepth 1 -name '*.mex' | wc -l | tr -d ' ')
-[ "$n_core" -gt 0 ] || die "no MEX files in +cv/. Build mexopencv first (see README.md)"
-[ "$n_contrib" -gt 0 ] || die "no MEX files in opencv_contrib/+cv/. Build with WITH_CONTRIB=1"
+# (the core and the contrib files are in the same folder: count each from its sources)
+[ -d "$DIST_DIR/+cv" ] || die "$DIST_DIR/+cv not found. Build mexopencv first (see README.md)"
+count_built() {  # <folder with the .cpp sources>
+    local n=0 cpp
+    for cpp in "$1"/*.cpp; do
+        [ ! -f "$DIST_DIR/+cv/$(basename "$cpp" .cpp).mex" ] || n=$((n + 1))
+    done
+    echo "$n"
+}
+n_core=$(count_built "$ROOT/src/+cv")
+n_contrib=$(count_built "$ROOT/opencv_contrib/src/+cv")
+[ "$n_core" -gt 0 ] || die "no MEX files in $DIST_DIR/+cv. Build mexopencv first (see README.md)"
+[ "$n_contrib" -gt 0 ] || die "no opencv_contrib MEX files in $DIST_DIR/+cv. Build with WITH_CONTRIB=1"
 for lib in libopencv_world.501.dylib libopencv_img_hash.501.dylib; do
     [ -f "$DIST/lib/$lib" ] || die "$DIST/lib/$lib not found (build OpenCV first)"
 done
@@ -58,7 +73,7 @@ done
 STAGE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/mexopencv-bundle.XXXXXX")"
 trap 'rm -rf "$STAGE_ROOT"' EXIT
 STAGE="$STAGE_ROOT/$NAME"
-mkdir -p "$STAGE/lib" "$STAGE/opencv_contrib" "$OUT_DIR"
+mkdir -p "$STAGE/lib" "$OUT_DIR"
 
 echo "Staging $NAME ($n_core core + $n_contrib contrib MEX files)"
 
@@ -67,9 +82,8 @@ copy_pkg() {  # <source dir> <destination dir>
     rsync -a --exclude='+test/' --include='*/' --include='*.m' --include='*.mex' \
         --exclude='*' "$1/" "$2/"
 }
-copy_pkg "$ROOT/+cv"                  "$STAGE/+cv"
+copy_pkg "$DIST_DIR/+cv"              "$STAGE/+cv"
 copy_pkg "$ROOT/+mexopencv"           "$STAGE/+mexopencv"
-copy_pkg "$ROOT/opencv_contrib/+cv"   "$STAGE/opencv_contrib/+cv"
 cp "$ROOT/Contents.m" "$ROOT/LICENSE" "$ROOT/README.md" "$HERE/mexopencv_setup.m" "$STAGE/"
 
 # OpenCV libraries, as real files under their install names

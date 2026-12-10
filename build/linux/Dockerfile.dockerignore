@@ -8,6 +8,8 @@ build/opencv-build
 build/dist
 build/.venv
 build/docker-out
+build/obj-*
+dist
 packaging/octave/dist
 doc/html
 **/*.mex

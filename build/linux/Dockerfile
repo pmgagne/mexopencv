@@ -10,8 +10,12 @@
 #                 with the local patches of build/patches applied
 #   opencv        OpenCV built and installed to /opt/opencv
 #   mex           the core and contrib MEX files, built with the Makefile
-#   tests         the unit test suite, run against the MEX files
-#   artifacts     (scratch) OpenCV install + MEX files, for --output
+#                 (dist/octave-linux-x86_64/+cv, without the .m files, so that a
+#                 change of a help text does not rebuild them)
+#   repo          the whole repository on top of it, and the .m files copied
+#                 to dist/
+#   tests         the unit test suite, run against dist/
+#   artifacts     (scratch) OpenCV install + dist/, for --output
 #   test-results  (scratch) the test log and its Totals, for --output
 #   package       the Octave package (pkg install), installed and tested
 #   package-out   (scratch) the package tarball, for --output
@@ -122,11 +126,10 @@ WORKDIR /src
 # the MEX files.
 COPY Makefile ./
 COPY include/ include/
-COPY src/ src/
+COPY --exclude=**/*.m src/ src/
 COPY opencv_contrib/include/ opencv_contrib/include/
-COPY opencv_contrib/src/ opencv_contrib/src/
-RUN mkdir -p lib opencv_contrib/lib +cv/private +cv/+test/private opencv_contrib/+cv/private \
- && find Makefile include src opencv_contrib -type f \( -name Makefile -o -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) -exec sed -i 's/\r$//' {} +
+COPY --exclude=**/*.m opencv_contrib/src/ opencv_contrib/src/
+RUN find Makefile include src opencv_contrib -type f \( -name Makefile -o -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) -exec sed -i 's/\r$//' {} +
 # The Octave image installs to /usr, which is the default of the Makefile.
 RUN set -eu; \
     jobs="$JOBS"; [ "$jobs" -gt 0 ] || jobs="$(nproc)"; \
@@ -134,7 +137,8 @@ RUN set -eu; \
     make -j"$jobs" WITH_OCTAVE=1 WITH_CONTRIB=1 CXXFLAGS=-std=c++17 all contrib
 
 # ---------------------------------------------------------------------------
-# The whole repository, on top of the built MEX files.
+# The whole repository, on top of the built MEX files, with the .m files copied
+# next to them: /src/dist/octave-linux-x86_64 is then the complete build output.
 FROM mex AS repo
 COPY . /src/
 # Line endings of the source files (a Windows checkout has CRLF). Only files of
@@ -142,17 +146,19 @@ COPY . /src/
 # bytes that must stay (grep -I does not detect it as binary).
 RUN find . -type f \( -name Makefile -o -name '*.m' -o -name '*.cpp' -o -name '*.hpp' -o -name '*.h' -o -name '*.sh' \) \
         -not -path './.git/*' -exec sed -i 's/\r$//' {} +
+RUN make WITH_OCTAVE=1 WITH_CONTRIB=1 mfiles
 
 # ---------------------------------------------------------------------------
 FROM repo AS tests
 RUN mkdir -p /out
 # Judge the run by its Totals, not by the exit code. TestBuild* run `make`
-# in the repository and would rewrite lib/ and +cv/. The log is the artefact:
+# in the repository and would rebuild dist/. The log is the artefact:
 # the step does not fail on test failures.
 RUN status=0; \
     octave-cli --no-gui --no-init-file --no-history --quiet --eval "\
         root = pwd; \
-        addpath(root, [root '/opencv_contrib'], [root '/test'], [root '/+cv/private'], [root '/opencv_contrib/+cv/private']); \
+        dist = [root '/dist/octave-linux-x86_64']; \
+        addpath(root, [root '/test'], dist, [dist '/+cv/private']); \
         crash_dumps_octave_core(false); more('off'); \
         [~, ok] = UnitTest('ContribModules', true, 'MatchPattern', '^(?!TestBuild).', 'LogFile', '', 'XUnitFile', '', 'Verbosity', 2); \
         exit(~ok);" > /out/tests.log 2>&1 || status=$?; \
@@ -160,17 +166,14 @@ RUN status=0; \
     { grep -A2 -E '^Totals:' /out/tests.log || echo 'Totals not found: the run did not finish'; } > /out/RESULT.txt
 
 # ---------------------------------------------------------------------------
-FROM mex AS staging
+FROM repo AS staging
 ARG OPENCV_REV
 ARG CONTRIB_REV
 ARG NONFREE=OFF
 RUN set -eu; \
-    mkdir -p /out/mex/+cv/private /out/mex/opencv_contrib/+cv/private; \
-    cp /src/+cv/*.mex /out/mex/+cv/; \
-    cp /src/+cv/private/*.mex /out/mex/+cv/private/; \
-    cp /src/opencv_contrib/+cv/*.mex /out/mex/opencv_contrib/+cv/; \
-    cp /src/opencv_contrib/+cv/private/*.mex /out/mex/opencv_contrib/+cv/private/; \
-    cp /src/lib/libMxArray.a /out/mex/; \
+    mkdir -p /out/dist /out/build/obj-octave-linux-x86_64; \
+    cp -a /src/dist/octave-linux-x86_64 /out/dist/; \
+    cp /src/build/obj-octave-linux-x86_64/libMxArray.a /out/build/obj-octave-linux-x86_64/; \
     { echo "OpenCV:   $(pkg-config --modversion opencv5) (rev $OPENCV_REV)"; \
       echo "contrib:  rev $CONTRIB_REV"; \
       echo "non-free: $NONFREE"; \
