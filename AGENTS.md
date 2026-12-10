@@ -32,17 +32,17 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
   `+cv/resize.mex`. Keep the same configuration flags.
 - Plain `make` selects MATLAB, not Octave. The Octave Makefile defaults
   to `/usr/bin/mkoctfile`; override `MEX` for Homebrew installations.
-- `bash build/check_toolchain.sh` checks the local OpenCV/Octave link.
-- `build/build_opencv_macos.sh` deletes `build/opencv-build` and
+- `bash build/macos/check_toolchain.sh` checks the local OpenCV/Octave link.
+- `build/macos/build_opencv.sh` deletes `build/opencv-build` and
   `build/dist` before rebuilding. Do not run it as routine verification.
-- `build/build_mex_macos.sh` contains legacy toolchain settings; verify
+- `build/macos/build_mex.sh` contains legacy toolchain settings; verify
   against the current Makefile.
-- `build/build_opencv_macos.sh` applies the patches in
+- `build/macos/build_opencv.sh` applies the patches in
   `build/patches/opencv_contrib` to the pinned contrib submodule (through
   `build/apply_patches.sh`). Do not edit `build/contrib` in place: this
   repository does not record those edits. Add or change a patch file, and
   rebuild OpenCV.
-- Binary packages are made by `packaging/octave/make_bundle.sh` (Octave
+- Binary packages are made by `packaging/octave/make_bundle_macos.sh` (Octave
   bundle) and the MATLAB projects in `packaging/matlab/`.
 - `img_hash` may require its separate library even with `opencv_world`;
   the Makefile detects and adds it.
@@ -52,7 +52,7 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
 - Octave for Windows is MinGW-w64: build OpenCV and the MEX files with the
   `g++` bundled in `<Octave>\mingw64\bin`. No MSVC, no external MSYS2/MinGW
   toolchain, no prebuilt OpenCV.
-- OpenCV: `powershell -File build\build_opencv_win64_octave.ps1` (Ninja and
+- OpenCV: `powershell -File build\windows\build_opencv_octave.ps1` (Ninja and
   Python from `build/.venv`, made with uv; `-Clean` starts over). Install
   layout: `build/dist/x64/mingw/{bin,lib}`, library `libopencv_world510`.
 - MEX files: use `mexopencv.make('opencv_contrib', true, 'progress', false,
@@ -64,7 +64,7 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
 
 ## Linux (Docker)
 
-- `build/docker/build_linux.sh [--nonfree] [--test]` runs `build/docker/Dockerfile.linux`
+- `build/linux/build.sh [--nonfree] [--test]` runs `build/linux/Dockerfile`
   on the `gnuoctave/octave:11.3.0` image (Ubuntu 26.04, amd64 only, pinned by
   digest). Run it on Linux, macOS or in WSL, not in Git Bash.
 - OpenCV comes from GitHub at the commits recorded for the submodules

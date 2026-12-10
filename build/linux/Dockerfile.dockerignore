@@ -1,4 +1,4 @@
-# Context of build/docker/Dockerfile.linux: the repository root, without what
+# Context of build/linux/Dockerfile: the repository root, without what
 # the build regenerates and without the (large) OpenCV sources, which the
 # Dockerfile fetches at the pinned revisions.
 .git

@@ -5,7 +5,7 @@
 # Makes a real Octave package, installable with "pkg install", from the MEX
 # files built in this repository. It builds nothing: build OpenCV and mexopencv
 # first (see README.md, "Build on Linux with Octave, in Docker"; the Docker
-# build runs this script, see build/docker/build_linux.sh --package).
+# build runs this script, see build/linux/build.sh --package).
 #
 # Layout, following the Octave manual ("Creating Packages"):
 #

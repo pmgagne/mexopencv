@@ -3,7 +3,7 @@
     Package the built Octave MEX files for Windows as a relocatable zip.
 
 .DESCRIPTION
-    Windows counterpart of make_bundle.sh. It does not build anything: build
+    Windows counterpart of make_bundle_macos.sh. It does not build anything: build
     OpenCV and mexopencv first (see README.md, "Build on Windows with Octave"),
     then run this script. It stages
 

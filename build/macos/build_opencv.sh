@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
-# build_opencv_macos.sh  Build OpenCV 5.1.0 + opencv_contrib for mexopencv on macOS.
+# build/macos/build_opencv.sh  Build OpenCV 5.1.0 + opencv_contrib for mexopencv on macOS.
 #
-# Usage:  ./build_opencv_macos.sh [extra cmake args...]
+# Usage:  build/macos/build_opencv.sh [extra cmake args...]
 #
-# Layout (relative to this script's directory):
+# Layout (relative to build/, the parent of this script's directory):
 #   opencv/        OpenCV source tree        (git submodule, tag 5.1.0)
 #   contrib/       opencv_contrib source     (git submodule, tag 5.1.0)
 #   opencv-build/  CMake build tree          (generated)
@@ -14,11 +14,11 @@
 
 set -euo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OPENCV_SRC="$HERE/opencv"
-CONTRIB_SRC="$HERE/contrib"
-BUILD_DIR="$HERE/opencv-build"
-DIST_DIR="$HERE/dist"
+BUILD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OPENCV_SRC="$BUILD/opencv"
+CONTRIB_SRC="$BUILD/contrib"
+BUILD_DIR="$BUILD/opencv-build"
+DIST_DIR="$BUILD/dist"
 
 JOBS="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
 
@@ -34,7 +34,7 @@ fi
 
 # local fixes for the pinned opencv_contrib (see build/patches/opencv_contrib
 # and KNOWN_ISSUES.md); stops if the upstream code no longer matches a patch
-"$HERE/apply_patches.sh" "$CONTRIB_SRC"
+"$BUILD/apply_patches.sh" "$CONTRIB_SRC"
 
 # fresh configure/build/install trees
 rm -rf "$BUILD_DIR" "$DIST_DIR"

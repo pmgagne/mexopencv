@@ -40,7 +40,7 @@ Remaining risk: ...
 - One finding or lot per invocation. Do not batch unrelated fixes.
 - Preserve uncommitted user work. Start with `git status --short` and never reset, delete, or overwrite unrelated changes.
 - Do not modify `build/opencv` or `build/contrib` submodules or generated files.
-- Do not run `build/build_opencv_macos.sh` (it deletes `build/opencv-build` and `build/dist`).
+- Do not run `build/macos/build_opencv.sh` (it deletes `build/opencv-build` and `build/dist`).
 - Do not commit, push, or download models/datasets.
 - Run crash-prone argument, memory, and callback checks in an isolated Octave process with a timeout.
 - If the fix needs a contract decision or a prerequisite you cannot satisfy, stop and explain the blocker instead of guessing.

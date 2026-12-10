@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# build_linux.sh  Build OpenCV 5.1.0 + the mexopencv MEX files for Linux in a
-#                 Docker container (build/docker/Dockerfile.linux).
+# build.sh  Build OpenCV 5.1.0 + the mexopencv MEX files for Linux in a
+#           Docker container (build/linux/Dockerfile).
 #
-# Usage: build/docker/build_linux.sh [--nonfree] [--test] [--package] [--jobs N] [--no-cache] [--out DIR]
+# Usage: build/linux/build.sh [--nonfree] [--test] [--package] [--jobs N] [--no-cache] [--out DIR]
 #
 #   --nonfree   build the patented OpenCV algorithms (SURF, BM3D, TonemapDurand).
 #               Off by default; the result must not be redistributed.
@@ -77,7 +77,7 @@ build() {  # <target> <output dir>
     mkdir -p "$2"
     DOCKER_BUILDKIT=1 docker build \
         --platform linux/amd64 \
-        --file "$HERE/Dockerfile.linux" \
+        --file "$HERE/Dockerfile" \
         --build-arg OPENCV_REV="$OPENCV_REV" \
         --build-arg CONTRIB_REV="$CONTRIB_REV" \
         --build-arg NONFREE="$NONFREE" \

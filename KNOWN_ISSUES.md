@@ -56,7 +56,7 @@ response stays -1, so it is removed from the result like any keypoint that
 is not a corner. The wrapper and the test are unchanged.
 
 `build/apply_patches.sh` applies it to `build/contrib`. The Windows script
-and `build_opencv_macos.sh` run it before configuring. It only takes effect
+and `build/macos/build_opencv.sh` run it before configuring. It only takes effect
 after OpenCV is rebuilt and installed into `build/dist`.
 
 #### Removing the fix
@@ -91,7 +91,7 @@ fail to link on any platform.
 ### Windows build notes
 
 - `windres` does not quote include paths, and Octave is installed under
-  `C:\Program Files`. `build_opencv_win64_octave.ps1` sets
+  `C:\Program Files`. `build/windows/build_opencv_octave.ps1` sets
   `OPENCV_VS_VERSIONINFO_SKIP_GENERATION=ON`: the OpenCV DLLs have no version
   resource (file properties only).
 - On Windows, `dir('*.cpp')` also matches 8.3 short names, so a disabled
@@ -193,14 +193,14 @@ sets (`makePtr<BasicRetinaFilter>(h, w, 3)`):
 
 - `build/patches/opencv_contrib/0001-bioinspired-retinafasttonemapping-table-size.patch`
 - `build/apply_patches.sh` applies every patch in that directory to
-  `build/contrib`. `build_opencv_macos.sh` runs it before configuring.
+  `build/contrib`. `build/macos/build_opencv.sh` runs it before configuring.
 - The script is idempotent: a patch that is already applied is skipped. If
   neither the patch nor its reverse applies (upstream changed the code
   around it), it stops with an error. Then check whether upstream fixed the
   bug (delete the patch, and this section) or update the patch.
 
 The patch only takes effect after OpenCV is rebuilt and installed into
-`build/dist` (`build/build_opencv_macos.sh`, which also deletes
+`build/dist` (`build/macos/build_opencv.sh`, which also deletes
 `build/opencv-build` and `build/dist`). Until then the installed
 `libopencv_world` still overflows. Verified outside the full build: a
 standalone program built from the patched `retinafasttonemapping.cpp` runs

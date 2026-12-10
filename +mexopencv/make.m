@@ -843,7 +843,7 @@ end
 function p = default_opencv_path()
     %DEFAULT_OPENCV_PATH  OpenCV install prefix used when none is given
     %
-    % Prefers the OpenCV built by build/build_opencv_win64_octave.ps1
+    % Prefers the OpenCV built by build/windows/build_opencv_octave.ps1
     % (build/dist), otherwise the conventional C:\opencv\build.
     %
 

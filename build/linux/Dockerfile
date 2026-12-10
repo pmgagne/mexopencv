@@ -2,7 +2,7 @@
 #
 # Linux build of OpenCV 5.1.0 + mexopencv (Octave MEX files), inside Docker.
 #
-# Build context: the repository root. Use build/docker/build_linux.sh, which
+# Build context: the repository root. Use build/linux/build.sh, which
 # passes the build arguments below; the stages are:
 #
 #   base          Octave image + the libraries OpenCV needs
@@ -46,7 +46,7 @@ FROM base AS sources
 ARG OPENCV_REV
 ARG CONTRIB_REV
 RUN test -n "$OPENCV_REV" && test -n "$CONTRIB_REV" \
- || { echo "error: pass --build-arg OPENCV_REV=... CONTRIB_REV=... (use build/docker/build_linux.sh)" >&2; exit 1; }
+ || { echo "error: pass --build-arg OPENCV_REV=... CONTRIB_REV=... (use build/linux/build.sh)" >&2; exit 1; }
 RUN set -eu; \
     fetch() { \
         git init -q "$2" && cd "$2" \
@@ -72,7 +72,7 @@ ARG JOBS=0
 RUN case "$NONFREE" in ON|OFF) ;; *) echo "error: NONFREE must be ON or OFF" >&2; exit 1;; esac
 
 # The CMake build tree is a BuildKit cache: a failed or modified build resumes
-# instead of starting over. Same options as build_opencv_macos.sh, except for
+# instead of starting over. Same options as build/macos/build_opencv.sh, except for
 # the windowing toolkits (not needed, and they would add runtime dependencies).
 # WITH_LAPACK=OFF: the Octave image ships an OpenBLAS with 64-bit integers
 # (Octave is built with --enable-64) under the usual symbol names. OpenCV would

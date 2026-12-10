@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# make_bundle.sh  Package the built Octave MEX files as a relocatable tarball.
+# make_bundle_macos.sh  Package the built Octave MEX files as a relocatable tarball.
 #
 # This is the Octave counterpart of the MATLAB toolbox projects in
 # packaging/matlab. It does not build anything: build mexopencv first
@@ -23,7 +23,7 @@
 #   PKG_CONFIG_OPENCV  pkg-config package name (default: opencv5)
 #   OUT_DIR            output directory (default: packaging/octave/dist)
 #
-# Usage: packaging/octave/make_bundle.sh
+# Usage: packaging/octave/make_bundle_macos.sh
 
 set -euo pipefail
 

@@ -3,7 +3,7 @@
     Build OpenCV 5.1.0 + opencv_contrib for mexopencv with GNU Octave on Windows.
 
 .DESCRIPTION
-    Windows counterpart of build_opencv_macos.sh. Octave for Windows is a
+    Windows counterpart of build/macos/build_opencv.sh. Octave for Windows is a
     MinGW-w64 build, so OpenCV MUST be compiled with the g++ bundled with
     Octave (same C++ ABI and runtime as the MEX files that mkoctfile builds).
     Do not use MSVC or an external MSYS2/MinGW toolchain for this.
@@ -11,7 +11,7 @@
     Tools: g++, cmake and pkg-config come from Octave. Ninja and the Python
     interpreter used by CMake come from a local uv environment (build/.venv).
 
-    Layout (relative to this script's directory):
+    Layout (relative to the build folder, the parent of this script's folder):
       opencv/        OpenCV source tree        (git submodule)
       contrib/       opencv_contrib source     (git submodule)
       opencv-build/  CMake build tree          (generated)
@@ -43,9 +43,9 @@
     Extra arguments forwarded to the CMake configure step.
 
 .EXAMPLE
-    powershell -File build\build_opencv_win64_octave.ps1
-    powershell -File build\build_opencv_win64_octave.ps1 -NonFree
-    powershell -File build\build_opencv_win64_octave.ps1 -CMakeArgs '-DBUILD_opencv_world=OFF'
+    powershell -File build\windows\build_opencv_octave.ps1
+    powershell -File build\windows\build_opencv_octave.ps1 -NonFree
+    powershell -File build\windows\build_opencv_octave.ps1 -CMakeArgs '-DBUILD_opencv_world=OFF'
 #>
 [CmdletBinding()]
 param(
@@ -67,7 +67,8 @@ function Invoke-Native {
     }
 }
 
-$here = $PSScriptRoot
+# the build folder: the parent of the folder of this script
+$here = Split-Path $PSScriptRoot -Parent
 $opencvSrc = Join-Path $here 'opencv'
 $contribSrc = Join-Path $here 'contrib'
 $buildDir = Join-Path $here 'opencv-build'

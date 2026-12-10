@@ -70,7 +70,7 @@ This is the tested configuration. Run all commands from the repository root.
 3. Build OpenCV 5.1.0 and install it into `build/dist`:
 
     ```sh
-    (cd build && ./build_opencv_macos.sh)
+    build/macos/build_opencv.sh
     ```
 
     The script applies the patches in `build/patches/opencv_contrib` to the
@@ -112,7 +112,7 @@ Notes:
 - Plain `make` builds for MATLAB. `WITH_OCTAVE=1` selects Octave. The Octave
   Makefile defaults to `/usr/bin/mkoctfile`, which Homebrew does not provide,
   so pass `MEX='mkoctfile --mex'`.
-- `bash build/check_toolchain.sh` checks that the installed OpenCV and Octave
+- `bash build/macos/check_toolchain.sh` checks that the installed OpenCV and Octave
   link together. Run it before step 4 if the build fails.
 - To recompile one OpenCV source file after you change it, run
   `cmake --build build/opencv-build` and then
@@ -140,7 +140,7 @@ from the repository root in PowerShell.
 3. Build OpenCV 5.1.0 and install it into `build/dist`:
 
     ```powershell
-    powershell -File build\build_opencv_win64_octave.ps1
+    powershell -File build\windows\build_opencv_octave.ps1
     ```
 
     The script applies the patches in `build/patches/opencv_contrib`,
@@ -186,7 +186,7 @@ from the repository root in PowerShell.
 
 The build runs in a container made from the official `gnuoctave/octave:11.3.0`
 image (Ubuntu 26.04, Octave 11.3.0 in `/usr`, pinned by digest in
-`build/docker/Dockerfile.linux`). Nothing is installed on the host and nothing
+`build/linux/Dockerfile`). Nothing is installed on the host and nothing
 in the repository is overwritten: the Windows and macOS builds stay as they are.
 
 Requirements: Docker with BuildKit, on Linux, macOS, or WSL (not Git Bash), and
@@ -194,10 +194,10 @@ access to GitHub, where the build fetches OpenCV. The image is `linux/amd64`
 only; on an arm64 host it runs under emulation and is very slow.
 
 ```sh
-build/docker/build_linux.sh            # OpenCV + MEX files
-build/docker/build_linux.sh --test     # also run the unit tests
-build/docker/build_linux.sh --package  # also make the Octave package and test it
-build/docker/build_linux.sh --nonfree  # with the patented algorithms (local use only)
+build/linux/build.sh            # OpenCV + MEX files
+build/linux/build.sh --test     # also run the unit tests
+build/linux/build.sh --package  # also make the Octave package and test it
+build/linux/build.sh --nonfree  # with the patented algorithms (local use only)
 ```
 
 What the script does:
@@ -226,7 +226,7 @@ non-free algorithms (SURF, BM3D, TonemapDurand) are off unless you pass
 `--nonfree`; the 9 failing tests are the ones that use them.
 
 The OpenCV build differs from the macOS one in three options, for reasons that
-the comments in `build/docker/Dockerfile.linux` give: no LAPACK (the Octave
+the comments in `build/linux/Dockerfile` give: no LAPACK (the Octave
 image ships an OpenBLAS with 64-bit integers, which OpenCV would call with
 32-bit integers and crash in `cv.calibrateCamera`), no Intel IPP (nothing
 proprietary to download or redistribute), and no GUI toolkit.
@@ -364,7 +364,7 @@ after you build mexopencv there: a tarball on macOS, a zip on Windows.
 The bundle needs no `DYLD_LIBRARY_PATH`. To create it:
 
 ```sh
-packaging/octave/make_bundle.sh
+packaging/octave/make_bundle_macos.sh
 ```
 
 The script writes
@@ -443,7 +443,7 @@ On Linux the Octave package is a real Octave package too, with the layout
 described for Windows above. It is made from the Docker build:
 
 ```sh
-build/docker/build_linux.sh --package
+build/linux/build.sh --package
 ```
 
 This writes `build/docker-out/package/mexopencv-<version>-octave-<octave>-linux-x86_64.tar.gz`
@@ -496,14 +496,16 @@ repository root, and check the version number and the file list.
 | --- | --- |
 | `+cv/` | The `cv` package: MEX functions and their help files. |
 | `+mexopencv/` | Utility functions for building and using mexopencv. |
-| `opencv_contrib/` | Sources, samples, and tests for the contrib modules, with their own `+cv/`. |
+| `opencv_contrib/` | The wrappers (sources, samples, tests, own `+cv/`) of the opencv_contrib modules. Not the OpenCV contrib sources: those are in `build/contrib`. |
 | `src/` | C++ sources. MEX sources are in `src/+cv/` and `src/+cv/private/`. |
 | `include/`, `lib/` | C++ headers and the compiled helper library. |
-| `build/` | OpenCV sources (submodules), build scripts, and `build/patches/` with local patches to `opencv_contrib`. |
+| `build/` | The OpenCV sources (submodules `opencv/` and `contrib/`), `apply_patches.sh` and `patches/` (local patches to opencv_contrib), and the build scripts by platform: `macos/`, `windows/` (`matlab/` holds the old MATLAB and Visual Studio scripts) and `linux/` (Docker). Generated and ignored: `opencv-build/`, `dist/`, `docker-out/`, `.venv/`. `LICENSE` (MIT) and `OpenCV_Logo.png` are here too. |
 | `packaging/` | MATLAB toolbox projects (`matlab/`) and the Octave package and bundle scripts, one set per platform (`octave/`). |
 | `test/` | Unit tests and test data. |
-| `samples/`, `doc/`, `utils/` | Examples, documentation, and utilities. |
+| `samples/`, `doc/`, `utils/` | Examples, documentation sources, and tools (`MDoc.m` builds the HTML help and `Contents.m`, `publish_samples.m` the published samples). |
 | `Makefile`, `Doxyfile` | Build and documentation configuration. |
+| `Contents.m`, `info.xml`, `demos.xml` | MATLAB help and toolbox metadata (`Contents.m` is generated by `MDoc('-contents')`). |
+| `AGENTS.md`, `KNOWN_ISSUES.md` | Notes for contributors and coding agents, and the known limits. |
 
 ## Troubleshooting
 

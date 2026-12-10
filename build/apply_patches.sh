@@ -6,7 +6,7 @@
 # Why: the contrib source is a git submodule, so edits made inside it are not
 # recorded by this repository and are lost on a fresh checkout or a version
 # bump. The patches live here instead and are re-applied before every OpenCV
-# build (see build_opencv_macos.sh).
+# build (see build/macos/build_opencv.sh).
 #
 # For each patch, in name order:
 #   - applies cleanly            -> apply it
