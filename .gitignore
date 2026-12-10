@@ -21,18 +21,11 @@ octave-workspace
 *.dylib
 *.exe
 
-# build outputs: the +cv package (.m and .mex) and the intermediate files
-# (objects, libMxArray.a, configuration fingerprint), one folder per platform
+# outputs: dist/ holds the +cv package of each platform (octave-<os>-<cpu>)
+# and the OpenCV installs (opencv-<os>-<cpu>); build/ is a scratch directory
+# for the intermediate files and can be deleted once the build is done
 /dist/
-/build/obj-*/
-
-# OpenCV install prefix and build tree
-/build/dist/
-/build/opencv-build/
-/build/build/
-/build/.venv/
-/build/docker-out/
-/opencv/
+/build/
 
 # generated docs
 /doc/html/

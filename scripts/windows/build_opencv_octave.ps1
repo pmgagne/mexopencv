@@ -3,20 +3,22 @@
     Build OpenCV 5.1.0 + opencv_contrib for mexopencv with GNU Octave on Windows.
 
 .DESCRIPTION
-    Windows counterpart of build/macos/build_opencv.sh. Octave for Windows is a
+    Windows counterpart of scripts/macos/build_opencv.sh. Octave for Windows is a
     MinGW-w64 build, so OpenCV MUST be compiled with the g++ bundled with
     Octave (same C++ ABI and runtime as the MEX files that mkoctfile builds).
     Do not use MSVC or an external MSYS2/MinGW toolchain for this.
 
     Tools: g++, cmake and pkg-config come from Octave. Ninja and the Python
-    interpreter used by CMake come from a local uv environment (build/.venv).
+    interpreter used by CMake come from a local uv environment (build\.venv).
 
-    Layout (relative to the build folder, the parent of this script's folder):
-      opencv/        OpenCV source tree        (git submodule)
-      contrib/       opencv_contrib source     (git submodule)
-      opencv-build/  CMake build tree          (generated)
-      dist/          OpenCV install prefix     (generated)
-      .venv/         uv environment with ninja (generated)
+    Layout (relative to the repository root):
+      third_party\opencv           OpenCV source tree        (git submodule)
+      third_party\opencv_contrib   opencv_contrib source     (git submodule)
+      build\opencv-windows-x86_64  CMake build tree          (intermediate files)
+      build\.venv                  uv environment with ninja (intermediate files)
+      dist\opencv-windows-x86_64   OpenCV install prefix     (the MEX files load its DLLs)
+
+    Everything in build\ can be deleted when the build is finished.
 
     The build is incremental. -Clean deletes opencv-build, dist and the cached
     CMake configuration first.
@@ -29,7 +31,7 @@
     Number of parallel compile jobs. Default: number of logical processors.
 
 .PARAMETER Clean
-    Delete opencv-build and dist before configuring.
+    Delete the build tree and the install folder before configuring.
 
 .PARAMETER NonFree
     Build the patented algorithms of OpenCV (OPENCV_ENABLE_NONFREE=ON): SURF,
@@ -43,9 +45,9 @@
     Extra arguments forwarded to the CMake configure step.
 
 .EXAMPLE
-    powershell -File build\windows\build_opencv_octave.ps1
-    powershell -File build\windows\build_opencv_octave.ps1 -NonFree
-    powershell -File build\windows\build_opencv_octave.ps1 -CMakeArgs '-DBUILD_opencv_world=OFF'
+    powershell -File scripts\windows\build_opencv_octave.ps1
+    powershell -File scripts\windows\build_opencv_octave.ps1 -NonFree
+    powershell -File scripts\windows\build_opencv_octave.ps1 -CMakeArgs '-DBUILD_opencv_world=OFF'
 #>
 [CmdletBinding()]
 param(
@@ -67,18 +69,18 @@ function Invoke-Native {
     }
 }
 
-# the build folder: the parent of the folder of this script
-$here = Split-Path $PSScriptRoot -Parent
-$opencvSrc = Join-Path $here 'opencv'
-$contribSrc = Join-Path $here 'contrib'
-$buildDir = Join-Path $here 'opencv-build'
-$distDir = Join-Path $here 'dist'
-$venvDir = Join-Path $here '.venv'
+# the repository root: two levels above the folder of this script
+$root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$opencvSrc = Join-Path $root 'third_party\opencv'
+$contribSrc = Join-Path $root 'third_party\opencv_contrib'
+$buildDir = Join-Path $root 'build\opencv-windows-x86_64'
+$distDir = Join-Path $root 'dist\opencv-windows-x86_64'
+$venvDir = Join-Path $root 'build\.venv'
 
 # --- sources --------------------------------------------------------------
 foreach ($d in $opencvSrc, $contribSrc) {
     if (-not (Test-Path (Join-Path $d 'modules'))) {
-        throw "Source not found in $d. Run: git submodule update --init --depth 1 build/opencv build/contrib"
+        throw "Source not found in $d. Run: git submodule update --init --depth 1 third_party/opencv third_party/opencv_contrib"
     }
 }
 
@@ -124,7 +126,7 @@ while ($dir -and -not $gitBash) {
 if (-not $gitBash) {
     throw 'Git for Windows bash (bin\bash.exe) not found next to git.exe'
 }
-Invoke-Native $gitBash @((Join-Path $here 'apply_patches.sh'), ($contribSrc -replace '\\', '/'))
+Invoke-Native $gitBash @((Join-Path $root 'scripts\apply_patches.sh'), ($contribSrc -replace '\\', '/'))
 
 # --- configure ------------------------------------------------------------
 if ($Clean) {
@@ -170,6 +172,8 @@ Write-Host "Non-free algorithms (SURF, BM3D, TonemapDurand): $(if ($NonFree) { '
 Invoke-Native (Join-Path $mingwBin 'cmake.exe') $configure
 Invoke-Native (Join-Path $mingwBin 'cmake.exe') @('--build', $buildDir, '--parallel', $Jobs)
 Invoke-Native (Join-Path $mingwBin 'cmake.exe') @('--install', $buildDir)
+# The packaging scripts read this: build/ can be deleted once the build is done
+Set-Content -Path (Join-Path $distDir 'OPENCV_NONFREE') -Value $(if ($NonFree) { 'ON' } else { 'OFF' }) -Encoding ascii
 
 Write-Host ''
 Write-Host "OpenCV installed to: $distDir"

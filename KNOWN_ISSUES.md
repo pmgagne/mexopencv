@@ -36,7 +36,7 @@ the defect is hidden there, not absent.
 
 #### Root cause
 
-`build/contrib/modules/xfeatures2d/src/fast.cpp`, `FASTForPointSet_t`: for
+`third_party/opencv_contrib/modules/xfeatures2d/src/fast.cpp`, `FASTForPointSet_t`: for
 each keypoint it takes `img.ptr(y, x)` and reads the pixels at the
 precomputed offsets of the FAST pattern, up to 3 rows and columns away,
 without checking the position. The detector `FAST` in OpenCV starts 3 pixels
@@ -50,14 +50,14 @@ requests, December 2026). The function was added by opencv_contrib#450 and
 
 #### Local fix
 
-`build/patches/opencv_contrib/0002-xfeatures2d-fastforpointset-border-check.patch`
+`patches/opencv_contrib/0002-xfeatures2d-fastforpointset-border-check.patch`
 skips a keypoint whose position is closer than 3 pixels to the border. Its
 response stays -1, so it is removed from the result like any keypoint that
 is not a corner. The wrapper and the test are unchanged.
 
-`build/apply_patches.sh` applies it to `build/contrib`. The Windows script
-and `build/macos/build_opencv.sh` run it before configuring. It only takes effect
-after OpenCV is rebuilt and installed into `build/dist`.
+`scripts/apply_patches.sh` applies it to `third_party/opencv_contrib`. The Windows script
+and `scripts/macos/build_opencv.sh` run it before configuring. It only takes effect
+after OpenCV is rebuilt and installed into `dist/opencv-<os>-<cpu>`.
 
 #### Removing the fix
 
@@ -91,7 +91,7 @@ fail to link on any platform.
 ### Windows build notes
 
 - `windres` does not quote include paths, and Octave is installed under
-  `C:\Program Files`. `build/windows/build_opencv_octave.ps1` sets
+  `C:\Program Files`. `scripts/windows/build_opencv_octave.ps1` sets
   `OPENCV_VS_VERSIONINFO_SKIP_GENERATION=ON`: the OpenCV DLLs have no version
   resource (file properties only).
 - On Windows, `dir('*.cpp')` also matches 8.3 short names, so a disabled
@@ -129,7 +129,7 @@ buffer.
 
 ### Root cause
 
-`build/contrib/modules/bioinspired/src/retinafasttonemapping.cpp`
+`third_party/opencv_contrib/modules/bioinspired/src/retinafasttonemapping.cpp`
 (`RetinaFastToneMappingImpl`):
 
 - The constructor creates `makePtr<BasicRetinaFilter>(h, w, 2)`. The filter
@@ -191,17 +191,17 @@ Upstream reports it as
 Fixed locally by a patch that changes the filter allocation to 3 parameter
 sets (`makePtr<BasicRetinaFilter>(h, w, 3)`):
 
-- `build/patches/opencv_contrib/0001-bioinspired-retinafasttonemapping-table-size.patch`
-- `build/apply_patches.sh` applies every patch in that directory to
-  `build/contrib`. `build/macos/build_opencv.sh` runs it before configuring.
+- `patches/opencv_contrib/0001-bioinspired-retinafasttonemapping-table-size.patch`
+- `scripts/apply_patches.sh` applies every patch in that directory to
+  `third_party/opencv_contrib`. `scripts/macos/build_opencv.sh` runs it before configuring.
 - The script is idempotent: a patch that is already applied is skipped. If
   neither the patch nor its reverse applies (upstream changed the code
   around it), it stops with an error. Then check whether upstream fixed the
   bug (delete the patch, and this section) or update the patch.
 
 The patch only takes effect after OpenCV is rebuilt and installed into
-`build/dist` (`build/macos/build_opencv.sh`, which also deletes
-`build/opencv-build` and `build/dist`). Until then the installed
+`dist/opencv-macos-<cpu>` (`scripts/macos/build_opencv.sh`, which also deletes
+`build/opencv-macos-<cpu>` and `dist/opencv-macos-<cpu>`). Until then the installed
 `libopencv_world` still overflows. Verified outside the full build: a
 standalone program built from the patched `retinafasttonemapping.cpp` runs
 cleanly under Guard Malloc, while the same program built from the original
@@ -220,7 +220,7 @@ non-zero exit code with `failed=0` is this known issue.
 
 ### Reproducing
 
-Standalone, from the repository root (OpenCV built under `build/dist`):
+Standalone, from the repository root (OpenCV built under `dist/opencv-<os>-<cpu>`):
 
 ```cpp
 // rftm.cpp
@@ -231,13 +231,13 @@ int main() {
 ```
 
 ```sh
-export PKG_CONFIG_PATH="$PWD/build/dist/lib/pkgconfig"
+export PKG_CONFIG_PATH="$PWD/dist/opencv-macos-$(uname -m)/lib/pkgconfig"
 clang++ -std=c++17 -g rftm.cpp -o rftm $(pkg-config --cflags --libs opencv5) \
-    -Wl,-rpath,"$PWD/build/dist/lib"
+    -Wl,-rpath,"$PWD/dist/opencv-macos-$(uname -m)/lib"
 DYLD_INSERT_LIBRARIES=/usr/lib/libgmalloc.dylib ./rftm
 ```
 
-In Octave (with `DYLD_LIBRARY_PATH=$PWD/build/dist/lib`, and
+In Octave (with `DYLD_LIBRARY_PATH=$PWD/dist/opencv-macos-$(uname -m)/lib`, and
 `cvsetup(true)` or the equivalent `addpath` calls):
 `m = cv.RetinaFastToneMapping([8 8]); clear m; exit`
 crashes the interpreter at exit.
@@ -269,5 +269,5 @@ Linux; the macOS scripts were read, not run). Not updated, and not tested:
 - The toolbox projects `packaging/matlab/*.prj`, which list the files of the old
   `+cv/`, `opencv_contrib/+cv/`, `test/` and `samples/` folders. Regenerate the file lists from
   `dist/matlab-<os>-<cpu>/+cv` before you package.
-- `build/windows/matlab/mex_compile.m`, which copies `opencv_contrib/+cv` into
+- `scripts/windows/matlab/mex_compile.m`, which copies `opencv_contrib/+cv` into
   `+cv` (the old layout).

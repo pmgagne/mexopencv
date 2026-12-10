@@ -72,7 +72,7 @@ function Stop-Package([string]$Message) {
 
 $here = $PSScriptRoot
 $root = (Resolve-Path (Join-Path $here '..\..')).Path
-$dist = Join-Path $root 'build\dist'
+$dist = Join-Path $root 'dist\opencv-windows-x86_64'
 if (-not $OutDir) { $OutDir = Join-Path $here 'dist' }
 # $dist is OpenCV's install prefix; $distDir is the mexopencv build output
 if (-not $DistDir) { $DistDir = Join-Path $root 'dist\octave-windows-x86_64' }
@@ -110,11 +110,18 @@ $cvBin = Join-Path $dist 'x64\mingw\bin'
 $pc = Join-Path $dist 'x64\mingw\lib\pkgconfig\opencv5.pc'
 if (-not (Test-Path $pc)) { Stop-Package "$pc not found (build OpenCV first)" }
 $cvVersion = ((Select-String -Path $pc -Pattern '^Version:\s*(\S+)').Matches[0].Groups[1].Value)
-# Was OpenCV built with the patented algorithms? The build tree says so.
-$cache = Join-Path $root 'build\opencv-build\CMakeCache.txt'
-$nonFreeLine = if (Test-Path $cache) { Select-String -Path $cache -Pattern '^OPENCV_ENABLE_NONFREE:BOOL=(\S+)' }
-if (-not $nonFreeLine) { Stop-Package "cannot read OPENCV_ENABLE_NONFREE from $cache" }
-$nonFree = $nonFreeLine.Matches[0].Groups[1].Value -eq 'ON'
+# Was OpenCV built with the patented algorithms? The build script left a stamp
+# in the install; the CMake build tree (build/, deletable) says so too.
+$stamp = Join-Path $dist 'OPENCV_NONFREE'
+$cache = Join-Path $root 'build\opencv-windows-x86_64\CMakeCache.txt'
+if (Test-Path $stamp) {
+    $nonFreeValue = (Get-Content $stamp -TotalCount 1).Trim()
+} else {
+    $nonFreeLine = if (Test-Path $cache) { Select-String -Path $cache -Pattern '^OPENCV_ENABLE_NONFREE:BOOL=(\S+)' }
+    if (-not $nonFreeLine) { Stop-Package "cannot read OPENCV_ENABLE_NONFREE from $stamp or $cache" }
+    $nonFreeValue = $nonFreeLine.Matches[0].Groups[1].Value
+}
+$nonFree = $nonFreeValue -eq 'ON'
 Write-Host "OpenCV non-free algorithms: $(if ($nonFree) { 'ON (do not redistribute this package)' } else { 'OFF' })"
 $cvDlls = 'libopencv_world510.dll', 'libopencv_img_hash510.dll', 'opencv_videoio_ffmpeg510_64.dll'
 foreach ($d in $cvDlls) {

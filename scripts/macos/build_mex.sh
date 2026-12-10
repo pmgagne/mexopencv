@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# build/macos/build_mex.sh  Build mexopencv against the local OpenCV 5 install.
+# scripts/macos/build_mex.sh  Build mexopencv against the local OpenCV 5 install.
 #
 # This script never rebuilds OpenCV. It requires an existing install under
-# build/dist (see build/macos/build_opencv.sh) and uses the project Makefile with
+# dist/opencv-macos-<cpu> (see scripts/macos/build_opencv.sh) and uses the project Makefile with
 # the same configuration as the supported build commands.
 #
 # Toolchain selection:
@@ -16,18 +16,18 @@
 #   MATLABDIR          MATLAB root directory (optional)
 #   MKOCTFILE          Octave MEX compiler (optional)
 #
-# Usage: build/macos/build_mex.sh
+# Usage: scripts/macos/build_mex.sh
 
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-DIST="$ROOT/build/dist"
+DIST="$ROOT/dist/opencv-macos-$(uname -m)"   # OpenCV install
 PKG="${PKG_CONFIG_OPENCV:-opencv5}"
 
 if [ ! -d "$DIST" ]; then
     echo "error: OpenCV install not found at $DIST" >&2
-    echo "       run build/macos/build_opencv.sh first (it rebuilds OpenCV)" >&2
+    echo "       run scripts/macos/build_opencv.sh first (it rebuilds OpenCV)" >&2
     exit 1
 fi
 

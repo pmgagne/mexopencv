@@ -5,19 +5,20 @@
 # Compiles a trivial MEX file that calls cv::getVersionString(), runs it in
 # Octave, and checks that the reported version starts with "5.".
 #
-# Usage:  build/macos/check_toolchain.sh [pkg-config-name]
+# Usage:  scripts/macos/check_toolchain.sh [pkg-config-name]
 #
-# Assumes OpenCV is already installed under build/dist/ (see build/macos/build_opencv.sh).
+# Assumes OpenCV is already installed under dist/opencv-macos-<cpu>/ (see
+# scripts/macos/build_opencv.sh).
 
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DIST="$HERE/../dist"
+DIST="$HERE/../../dist/opencv-macos-$(uname -m)"
 PKG="${1:-opencv5}"
 
 if [ ! -d "$DIST" ]; then
     echo "error: OpenCV install not found at $DIST" >&2
-    echo "       run build/macos/build_opencv.sh first" >&2
+    echo "       run scripts/macos/build_opencv.sh first" >&2
     exit 1
 fi
 

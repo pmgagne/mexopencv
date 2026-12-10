@@ -33,7 +33,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-DIST="$ROOT/build/dist"      # OpenCV's install prefix
+DIST="$ROOT/dist/opencv-macos-$(uname -m)"      # OpenCV's install prefix
 PKG="${PKG_CONFIG_OPENCV:-opencv5}"
 OUT_DIR="${OUT_DIR:-$HERE/dist}"
 

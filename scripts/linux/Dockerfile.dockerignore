@@ -1,14 +1,10 @@
-# Context of build/linux/Dockerfile: the repository root, without what
+# Context of scripts/linux/Dockerfile: the repository root, without what
 # the build regenerates and without the (large) OpenCV sources, which the
 # Dockerfile fetches at the pinned revisions.
 .git
-build/opencv
-build/contrib
-build/opencv-build
-build/dist
-build/.venv
-build/docker-out
-build/obj-*
+third_party/opencv
+third_party/opencv_contrib
+build
 dist
 packaging/octave/dist
 doc/html

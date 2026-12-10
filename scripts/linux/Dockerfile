@@ -2,12 +2,12 @@
 #
 # Linux build of OpenCV 5.1.0 + mexopencv (Octave MEX files), inside Docker.
 #
-# Build context: the repository root. Use build/linux/build.sh, which
+# Build context: the repository root. Use scripts/linux/build.sh, which
 # passes the build arguments below; the stages are:
 #
 #   base          Octave image + the libraries OpenCV needs
 #   sources       OpenCV and opencv_contrib at the revisions the submodules pin,
-#                 with the local patches of build/patches applied
+#                 with the local patches of patches/ applied
 #   opencv        OpenCV built and installed to /opt/opencv
 #   mex           the core and contrib MEX files, built with the Makefile
 #                 (dist/octave-linux-x86_64/+cv, without the .m files, so that a
@@ -46,11 +46,12 @@ RUN apt-get update \
 
 # ---------------------------------------------------------------------------
 FROM base AS sources
-# Revisions of the submodules build/opencv and build/contrib (git gitlinks).
+# Revisions of the submodules third_party/opencv and third_party/opencv_contrib
+# (git gitlinks).
 ARG OPENCV_REV
 ARG CONTRIB_REV
 RUN test -n "$OPENCV_REV" && test -n "$CONTRIB_REV" \
- || { echo "error: pass --build-arg OPENCV_REV=... CONTRIB_REV=... (use build/linux/build.sh)" >&2; exit 1; }
+ || { echo "error: pass --build-arg OPENCV_REV=... CONTRIB_REV=... (use scripts/linux/build.sh)" >&2; exit 1; }
 RUN set -eu; \
     fetch() { \
         git init -q "$2" && cd "$2" \
@@ -63,10 +64,10 @@ RUN set -eu; \
 
 # Local fixes for the pinned opencv_contrib (see KNOWN_ISSUES.md). The script
 # stops if a patch no longer applies.
-COPY build/apply_patches.sh /build/apply_patches.sh
-COPY build/patches/ /build/patches/
+COPY scripts/apply_patches.sh /build/scripts/apply_patches.sh
+COPY patches/ /build/patches/
 RUN find /build -type f -exec sed -i 's/\r$//' {} + \
- && bash /build/apply_patches.sh /src/contrib
+ && bash /build/scripts/apply_patches.sh /src/contrib
 
 # ---------------------------------------------------------------------------
 FROM sources AS opencv
@@ -76,7 +77,7 @@ ARG JOBS=0
 RUN case "$NONFREE" in ON|OFF) ;; *) echo "error: NONFREE must be ON or OFF" >&2; exit 1;; esac
 
 # The CMake build tree is a BuildKit cache: a failed or modified build resumes
-# instead of starting over. Same options as build/macos/build_opencv.sh, except for
+# instead of starting over. Same options as scripts/macos/build_opencv.sh, except for
 # the windowing toolkits (not needed, and they would add runtime dependencies).
 # WITH_LAPACK=OFF: the Octave image ships an OpenBLAS with 64-bit integers
 # (Octave is built with --enable-64) under the usual symbol names. OpenCV would
@@ -168,20 +169,20 @@ ARG OPENCV_REV
 ARG CONTRIB_REV
 ARG NONFREE=OFF
 RUN set -eu; \
-    mkdir -p /out/dist /out/build/obj-octave-linux-x86_64; \
-    cp -a /src/dist/octave-linux-x86_64 /out/dist/; \
-    cp /src/build/obj-octave-linux-x86_64/libMxArray.a /out/build/obj-octave-linux-x86_64/; \
+    mkdir -p /out; \
+    cp -a /src/dist/octave-linux-x86_64 /out/; \
     { echo "OpenCV:   $(pkg-config --modversion opencv5) (rev $OPENCV_REV)"; \
       echo "contrib:  rev $CONTRIB_REV"; \
       echo "non-free: $NONFREE"; \
       echo "Octave:   $(octave-config -v)"; \
       echo "compiler: $(g++ --version | head -1)"; \
       echo "libc:     $(ldd --version | head -1)"; \
-      echo "OS:       $(. /etc/os-release && echo "$PRETTY_NAME")"; } > /out/BUILD_INFO.txt
+      echo "OS:       $(. /etc/os-release && echo "$PRETTY_NAME")"; } > /out/octave-linux-x86_64/BUILD_INFO.txt
 
+# What a native build puts in dist/: the cv package and the OpenCV install.
 FROM scratch AS artifacts
 COPY --from=staging /out/ /
-COPY --from=opencv /opt/opencv/ /opencv/
+COPY --from=opencv /opt/opencv/ /opencv-linux-x86_64/
 
 FROM scratch AS test-results
 COPY --from=tests /out/ /

@@ -1,5 +1,5 @@
-rem Run from the build folder, wherever this script was started
-cd /d "%~dp0..\.."
+rem Run from the (intermediate files) build folder, wherever this script was started
+cd /d "%~dp0..\..\..\build"
 copy /y mexopencv_setup.m mexopencv
 copy /y mexopencv_win64.prj mexopencv
 xcopy /s /q /y dist ..\opencv\

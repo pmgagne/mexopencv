@@ -20,8 +20,16 @@
   copies in `dist/`. The same name in core and contrib is a build error.
   Public `.m` files may be help stubs or class frontends calling private MEX
   dispatchers: inspect both before changing an interface.
-- `build/dist` (OpenCV install prefix) is not `dist/` (mexopencv output).
-- `build/opencv` and `build/contrib` are dependency submodules, distinct
+- `dist/` keeps what a build produces: `dist/octave-<os>-<cpu>` (mexopencv) and
+  `dist/opencv-<os>-<cpu>` (OpenCV install prefix, not the same thing). `build/`
+  is scratch space (OpenCV's CMake tree, mexopencv objects, Docker test logs,
+  `.venv`): never keep a file there that is needed to use or package `dist/`.
+  The OpenCV build scripts write `dist/opencv-<os>-<cpu>/OPENCV_NONFREE`
+  (`ON`/`OFF`) for the packaging scripts, which read it before the CMake cache.
+- Layout of the rest: `scripts/` (build scripts by platform, `apply_patches.sh`),
+  `patches/` (patches to opencv_contrib), `third_party/` (submodules),
+  `packaging/` (Octave package and bundle scripts, MATLAB projects), `doc/`.
+- `third_party/opencv` and `third_party/opencv_contrib` are dependency submodules, distinct
   from this project's `src/opencv-contrib/` wrappers.
 - OpenCV's contrib sources are required even for some core wrappers:
   OpenCV 5 moved ML and parts of object detection there.
@@ -33,7 +41,7 @@
 Run from the repository root with Octave and mkoctfile on PATH:
 
 ```sh
-export PKG_CONFIG_PATH="$PWD/build/dist/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+export PKG_CONFIG_PATH="$PWD/dist/opencv-macos-$(uname -m)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 pkg-config --modversion opencv5
 make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all contrib
 ```
@@ -43,18 +51,19 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
   folder). Keep the same configuration flags.
 - Plain `make` selects MATLAB, not Octave. The Octave Makefile defaults
   to `/usr/bin/mkoctfile`; override `MEX` for Homebrew installations.
-- `bash build/macos/check_toolchain.sh` checks the local OpenCV/Octave link.
-- `build/macos/build_opencv.sh` deletes `build/opencv-build` and
-  `build/dist` before rebuilding. Do not run it as routine verification.
-- `build/macos/build_mex.sh` contains legacy toolchain settings; verify
+- `bash scripts/macos/check_toolchain.sh` checks the local OpenCV/Octave link.
+- `scripts/macos/build_opencv.sh` deletes `build/opencv-macos-<cpu>` and
+  `dist/opencv-macos-<cpu>` before rebuilding. Do not run it as routine verification.
+- `scripts/macos/build_mex.sh` contains legacy toolchain settings; verify
   against the current Makefile.
-- `build/macos/build_opencv.sh` applies the patches in
-  `build/patches/opencv_contrib` to the pinned contrib submodule (through
-  `build/apply_patches.sh`). Do not edit `build/contrib` in place: this
+- `scripts/macos/build_opencv.sh` applies the patches in
+  `patches/opencv_contrib` to the pinned contrib submodule (through
+  `scripts/apply_patches.sh`). Do not edit `third_party/opencv_contrib` in place: this
   repository does not record those edits. Add or change a patch file, and
   rebuild OpenCV.
 - Binary packages are made by `packaging/octave/make_bundle_macos.sh` (Octave
-  bundle) and the MATLAB projects in `packaging/matlab/`.
+  bundle, reads `dist/`) and the MATLAB projects in `packaging/matlab/`. Their
+  output goes to `packaging/octave/dist/` (ignored).
 - `img_hash` may require its separate library even with `opencv_world`;
   the Makefile detects and adds it.
 
@@ -63,29 +72,32 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
 - Octave for Windows is MinGW-w64: build OpenCV and the MEX files with the
   `g++` bundled in `<Octave>\mingw64\bin`. No MSVC, no external MSYS2/MinGW
   toolchain, no prebuilt OpenCV.
-- OpenCV: `powershell -File build\windows\build_opencv_octave.ps1` (Ninja and
-  Python from `build/.venv`, made with uv; `-Clean` starts over). Install
-  layout: `build/dist/x64/mingw/{bin,lib}`, library `libopencv_world510`.
+- OpenCV: `powershell -File scripts\windows\build_opencv_octave.ps1` (Ninja and
+  Python from `build/.venv`, made with uv; `-Clean` starts over; `-NonFree`
+  enables the patented algorithms, off by default). Install layout: `dist/opencv-windows-x86_64/x64/mingw/{bin,lib}`, library `libopencv_world510`.
 - MEX files: use `mexopencv.make('opencv_contrib', true, 'progress', false,
   'keepgoing', true)` in `octave-cli`, not the Makefile. It builds
   `build/obj-octave-windows-x86_64/libMxArray.a`, links with it and writes
   `dist/octave-windows-x86_64`. Expected failure: `FreeType2_`.
-- Run Octave with `build\dist\x64\mingw\bin` on `PATH` (no
+- Run Octave with `dist\opencv-windows-x86_64\x64\mingw\bin` on `PATH` (no
   `DYLD_LIBRARY_PATH`). Exclude `TestBuild*`. The only expected failures are
   the 3 FreeType2 tests. See `KNOWN_ISSUES.md`.
+- Packages: `packaging/octave/make_package_win64.ps1` (pkg tarball, installs it to
+  test) and `make_bundle_win64.ps1` (zip). Both read `dist/` only.
 
 ## Linux (Docker)
 
-- `build/linux/build.sh [--nonfree] [--test]` runs `build/linux/Dockerfile`
+- `scripts/linux/build.sh [--nonfree] [--test] [--package]` runs `scripts/linux/Dockerfile`
   on the `gnuoctave/octave:11.3.0` image (Ubuntu 26.04, amd64 only, pinned by
   digest). Run it on Linux, macOS or in WSL, not in Git Bash.
 - OpenCV comes from GitHub at the commits recorded for the submodules
-  `build/opencv` and `build/contrib`, not from the host checkout. mexopencv
+  `third_party/opencv` and `third_party/opencv_contrib`, not from the host checkout. mexopencv
   comes from the working tree, with CRLF normalised to LF inside the image.
 - MEX files are built with the Makefile (`WITH_OCTAVE=1 WITH_CONTRIB=1`), not
-  `mexopencv.make`. Output: `build/docker-out/{artifacts,tests}`, ignored by git.
+  `mexopencv.make`. Output: `dist/octave-linux-x86_64` and `dist/opencv-linux-x86_64`, the test
+  log in `build/docker-tests/` and the package in `packaging/octave/dist/`.
 - Non-free OpenCV algorithms are off unless `--nonfree`. Judge a test run by the
-  `Totals` in `tests/RESULT.txt`.
+  `Totals` in `build/docker-tests/RESULT.txt`.
 - `--package` runs `packaging/octave/make_package_linux.sh` in the container and
   installs the tarball in a scratch prefix (`pkg install -local`, as root pkg is
   global otherwise). RUNPATH is set with patchelf. Do not edit a script while a
@@ -100,7 +112,7 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
 Run a focused test class from the repository root:
 
 ```sh
-export DYLD_LIBRARY_PATH="$PWD/build/dist/lib"
+export DYLD_LIBRARY_PATH="$PWD/dist/opencv-macos-$(uname -m)/lib"
 octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; dist = mexopencv.distdir(); addpath(root, [root '/src/opencv/test'], dist, [dist '/+cv/private']); [~,ok]=UnitTest('ContribModules',true,'MatchPattern','^TestResize$','LogFile','','XUnitFile','','Verbosity',2); exit(~ok);"
 ```
 
@@ -128,7 +140,7 @@ octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; dist
 - The Octave crash that used to follow the full contrib suite (bus error or
   segfault, exit 138/139, after the `RESULT` line) was a heap overflow in
   `RetinaFastToneMapping::create()` of opencv_contrib. It is fixed by a
-  patch in `build/patches/opencv_contrib`, which takes effect only after
+  patch in `patches/opencv_contrib`, which takes effect only after
   OpenCV is rebuilt. See `KNOWN_ISSUES.md`. Judge correctness by the
   `RESULT` line, not the exit code.
 

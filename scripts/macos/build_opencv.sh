@@ -1,30 +1,31 @@
 #!/usr/bin/env bash
 #
-# build/macos/build_opencv.sh  Build OpenCV 5.1.0 + opencv_contrib for mexopencv on macOS.
+# scripts/macos/build_opencv.sh  Build OpenCV 5.1.0 + opencv_contrib for mexopencv on macOS.
 #
-# Usage:  build/macos/build_opencv.sh [extra cmake args...]
+# Usage:  scripts/macos/build_opencv.sh [extra cmake args...]
 #
-# Layout (relative to build/, the parent of this script's directory):
-#   opencv/        OpenCV source tree        (git submodule, tag 5.1.0)
-#   contrib/       opencv_contrib source     (git submodule, tag 5.1.0)
-#   opencv-build/  CMake build tree          (generated)
-#   dist/          OpenCV install prefix     (generated)
+# Layout (relative to the repository root):
+#   third_party/opencv          OpenCV source tree     (git submodule, tag 5.1.0)
+#   third_party/opencv_contrib  opencv_contrib source  (git submodule, tag 5.1.0)
+#   build/opencv-macos-<cpu>/   CMake build tree       (intermediate files: delete it when done)
+#   dist/opencv-macos-<cpu>/    OpenCV install prefix  (the MEX files load its libraries)
 #
 # Extra arguments are forwarded to the initial `cmake` configure step.
 
 set -euo pipefail
 
-BUILD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OPENCV_SRC="$BUILD/opencv"
-CONTRIB_SRC="$BUILD/contrib"
-BUILD_DIR="$BUILD/opencv-build"
-DIST_DIR="$BUILD/dist"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+CPU="$(uname -m)"
+OPENCV_SRC="$ROOT/third_party/opencv"
+CONTRIB_SRC="$ROOT/third_party/opencv_contrib"
+BUILD_DIR="$ROOT/build/opencv-macos-$CPU"
+DIST_DIR="$ROOT/dist/opencv-macos-$CPU"
 
 JOBS="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
 
 if [ ! -d "$OPENCV_SRC/modules" ]; then
     echo "error: OpenCV source not found at $OPENCV_SRC" >&2
-    echo "       run 'git submodule update --init --depth 1 build/opencv build/contrib'" >&2
+    echo "       run 'git submodule update --init --depth 1 third_party/opencv third_party/opencv_contrib'" >&2
     exit 1
 fi
 if [ ! -d "$CONTRIB_SRC/modules" ]; then
@@ -32,9 +33,9 @@ if [ ! -d "$CONTRIB_SRC/modules" ]; then
     exit 1
 fi
 
-# local fixes for the pinned opencv_contrib (see build/patches/opencv_contrib
+# local fixes for the pinned opencv_contrib (see patches/opencv_contrib
 # and KNOWN_ISSUES.md); stops if the upstream code no longer matches a patch
-"$BUILD/apply_patches.sh" "$CONTRIB_SRC"
+"$ROOT/scripts/apply_patches.sh" "$CONTRIB_SRC"
 
 # fresh configure/build/install trees
 rm -rf "$BUILD_DIR" "$DIST_DIR"
@@ -66,6 +67,8 @@ cmake -S "$OPENCV_SRC" -B "$BUILD_DIR" \
 
 cmake --build "$BUILD_DIR" --parallel "$JOBS"
 cmake --install "$BUILD_DIR"
+# The packaging scripts read this: build/ can be deleted once the build is done
+echo ON > "$DIST_DIR/OPENCV_NONFREE"
 
 echo
 echo "OpenCV installed to: $DIST_DIR"

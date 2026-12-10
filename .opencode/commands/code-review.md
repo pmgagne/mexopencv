@@ -13,7 +13,7 @@ Objectif : audit complet en **lecture seule** (ne modifie aucun fichier). Identi
 
 Périmètre : $ARGUMENTS
 
-Si aucun périmètre n'est fourni, inspecte tous les fichiers sources C++ (`.cc`, `.cpp`, `.h`, `.hpp`) ainsi que les scripts de compilation (`Makefile`, `CMakeLists.txt`, appels `mkoctfile`) propres au projet, sans les sous-modules `build/opencv` et `build/contrib`.
+Si aucun périmètre n'est fourni, inspecte tous les fichiers sources C++ (`.cc`, `.cpp`, `.h`, `.hpp`) ainsi que les scripts de compilation (`Makefile`, `CMakeLists.txt`, appels `mkoctfile`) propres au projet, sans les sous-modules `third_party/opencv` et `third_party/opencv_contrib`.
 
 ## Grille d'audit obligatoire
 

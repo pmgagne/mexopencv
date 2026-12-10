@@ -1,5 +1,5 @@
-rem Run from the build folder, wherever this script was started
-cd /d "%~dp0..\.."
+rem Run from the (intermediate files) build folder, wherever this script was started
+cd /d "%~dp0..\..\..\build"
 rem Use visual studio 2019
 call "C:\Program Files (x86)\Microsoft Visual Studio\2019\Professional\VC\Auxiliary\Build\vcvars64.bat
 rem call "C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\vcvarsall.bat" amd64

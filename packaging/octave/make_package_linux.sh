@@ -5,7 +5,7 @@
 # Makes a real Octave package, installable with "pkg install", from the MEX
 # files built from this repository (dist/octave-linux-<cpu>/, made by the
 # Makefile). It builds nothing: build OpenCV and mexopencv first (see README.md, "Build on Linux with Octave, in Docker"; the Docker
-# build runs this script, see build/linux/build.sh --package).
+# build runs this script, see scripts/linux/build.sh --package).
 #
 # Layout, following the Octave manual ("Creating Packages"):
 #
@@ -45,12 +45,13 @@
 # Tools: octave-cli, octave-config, patchelf, readelf, strip, ldd, tar.
 #
 # Environment:
-#   OPENCV_PREFIX     OpenCV install prefix (default: build/dist)
+#   OPENCV_PREFIX     OpenCV install prefix (default: dist/opencv-linux-<cpu>)
 #   DIST_DIR          the mexopencv build output, with its +cv folder (default:
 #                     dist/octave-linux-<cpu>)
-#   OPENCV_NONFREE    ON or OFF: how OpenCV was built (default: read from
-#                     build/opencv-build/CMakeCache.txt)
-#   OPENCV_LICENSE    OpenCV's LICENSE file (default: build/opencv/LICENSE; the
+#   OPENCV_NONFREE    ON or OFF: how OpenCV was built (default: the file
+#                     OPENCV_NONFREE of the install prefix, else
+#                     build/opencv-linux-<cpu>/CMakeCache.txt)
+#   OPENCV_LICENSE    OpenCV's LICENSE file (default: third_party/opencv/LICENSE; the
 #                     install does not contain it)
 #   OUT_DIR           output directory (default: packaging/octave/dist)
 #
@@ -60,11 +61,11 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-PREFIX="${OPENCV_PREFIX:-$ROOT/build/dist}"
 # the tag is the one of the Makefile and mexopencv.distdir(): aarch64 is arm64
 DIST_CPU="$(uname -m)"
 case "$DIST_CPU" in aarch64) DIST_CPU=arm64 ;; amd64) DIST_CPU=x86_64 ;; esac
 DIST_DIR="${DIST_DIR:-$ROOT/dist/octave-linux-$DIST_CPU}"
+PREFIX="${OPENCV_PREFIX:-$ROOT/dist/opencv-linux-$DIST_CPU}"
 OUT_DIR="${OUT_DIR:-$HERE/dist}"
 RUN_TEST=true
 
@@ -98,9 +99,14 @@ PC="$PREFIX/lib/pkgconfig/opencv5.pc"
 CV_VERSION="$(sed -n 's/^Version:[[:space:]]*\([^[:space:]]*\).*/\1/p' "$PC" | head -1)"
 NONFREE="${OPENCV_NONFREE:-}"
 if [ -z "$NONFREE" ]; then
-    cache="$ROOT/build/opencv-build/CMakeCache.txt"
-    [ -f "$cache" ] || die "cannot tell how OpenCV was built: set OPENCV_NONFREE=ON or OFF"
-    NONFREE="$(sed -n 's/^OPENCV_ENABLE_NONFREE:BOOL=\(.*\)$/\1/p' "$cache")"
+    cache="$ROOT/build/opencv-linux-$DIST_CPU/CMakeCache.txt"
+    if [ -f "$PREFIX/OPENCV_NONFREE" ]; then
+        NONFREE="$(head -n 1 "$PREFIX/OPENCV_NONFREE" | tr -d '[:space:]')"
+    elif [ -f "$cache" ]; then
+        NONFREE="$(sed -n 's/^OPENCV_ENABLE_NONFREE:BOOL=\(.*\)$/\1/p' "$cache")"
+    else
+        die "cannot tell how OpenCV was built: set OPENCV_NONFREE=ON or OFF"
+    fi
 fi
 case "$NONFREE" in ON|OFF) ;; *) die "OPENCV_NONFREE must be ON or OFF (got '$NONFREE')" ;; esac
 echo "OpenCV non-free algorithms: $NONFREE$([ "$NONFREE" = ON ] && echo ' (do not redistribute this package)')"
@@ -253,7 +259,7 @@ EOF
 # --- COPYING and the other licenses ---------------------------------------------
 cp "$ROOT/LICENSE" "$STAGE/COPYING"
 mkdir -p "$STAGE/doc/licenses"
-cv_license="${OPENCV_LICENSE:-$ROOT/build/opencv/LICENSE}"
+cv_license="${OPENCV_LICENSE:-$ROOT/third_party/opencv/LICENSE}"
 [ -f "$cv_license" ] || die "OpenCV's LICENSE not found at $cv_license (set OPENCV_LICENSE)"
 cp "$cv_license" "$STAGE/doc/licenses/OpenCV-LICENSE.txt"
 if [ -d "$PREFIX/share/licenses/opencv5" ]; then

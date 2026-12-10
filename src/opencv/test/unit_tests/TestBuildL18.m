@@ -93,8 +93,9 @@ classdef TestBuildL18
             end
             % The Makefile locates OpenCV through pkg-config; make the local
             % build tree visible without requiring the caller to export it.
-            pc = fullfile(mexopencv.root(), 'build', 'dist', 'lib', ...
-                'pkgconfig');
+            [~, tag] = mexopencv.distdir();
+            pc = fullfile(mexopencv.root(), 'dist', ...
+                regexprep(tag, '^[a-z]+-', 'opencv-'), 'lib', 'pkgconfig');
             if exist(pc, 'dir')
                 old = getenv('PKG_CONFIG_PATH');
                 if isempty(strfind(old, pc))

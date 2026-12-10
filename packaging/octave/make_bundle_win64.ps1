@@ -61,7 +61,7 @@ function Stop-Bundle([string]$Message) {
 
 $here = $PSScriptRoot
 $root = (Resolve-Path (Join-Path $here '..\..')).Path
-$dist = Join-Path $root 'build\dist'
+$dist = Join-Path $root 'dist\opencv-windows-x86_64'
 if (-not $OutDir) { $OutDir = Join-Path $here 'dist' }
 # $dist is OpenCV's install prefix; $distDir is the mexopencv build output
 if (-not $DistDir) { $DistDir = Join-Path $root 'dist\octave-windows-x86_64' }

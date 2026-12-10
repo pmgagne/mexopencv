@@ -218,7 +218,10 @@ else  % Windows
 
     %HACK: Octave mex command leaves behind temporary obj files in current dir
     if ~opts.dryrun && mexopencv.isOctave()
-        delete(fullfile(mexopencv.root(),'*.o'));
+        leftovers = glob(fullfile(mexopencv.root(),'*.o'));
+        if ~isempty(leftovers)
+            delete(leftovers{:});
+        end
     end
 
     % check both OpenCV/mexopencv folders are on the appropriate paths
@@ -919,11 +922,12 @@ end
 function p = default_opencv_path()
     %DEFAULT_OPENCV_PATH  OpenCV install prefix used when none is given
     %
-    % Prefers the OpenCV built by build/windows/build_opencv_octave.ps1
-    % (build/dist), otherwise the conventional C:\opencv\build.
+    % Prefers the OpenCV built by scripts/windows/build_opencv_octave.ps1
+    % (dist/opencv-windows-x86_64), otherwise the conventional C:\opencv\build.
     %
 
-    p = fullfile(mexopencv.root(), 'build', 'dist');
+    [~, tag] = mexopencv.distdir();
+    p = fullfile(mexopencv.root(), 'dist', regexprep(tag, '^[a-z]+-', 'opencv-'));
     if ~isdir(fullfile(p, 'include'))
         p = 'C:\opencv\build';
     end

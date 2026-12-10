@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
 # build.sh  Build OpenCV 5.1.0 + the mexopencv MEX files for Linux in a
-#           Docker container (build/linux/Dockerfile).
+#           Docker container (scripts/linux/Dockerfile).
 #
-# Usage: build/linux/build.sh [--nonfree] [--test] [--package] [--jobs N] [--no-cache] [--out DIR]
+# Usage: scripts/linux/build.sh [--nonfree] [--test] [--package] [--jobs N] [--no-cache] [--out DIR]
 #
 #   --nonfree   build the patented OpenCV algorithms (SURF, BM3D, TonemapDurand).
 #               Off by default; the result must not be redistributed.
@@ -12,23 +12,22 @@
 #               installing it in the container
 #   --jobs N    parallel compile jobs (default: all processors of the Docker VM)
 #   --no-cache  ignore the Docker layer cache (the CMake build tree cache is kept)
-#   --out DIR   output directory (default: build/docker-out)
+#   --out DIR   the dist directory that receives the build output (default: dist)
 #
 # Run it on Linux, macOS or in WSL, with the repository checked out where
 # Docker can read it. The Docker image is linux/amd64 only (the Octave image
 # has no arm64 variant): on an arm64 host it runs under emulation, very slowly.
 #
-# Output, under --out:
-#   artifacts/opencv/   the OpenCV install prefix (lib/, include/, ...)
-#   artifacts/dist/octave-linux-x86_64/   the build output: +cv/ (.m and .mex files, core and
-#                       contrib), as dist/octave-linux-x86_64 in the repository
-#   artifacts/build/obj-octave-linux-x86_64/   libMxArray.a
-#   artifacts/BUILD_INFO.txt
-#   tests/              with --test: tests.log and RESULT.txt (the Totals)
-#   package/            with --package: mexopencv-<version>-octave-<octave>-linux-<cpu>.tar.gz
+# Output, the same as a native build:
+#   dist/octave-linux-x86_64/   the cv package: +cv/ (.m and .mex files, core and
+#                               contrib), and BUILD_INFO.txt
+#   dist/opencv-linux-x86_64/   the OpenCV install prefix (lib/, include/, ...)
+#   build/docker-tests/         with --test: tests.log and RESULT.txt (the Totals)
+#   packaging/octave/dist/      with --package:
+#                               mexopencv-<version>-octave-<octave>-linux-<cpu>.tar.gz
 #
 # OpenCV is fetched from GitHub at the revisions pinned by the submodules
-# build/opencv and build/contrib (their recorded commits, not the files in the
+# third_party/opencv and third_party/opencv_contrib (their recorded commits, not the files in the
 # working tree). The sources of mexopencv are those of the working tree,
 # uncommitted changes included.
 
@@ -36,7 +35,9 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-OUT="$ROOT/build/docker-out"
+OUT="$ROOT/dist"                          # receives octave-linux-x86_64 and opencv-linux-x86_64
+TESTS_OUT="$ROOT/build/docker-tests"       # intermediate files: logs
+PACKAGE_OUT="$ROOT/packaging/octave/dist"
 NONFREE=OFF
 RUN_TESTS=false
 RUN_PACKAGE=false
@@ -68,10 +69,10 @@ docker info >/dev/null 2>&1 || die "the Docker daemon does not answer (docker in
 
 # the commits that the submodules pin (the index records them as gitlinks)
 gitlink() { git -c safe.directory='*' -C "$ROOT" ls-files -s -- "$1" | awk '$1 == "160000" {print $2}'; }
-OPENCV_REV="$(gitlink build/opencv)"
-CONTRIB_REV="$(gitlink build/contrib)"
-[ -n "$OPENCV_REV" ]  || die "cannot read the commit pinned for build/opencv (is this a git checkout?)"
-[ -n "$CONTRIB_REV" ] || die "cannot read the commit pinned for build/contrib"
+OPENCV_REV="$(gitlink third_party/opencv)"
+CONTRIB_REV="$(gitlink third_party/opencv_contrib)"
+[ -n "$OPENCV_REV" ]  || die "cannot read the commit pinned for third_party/opencv (is this a git checkout?)"
+[ -n "$CONTRIB_REV" ] || die "cannot read the commit pinned for third_party/opencv_contrib"
 
 echo "OpenCV $OPENCV_REV, contrib $CONTRIB_REV, non-free $NONFREE, output $OUT"
 
@@ -91,22 +92,22 @@ build() {  # <target> <output dir>
 }
 
 # a stale output of a previous run would mix with the new one
-rm -rf "$OUT/artifacts"
-build artifacts "$OUT/artifacts"
-cat "$OUT/artifacts/BUILD_INFO.txt"
+rm -rf "$OUT/octave-linux-x86_64" "$OUT/opencv-linux-x86_64"
+build artifacts "$OUT"
+cat "$OUT/octave-linux-x86_64/BUILD_INFO.txt"
 
 if [ "$RUN_TESTS" = true ]; then
-    rm -rf "$OUT/tests"
-    build test-results "$OUT/tests"
+    rm -rf "$TESTS_OUT"
+    build test-results "$TESTS_OUT"
     echo
-    echo "Tests (log: $OUT/tests/tests.log):"
-    cat "$OUT/tests/RESULT.txt"
+    echo "Tests (log: $TESTS_OUT/tests.log):"
+    cat "$TESTS_OUT/RESULT.txt"
 fi
 
 if [ "$RUN_PACKAGE" = true ]; then
-    rm -rf "$OUT/package"
-    build package-out "$OUT/package"
+    rm -f "$PACKAGE_OUT"/mexopencv-*-linux-*.tar.gz
+    build package-out "$PACKAGE_OUT"
     echo
     echo "Package:"
-    ls -1 "$OUT/package"
+    ls -1 "$PACKAGE_OUT"/mexopencv-*-linux-*.tar.gz
 fi

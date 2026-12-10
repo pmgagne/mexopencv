@@ -122,7 +122,9 @@ classdef TestBuildConfigL19
                 error('mexopencv:testskip', 'make is not available');
             end
             repo = mexopencv.root();
-            pc = fullfile(repo, 'build', 'dist', 'lib', 'pkgconfig');
+            [~, tag] = mexopencv.distdir();
+            pc = fullfile(repo, 'dist', regexprep(tag, '^[a-z]+-', 'opencv-'), ...
+                'lib', 'pkgconfig');
             if exist(pc, 'dir')
                 old = getenv('PKG_CONFIG_PATH');
                 if isempty(strfind(old, pc))

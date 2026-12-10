@@ -6,7 +6,7 @@
     <param.company />
     <param.summary>Access OpenCV from Matlab.</param.summary>
     <param.description />
-    <param.screenshot>${PROJECT_ROOT}/build/OpenCV_Logo.png</param.screenshot>
+    <param.screenshot>${PROJECT_ROOT}/doc/OpenCV_Logo.png</param.screenshot>
     <param.version>3.4.12.0</param.version>
     <param.output>${PROJECT_ROOT}/mexopencv_mac64.mltbx</param.output>
     <param.products.name />
