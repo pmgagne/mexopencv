@@ -42,53 +42,53 @@ octave-workspace
 /doc/helpfuncbycat.xml
 
 # published samples
-/samples/html/
-/opencv_contrib/samples/html/
+/src/opencv/samples/html/
+/src/opencv-contrib/samples/html/
 
 # downloaded Java packages for generating docs
 /utils/jars/*/*.jar
 
 # downloaded files for samples and tests
-/test/768x576.avi
-/test/car.avi
-/test/haarcascade_frontalface_default.xml
-/test/lbpcascade_frontalface.xml
-/test/haarcascade_frontalface_alt.xml
-/test/haarcascade_eye_tree_eyeglasses.xml
-/test/haarcascade_smile.xml
-/test/haarcascade_mcs_nose.xml
-/test/haarcascade_mcs_mouth.xml
-/test/inriaperson.xml
-/test/model.yml.gz
-/test/ObjectnessTrainedModel/
-/test/att_faces.zip
-/test/att_faces/
-/test/mnist/
-/test/dnn/
-/test/cloning/
-/test/data01.xml
-/test/RubberWhale.flo
-/test/sparse_optical_flow.avi
-/test/Histogram_Comparison_Source_*.jpg
-/test/cards.png
-/test/graf[13].png
-/test/blais.mp4
-/test/pca_test1.jpg
-/test/digits.png
-/test/letter-recognition.data
-/test/starry_night.jpg
-/test/imageText[NR].png
-/test/licenseplate_motion.jpg
-/test/aero[13].jpg
-/test/peilin_*.png
-/test/faceocc2.webm
-/test/dudek.webm
-/test/david.webm
-/test/face_landmark_model.dat
-/test/lbfmodel.yaml
-/test/facemark/helen/
-/test/facemark/ibug/
-/test/facemark/lfpw/
+/src/opencv/test/768x576.avi
+/src/opencv/test/car.avi
+/src/opencv/test/haarcascade_frontalface_default.xml
+/src/opencv/test/lbpcascade_frontalface.xml
+/src/opencv/test/haarcascade_frontalface_alt.xml
+/src/opencv/test/haarcascade_eye_tree_eyeglasses.xml
+/src/opencv/test/haarcascade_smile.xml
+/src/opencv/test/haarcascade_mcs_nose.xml
+/src/opencv/test/haarcascade_mcs_mouth.xml
+/src/opencv/test/inriaperson.xml
+/src/opencv/test/model.yml.gz
+/src/opencv/test/ObjectnessTrainedModel/
+/src/opencv/test/att_faces.zip
+/src/opencv/test/att_faces/
+/src/opencv/test/mnist/
+/src/opencv/test/dnn/
+/src/opencv/test/cloning/
+/src/opencv/test/data01.xml
+/src/opencv/test/RubberWhale.flo
+/src/opencv/test/sparse_optical_flow.avi
+/src/opencv/test/Histogram_Comparison_Source_*.jpg
+/src/opencv/test/cards.png
+/src/opencv/test/graf[13].png
+/src/opencv/test/blais.mp4
+/src/opencv/test/pca_test1.jpg
+/src/opencv/test/digits.png
+/src/opencv/test/letter-recognition.data
+/src/opencv/test/starry_night.jpg
+/src/opencv/test/imageText[NR].png
+/src/opencv/test/licenseplate_motion.jpg
+/src/opencv/test/aero[13].jpg
+/src/opencv/test/peilin_*.png
+/src/opencv/test/faceocc2.webm
+/src/opencv/test/dudek.webm
+/src/opencv/test/david.webm
+/src/opencv/test/face_landmark_model.dat
+/src/opencv/test/lbfmodel.yaml
+/src/opencv/test/facemark/helen/
+/src/opencv/test/facemark/ibug/
+/src/opencv/test/facemark/lfpw/
 
 # unit-test run artifacts
 /UnitTest_*.log

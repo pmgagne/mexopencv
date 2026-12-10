@@ -299,7 +299,7 @@ function target_test(opts)
     if mexopencv.isOctave()
         addpath(fullfile(mexopencv.distdir(), '+cv', 'private'));
     end
-    cd(fullfile(mexopencv.root(),'test'));
+    cd(mexopencv.testdir());
     if ~opts.dryrun
         UnitTest(...
             'ContribModules',opts.opencv_contrib, ...
@@ -362,11 +362,11 @@ function cflags = include_dirs(opts)
     I_path = {};
 
     % MCVROOT\include\*.hpp
-    I_path{end+1} = fullfile(mexopencv.root(),'include');
+    I_path{end+1} = fullfile(core_dir(),'include');
 
     % MCVROOT\opencv_contrib\include\*.hpp
     if opts.opencv_contrib
-        I_path{end+1} = fullfile(mexopencv.root(),'opencv_contrib','include');
+        I_path{end+1} = fullfile(contrib_dir(),'include');
     end
 
     % all combined as string in "-Idir1 -Idir2" format
@@ -709,6 +709,18 @@ function files = prepare_source_files(dir_src, src_ext, dir_dst, dst_ext)
     files = struct('name',names, 'src',srcs, 'dst',dsts, 'out',outs);
 end
 
+function d = core_dir()
+    %CORE_DIR  Sources of the core wrappers: src/opencv
+
+    d = fullfile(mexopencv.root(), 'src', 'opencv');
+end
+
+function d = contrib_dir()
+    %CONTRIB_DIR  Sources of the opencv_contrib wrappers: src/opencv-contrib
+
+    d = fullfile(mexopencv.root(), 'src', 'opencv-contrib');
+end
+
 function d = obj_dir()
     %OBJ_DIR  Folder of the intermediate files (objects, libMxArray.a)
     %
@@ -735,15 +747,15 @@ function files = collect_mxarray_files(opts)
 
     files = {};
 
-    % MCVROOT\src\*.cpp
+    % MCVROOT\src\opencv\*.cpp
     files{end+1} = prepare_source_files(...
-        fullfile(mexopencv.root(),'src'), 'cpp', ...
+        core_dir(), 'cpp', ...
         obj_dir(), objext());
 
     if opts.opencv_contrib
-        % MCVROOT\opencv_contrib\src\*.cpp
+        % MCVROOT\src\opencv-contrib\*.cpp
         files{end+1} = prepare_source_files(...
-            fullfile(mexopencv.root(),'opencv_contrib','src'), 'cpp', ...
+            contrib_dir(), 'cpp', ...
             fullfile(obj_dir(),'contrib'), objext());
     end
 
@@ -760,30 +772,30 @@ function files = collect_mex_files(opts)
     dist = mexopencv.distdir();
     files = {};
 
-    % MCVROOT\src\+cv\*.cpp
+    % MCVROOT\src\opencv\+cv\*.cpp
     files{end+1} = prepare_source_files(...
-        fullfile(mexopencv.root(),'src','+cv'), 'cpp', ...
+        fullfile(core_dir(),'+cv'), 'cpp', ...
         fullfile(dist,'+cv'), mexext());
 
-    % MCVROOT\src\+cv\private\*.cpp
+    % MCVROOT\src\opencv\+cv\private\*.cpp
     files{end+1} = prepare_source_files(...
-        fullfile(mexopencv.root(),'src','+cv','private'), 'cpp', ...
+        fullfile(core_dir(),'+cv','private'), 'cpp', ...
         fullfile(dist,'+cv','private'), mexext());
 
-    % MCVROOT\src\+cv\+test\private\*.cpp
+    % MCVROOT\src\opencv\+cv\+test\private\*.cpp
     files{end+1} = prepare_source_files(...
-        fullfile(mexopencv.root(),'src','+cv','+test','private'), 'cpp', ...
+        fullfile(core_dir(),'+cv','+test','private'), 'cpp', ...
         fullfile(dist,'+cv','+test','private'), mexext());
 
     if opts.opencv_contrib
-        % MCVROOT\opencv_contrib\src\+cv\*.cpp
+        % MCVROOT\src\opencv-contrib\+cv\*.cpp
         files{end+1} = prepare_source_files(...
-            fullfile(mexopencv.root(),'opencv_contrib','src','+cv'), 'cpp', ...
+            fullfile(contrib_dir(),'+cv'), 'cpp', ...
             fullfile(dist,'+cv'), mexext());
 
-        % MCVROOT\opencv_contrib\src\+cv\private\*.cpp
+        % MCVROOT\src\opencv-contrib\+cv\private\*.cpp
         files{end+1} = prepare_source_files(...
-            fullfile(mexopencv.root(),'opencv_contrib','src','+cv','private'), 'cpp', ...
+            fullfile(contrib_dir(),'+cv','private'), 'cpp', ...
             fullfile(dist,'+cv','private'), mexext());
     end
 
@@ -804,14 +816,14 @@ end
 function copy_mfiles(opts)
     %COPY_MFILES  Copy the .m files of the package to the output tree
     %
-    % src/+cv/*.m (and opencv_contrib/src/+cv/*.m with contrib) go to
+    % src/opencv/+cv/*.m (and src/opencv-contrib/+cv/*.m with contrib) go to
     % dist/<tag>/+cv, so that "help cv.add" finds the text next to the MEX-file.
     % The .m_ files (disabled wrappers) are not copied.
 
     dist = mexopencv.distdir();
-    srcdirs = {fullfile(mexopencv.root(),'src','+cv')};
+    srcdirs = {fullfile(core_dir(),'+cv')};
     if opts.opencv_contrib
-        srcdirs{end+1} = fullfile(mexopencv.root(),'opencv_contrib','src','+cv');
+        srcdirs{end+1} = fullfile(contrib_dir(),'+cv');
     end
     sub = {'', fullfile('+test')};
     seen = {};

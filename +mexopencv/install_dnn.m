@@ -6,6 +6,6 @@ function install_dnn(source)
     % where source is a zipfile containing networks.
     
     if exist(source, 'file')
-        unzip(source, fullfile(mexopencv.root, 'test'));
+        unzip(source, mexopencv.testdir());
     end
 end

@@ -4,8 +4,8 @@
 The OpenCV public (wrapper-bound) API is approximated by scanning the
 installed headers for `CV_EXPORTS_W` free functions/classes and `CV_WRAP`
 class methods.  A declaration counts as *wrapped* when mexopencv ships a
-`.m` file with the same base name under `src/+cv/` or
-`opencv_contrib/src/+cv/`.
+`.m` file with the same base name under `src/opencv/+cv/` or
+`src/opencv-contrib/+cv/`.
 
 This is a rough guide, not an exact diff: mexopencv renames a few functions
 (e.g. `fisheyeCalibrate`) and exposes some classes through a generic wrapper.
@@ -64,13 +64,13 @@ METHOD_IMPL_RE = re.compile(r'method\s*==\s*"(\w+)"')
 
 def wrapped_names(root: pathlib.Path):
     names = set()
-    for sub in ("src/+cv", "opencv_contrib/src/+cv"):
+    for sub in ("src/opencv/+cv", "src/opencv-contrib/+cv"):
         d = root / sub
         if d.is_dir():
             names.update(p.stem for p in d.glob("*.m"))
     # class methods implemented in the private *_ MEX sources and in the
-    # shared module helpers (e.g. src/mexopencv_dnn.cpp)
-    for sub in ("src", "src/+cv/private", "opencv_contrib/src/+cv/private"):
+    # shared module helpers (e.g. src/opencv/mexopencv_dnn.cpp)
+    for sub in ("src/opencv", "src/opencv/+cv/private", "src/opencv-contrib/+cv/private"):
         d = root / sub
         if d.is_dir():
             for p in d.glob("*.cpp"):

@@ -4,21 +4,25 @@
 
 - This fork targets OpenCV 5.1.0. Its Octave interface is MEX
   (`mexFunction`, `mxArray`, `mkoctfile --mex`), not `DEFUN_DLD`.
-- Shared conversions live in `include/MxArray.hpp` and `src/MxArray.cpp`;
-  wrapper helpers live in `include/mexopencv.hpp`. Fix shared conversion
+- Sources: `src/opencv/` (core wrappers) and `src/opencv-contrib/` (the
+  opencv_contrib wrappers), each with `+cv/`, `include/`, `test/` and
+  `samples/`. Test data is in `src/opencv/test` (`mexopencv.testdir()`).
+- Shared conversions live in `src/opencv/include/MxArray.hpp` and
+  `src/opencv/MxArray.cpp`; wrapper helpers live in
+  `src/opencv/include/mexopencv.hpp`. Fix shared conversion
   defects there instead of adding wrapper-specific workarounds.
-- The build never writes in the source tree. `src/+cv/*.cpp` and
-  `opencv_contrib/src/+cv/*.cpp` build into one folder, `dist/<tag>/+cv/`
+- The build never writes in the source tree. `src/opencv/+cv/*.cpp` and
+  `src/opencv-contrib/+cv/*.cpp` build into one folder, `dist/<tag>/+cv/`
   (`<tag>` = `octave-<os>-<cpu>`, e.g. `octave-windows-x86_64`;
   `mexopencv.distdir()` and `make print-dist` give it), where the `.m` files
-  of `src/+cv/` and `opencv_contrib/src/+cv/` are copied too. Intermediates
-  are in `build/obj-<tag>/`. Edit the `.m` and `.cpp` in `src/`, never the
+  of `src/opencv/+cv/` and `src/opencv-contrib/+cv/` are copied too. Intermediates
+  are in `build/obj-<tag>/`. Edit the `.m` and `.cpp` in `src/opencv*/`, never the
   copies in `dist/`. The same name in core and contrib is a build error.
   Public `.m` files may be help stubs or class frontends calling private MEX
   dispatchers: inspect both before changing an interface.
 - `build/dist` (OpenCV install prefix) is not `dist/` (mexopencv output).
 - `build/opencv` and `build/contrib` are dependency submodules, distinct
-  from this project's `opencv_contrib/` wrappers.
+  from this project's `src/opencv-contrib/` wrappers.
 - OpenCV's contrib sources are required even for some core wrappers:
   OpenCV 5 moved ML and parts of object detection there.
 - Helpers linked from `build/obj-<tag>/libMxArray.a` do not provide a process-wide
@@ -88,7 +92,7 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
   build runs it: bash reads scripts as it goes.
 - Image facts that matter: Octave is built with 64-bit integers and its OpenBLAS
   is ILP64, so OpenCV must not link LAPACK (`WITH_LAPACK=OFF`); test data such as
-  `test/memorial.hdr` is binary, so only source files get their CRLF removed.
+  `src/opencv/test/memorial.hdr` is binary, so only source files get their CRLF removed.
 - Expected on Linux without `--nonfree`: 9 failures (SURF, BM3D, TonemapDurand).
 
 ## Tests
@@ -97,7 +101,7 @@ Run a focused test class from the repository root:
 
 ```sh
 export DYLD_LIBRARY_PATH="$PWD/build/dist/lib"
-octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; dist = mexopencv.distdir(); addpath(root, [root '/test'], dist, [dist '/+cv/private']); [~,ok]=UnitTest('ContribModules',true,'MatchPattern','^TestResize$','LogFile','','XUnitFile','','Verbosity',2); exit(~ok);"
+octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; dist = mexopencv.distdir(); addpath(root, [root '/src/opencv/test'], dist, [dist '/+cv/private']); [~,ok]=UnitTest('ContribModules',true,'MatchPattern','^TestResize$','LogFile','','XUnitFile','','Verbosity',2); exit(~ok);"
 ```
 
 - Remove `MatchPattern` and its value for the full core/contrib suite. Use
@@ -111,9 +115,9 @@ octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; dist
   (`/usr/bin/timeout`, `/usr/bin/make`, `/bin/bash`) drop it from the
   environment they inherit, so export it in the same shell that starts
   `octave-cli`, with no `timeout` or `make` in between.
-- `UnitTest` discovers `Test*.m` classes in `test/unit_tests` and
-  `opencv_contrib/test/unit_tests`. Its filter is a class-name regex,
-  not a filename glob. `src/+cv/+test/MxArrayTest.m` (copied to
+- `UnitTest` discovers `Test*.m` classes in `src/opencv/test/unit_tests` and
+  `src/opencv-contrib/test/unit_tests`. Its filter is a class-name regex,
+  not a filename glob. `src/opencv/+cv/+test/MxArrayTest.m` (copied to
   `dist/<tag>/+cv/+test`) is a separate test suite.
 - Without explicit empty `LogFile`/`XUnitFile`, tests write timestamped
   logs and `tests.xml` into the working directory.

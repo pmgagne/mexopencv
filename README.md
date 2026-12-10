@@ -176,7 +176,7 @@ from the repository root in PowerShell.
     not written to. The build compiles one file at a time and takes a
     long while. With `keepgoing`, a file that fails to compile is listed at
     the end instead of stopping the build. Expect one failure,
-    `src/+cv/private/FreeType2_.cpp` (see [Known issues](#known-issues)).
+    `src/opencv/+cv/private/FreeType2_.cpp` (see [Known issues](#known-issues)).
 
 5. Check the build, in the same PowerShell session:
 
@@ -327,7 +327,7 @@ help cv                  % all functions in the package
 help cv.VideoCapture     % one function or class
 ```
 
-The `samples/` directory contains examples. To generate HTML help pages in
+The `src/opencv/samples/` and `src/opencv-contrib/samples/` directories contain examples. To generate HTML help pages in
 `doc/matlab/`, run `addpath('utils'); MDoc` in MATLAB. The
 [online documentation][docs-online] is for the upstream OpenCV 3 version. To
 build the C++ API documentation with Doxygen, run `make doc`.
@@ -338,7 +338,7 @@ Run the unit tests from the repository root, with `DYLD_LIBRARY_PATH` set as in
 the build steps:
 
 ```sh
-octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; dist = mexopencv.distdir(); addpath(root, [root '/test'], dist, [dist '/+cv/private']); r = UnitTest('ContribModules', true, 'MatchPattern', '^(?!TestBuild).', 'LogFile', '', 'XUnitFile', '', 'Verbosity', 1); printf('\nRESULT passed=%d failed=%d incomplete=%d\n', r.Passed, r.Failed, r.Incomplete);"
+octave-cli --no-gui --no-init-file --no-history --quiet --eval "root = pwd; dist = mexopencv.distdir(); addpath(root, [root '/src/opencv/test'], dist, [dist '/+cv/private']); r = UnitTest('ContribModules', true, 'MatchPattern', '^(?!TestBuild).', 'LogFile', '', 'XUnitFile', '', 'Verbosity', 1); printf('\nRESULT passed=%d failed=%d incomplete=%d\n', r.Passed, r.Failed, r.Incomplete);"
 ```
 
 The test run succeeded if the output has a `RESULT` line with `failed=0`.
@@ -350,8 +350,9 @@ Tests that need datasets, models, or optional modules are counted as
   To include them, remove the `MatchPattern` argument.
 - To run one test class, use `'MatchPattern', '^TestResize$'` instead. The
   value is a regular expression matched against the class name.
-- The test classes are in `test/unit_tests/` and
-  `opencv_contrib/test/unit_tests/`.
+- The test classes are in `src/opencv/test/unit_tests/` and
+  `src/opencv-contrib/test/unit_tests/`. The test data (images, videos,
+  models) is in `src/opencv/test/`.
 - On Windows, put `build\dist\x64\mingw\bin` on `PATH` instead of setting
   `DYLD_LIBRARY_PATH`, and add `'Progress', false` in `octave-cli`. Last run
   on Windows 11: 1708 passed, 3 failed (all FreeType2, see
@@ -507,14 +508,12 @@ repository root, and check the version number and the file list.
 | Path | Contents |
 | --- | --- |
 | `+mexopencv/` | Utility functions for building and using mexopencv (`mexopencv.make`, `mexopencv.distdir`, ...). |
-| `src/` | The sources of the `cv` package: `src/+cv/*.cpp` (MEX), `src/+cv/*.m` (the help file of each function, and the class front ends), `src/+cv/private/` (MEX back ends of the classes). Also the shared C++ (`MxArray.cpp`). |
-| `include/` | C++ headers. |
-| `opencv_contrib/` | The same layout (`src/+cv/`, `include/`, `samples/`, `test/`) for the wrappers of the opencv_contrib modules. Not the OpenCV contrib sources: those are in `build/contrib`. |
+| `src/opencv/` | The wrappers of the OpenCV modules. `+cv/*.cpp` (MEX), `+cv/*.m` (the help file of each function, and the class front ends), `+cv/private/` (MEX back ends of the classes), the shared C++ (`MxArray.cpp`, `mexopencv_*.cpp`), `include/` (headers), `test/` (unit tests and test data) and `samples/`. |
+| `src/opencv-contrib/` | The same layout for the wrappers of the opencv_contrib modules. Not the OpenCV contrib sources: those are in `build/contrib`. |
 | `dist/` | Build output, one folder per platform (`octave-windows-x86_64`, `octave-linux-x86_64`, `octave-macos-arm64`): the `+cv` package, with the `.m` and `.mex` files of the core and contrib together. Generated and ignored. Not `build/dist`, which is the OpenCV install. |
 | `build/` | The OpenCV sources (submodules `opencv/` and `contrib/`), `apply_patches.sh` and `patches/` (local patches to opencv_contrib), and the build scripts by platform: `macos/`, `windows/` (`matlab/` holds the old MATLAB and Visual Studio scripts) and `linux/` (Docker). Generated and ignored: `opencv-build/`, `dist/` (the OpenCV install), `obj-*/` (the intermediate files of the mexopencv build), `docker-out/`, `.venv/`. `LICENSE` (MIT) and `OpenCV_Logo.png` are here too. |
 | `packaging/` | MATLAB toolbox projects (`matlab/`) and the Octave package and bundle scripts, one set per platform (`octave/`). |
-| `test/` | Unit tests and test data. |
-| `samples/`, `doc/`, `utils/` | Examples, documentation sources, and tools (`MDoc.m` builds the HTML help and `Contents.m`, `publish_samples.m` the published samples). |
+| `doc/`, `utils/` | Documentation sources and tools (`MDoc.m` builds the HTML help and `Contents.m`, `publish_samples.m` the published samples). |
 | `Makefile`, `Doxyfile` | Build and documentation configuration. |
 | `Contents.m`, `info.xml`, `demos.xml` | MATLAB help and toolbox metadata (`Contents.m` is generated by `MDoc('-contents')`). |
 | `AGENTS.md`, `KNOWN_ISSUES.md` | Notes for contributors and coding agents, and the known limits. |

@@ -37,7 +37,8 @@
 # mfiles   Copies the .m files only.
 # print-dist  Prints the output folder.
 #
-# The sources are never written to. The build makes:
+# The sources are in src/opencv (core wrappers) and src/opencv-contrib (the
+# opencv_contrib wrappers) and are never written to. The build makes:
 #
 #    dist/<interpreter>-<os>-<cpu>/+cv    the .m and .mex files (core and
 #                                         contrib together), e.g.
@@ -77,6 +78,10 @@ endif
 ifeq ($(MEXEXT),)
     $(error "MEX extension not set")
 endif
+
+# sources
+CORE    := src/opencv
+CONTRIB := src/opencv-contrib
 
 # output folders, one per interpreter, operating system and CPU
 # (keep in sync with +mexopencv/distdir.m)
@@ -142,9 +147,9 @@ ifeq ($(DEBUG),true)
 MX_CFLAGS  += -g
 endif
 endif
-MX_CFLAGS  += -Iinclude
+MX_CFLAGS  += -I$(CORE)/include
 ifdef WITH_CONTRIB
-MX_CFLAGS  += -Iopencv_contrib/include
+MX_CFLAGS  += -I$(CONTRIB)/include
 endif
 MX_LDFLAGS := -L$(OBJDIR) -lMxArray
 override CXXFLAGS := $(MX_CFLAGS) $(CV_CFLAGS) $(CXXFLAGS)
@@ -171,32 +176,40 @@ CONFIG_OPENCV_ID := $(shell pkg-config --modversion $(PKG_CONFIG_OPENCV) 2>/dev/
 CONFIG_TEXT       = "$(MEX)" "$(CXXFLAGS)" "$(CXXSTD)" "$(LDFLAGS)" "$(WITH_CONTRIB)" "$(PKG_CONFIG_OPENCV)" "$(CONFIG_OPENCV_ID)"
 
 # mexopencv files and targets
-HEADERS  := $(wildcard include/*.hpp)
-SRCS0    := $(wildcard src/*.cpp)
+HEADERS  := $(wildcard $(CORE)/include/*.hpp)
+SRCS0    := $(wildcard $(CORE)/*.cpp)
+SRCS0K   :=
 ifdef WITH_CONTRIB
-HEADERS  += $(wildcard opencv_contrib/include/*.hpp)
-SRCS0    += $(wildcard opencv_contrib/src/*.cpp)
+HEADERS  += $(wildcard $(CONTRIB)/include/*.hpp)
+SRCS0K   := $(wildcard $(CONTRIB)/*.cpp)
 endif
-SRCS1    := $(wildcard src/+cv/*.cpp) \
-            $(wildcard src/+cv/private/*.cpp) \
-            $(wildcard src/+cv/+test/private/*.cpp)
-SRCS2    := $(wildcard opencv_contrib/src/+cv/*.cpp) \
-            $(wildcard opencv_contrib/src/+cv/private/*.cpp)
-OBJECTS0 := $(patsubst opencv_contrib/src/%,$(OBJDIR)/contrib/%,$(patsubst src/%,$(OBJDIR)/%,$(SRCS0:.cpp=.$(OBJEXT))))
+# MEX sources, in three folders of each tree
+SRCS1    := $(wildcard $(CORE)/+cv/*.cpp)
+SRCS1P   := $(wildcard $(CORE)/+cv/private/*.cpp)
+SRCS1T   := $(wildcard $(CORE)/+cv/+test/private/*.cpp)
+SRCS2    := $(wildcard $(CONTRIB)/+cv/*.cpp)
+SRCS2P   := $(wildcard $(CONTRIB)/+cv/private/*.cpp)
+OBJECTS0C := $(patsubst $(CORE)/%,$(OBJDIR)/%,$(SRCS0:.cpp=.$(OBJEXT)))
+OBJECTS0K := $(patsubst $(CONTRIB)/%,$(OBJDIR)/contrib/%,$(SRCS0K:.cpp=.$(OBJEXT)))
+OBJECTS0  := $(OBJECTS0C) $(OBJECTS0K)
 TARGETS0 := $(OBJDIR)/libMxArray.$(LIBEXT)
-TARGETS1 := $(patsubst src/+cv/%,$(DIST)/+cv/%,$(SRCS1:.cpp=.$(MEXEXT)))
-TARGETS2 := $(patsubst opencv_contrib/src/+cv/%,$(DIST)/+cv/%,$(SRCS2:.cpp=.$(MEXEXT)))
+mexof     = $(patsubst $(CORE)/+cv/%,$(DIST)/+cv/%,$(patsubst $(CONTRIB)/+cv/%,$(DIST)/+cv/%,$(1:.cpp=.$(MEXEXT))))
+TARGETS1  := $(call mexof,$(SRCS1))
+TARGETS1P := $(call mexof,$(SRCS1P))
+TARGETS1T := $(call mexof,$(SRCS1T))
+TARGETS2  := $(call mexof,$(SRCS2))
+TARGETS2P := $(call mexof,$(SRCS2P))
 
 # help and class files, copied next to the MEX-files
-MFILES1  := $(wildcard src/+cv/*.m) $(wildcard src/+cv/+test/*.m)
-MFILES2  := $(wildcard opencv_contrib/src/+cv/*.m)
-MTARGETS1 := $(patsubst src/+cv/%,$(DIST)/+cv/%,$(MFILES1))
-MTARGETS2 := $(patsubst opencv_contrib/src/+cv/%,$(DIST)/+cv/%,$(MFILES2))
+MFILES1  := $(wildcard $(CORE)/+cv/*.m) $(wildcard $(CORE)/+cv/+test/*.m)
+MFILES2  := $(wildcard $(CONTRIB)/+cv/*.m)
+MTARGETS1 := $(patsubst $(CORE)/+cv/%,$(DIST)/+cv/%,$(MFILES1))
+MTARGETS2 := $(patsubst $(CONTRIB)/+cv/%,$(DIST)/+cv/%,$(MFILES2))
 
 # core and contrib share the output folder: a name in both would overwrite
 ifdef WITH_CONTRIB
-DUPLICATES := $(filter $(patsubst src/+cv/%,%,$(SRCS1) $(MFILES1)),\
-                       $(patsubst opencv_contrib/src/+cv/%,%,$(SRCS2) $(MFILES2)))
+DUPLICATES := $(filter $(patsubst $(CORE)/+cv/%,%,$(SRCS1) $(SRCS1P) $(MFILES1)),\
+                       $(patsubst $(CONTRIB)/+cv/%,%,$(SRCS2) $(SRCS2P) $(MFILES2)))
 ifneq (,$(strip $(DUPLICATES)))
     $(error "In both core and opencv_contrib: $(DUPLICATES)")
 endif
@@ -205,14 +218,14 @@ endif
 # search path for prerequisites of pattern rules
 # Note that VPATH/vpath are designed to find sources, not targets!
 # (http://make.mad-scientist.net/papers/how-not-to-use-vpath/)
-vpath %.cpp src
-vpath %.cpp src/+cv
-vpath %.cpp src/+cv/private
-vpath %.cpp src/+cv/+test/private
+vpath %.cpp $(CORE)
+vpath %.cpp $(CORE)/+cv
+vpath %.cpp $(CORE)/+cv/private
+vpath %.cpp $(CORE)/+cv/+test/private
 ifdef WITH_CONTRIB
-vpath %.cpp opencv_contrib/src
-vpath %.cpp opencv_contrib/src/+cv
-vpath %.cpp opencv_contrib/src/+cv/private
+vpath %.cpp $(CONTRIB)
+vpath %.cpp $(CONTRIB)/+cv
+vpath %.cpp $(CONTRIB)/+cv/private
 endif
 
 # special targets
@@ -228,8 +241,8 @@ $(CONFIG_STAMP): FORCE
 	@if [ -f $@ ] && cmp -s $@.tmp $@; then $(RM) $@.tmp; else mv -f $@.tmp $@; fi
 
 # main targets
-all: $(TARGETS1) $(MTARGETS1)
-contrib: $(TARGETS2) $(MTARGETS2)
+all: $(TARGETS1) $(TARGETS1P) $(TARGETS1T) $(MTARGETS1)
+contrib: $(TARGETS2) $(TARGETS2P) $(MTARGETS2)
 
 # the .m files only (the Docker build compiles first, then copies them)
 mfiles: $(MTARGETS1) $(if $(WITH_CONTRIB),$(MTARGETS2))
@@ -238,46 +251,60 @@ print-dist:
 	@echo $(DIST)
 
 # .m files
-$(MTARGETS1): $(DIST)/+cv/%: src/+cv/%
+$(MTARGETS1): $(DIST)/+cv/%: $(CORE)/+cv/%
 	@mkdir -p $(@D)
 	cp $< $@
-$(MTARGETS2): $(DIST)/+cv/%: opencv_contrib/src/+cv/%
+$(MTARGETS2): $(DIST)/+cv/%: $(CONTRIB)/+cv/%
 	@mkdir -p $(@D)
 	cp $< $@
 
-# MxArray objects
-$(OBJDIR)/%.$(OBJEXT) \
-$(OBJDIR)/contrib/%.$(OBJEXT) \
-: %.cpp $(HEADERS) $(CONFIG_STAMP)
-	@mkdir -p $(@D)
+# MxArray objects (a static pattern rule for the core and one for the contrib)
 ifdef WITH_OCTAVE
-	$(MEX_CXX_ENV) $(MEX) -c $(CXXFLAGS) -o $@ $<
+define OBJ_RECIPE
+@mkdir -p $(@D)
+$(MEX_CXX_ENV) $(MEX) -c $(CXXFLAGS) -o $@ $<
+endef
 else
-	$(MEX_CXX_ENV) $(MEX) -c $(CXXFLAGS) -outdir $(dir $@) $<
+define OBJ_RECIPE
+@mkdir -p $(@D)
+$(MEX_CXX_ENV) $(MEX) -c $(CXXFLAGS) -outdir $(dir $@) $<
+endef
 endif
+$(OBJECTS0C): $(OBJDIR)/%.$(OBJEXT): %.cpp $(HEADERS) $(CONFIG_STAMP)
+	$(OBJ_RECIPE)
+$(OBJECTS0K): $(OBJDIR)/contrib/%.$(OBJEXT): %.cpp $(HEADERS) $(CONFIG_STAMP)
+	$(OBJ_RECIPE)
 
 # MxArray library
 $(TARGETS0): $(OBJECTS0) $(CONFIG_STAMP)
 	$(AR) -crs $@ $(OBJECTS0)
 
-# MEX-files
-$(DIST)/+cv/%.$(MEXEXT) \
-$(DIST)/+cv/private/%.$(MEXEXT) \
-$(DIST)/+cv/+test/private/%.$(MEXEXT) \
-: %.cpp $(TARGETS0) $(CONFIG_STAMP)
-	@mkdir -p $(@D)
+# MEX-files: one recipe, three folders (a static pattern rule for each, so that
+# the targets of the others are not peers of the target being built)
 ifdef WITH_OCTAVE
-	tmp=${@:.$(MEXEXT)=}.tmp.$$$$; \
+define MEX_RECIPE
+@mkdir -p $(@D)
+tmp=${@:.$(MEXEXT)=}.tmp.$$$$; \
 	$(MEX_CXX_ENV) $(MEX) $(CXXFLAGS) -o $$tmp $< $(LDFLAGS) && \
 	mv -f $$tmp.$(MEXEXT) $@ && \
 	$(RM) ./$(notdir $(<:.cpp=.$(OBJEXT))); \
 	status=$$?; $(RM) $$tmp.$(MEXEXT); exit $$status
+endef
 else
-	tmp=${@:.$(MEXEXT)=}.tmp.$$$$; \
+define MEX_RECIPE
+@mkdir -p $(@D)
+tmp=${@:.$(MEXEXT)=}.tmp.$$$$; \
 	$(MEX_CXX_ENV) $(MEX) $(CXXFLAGS) -output $$tmp $< $(LDFLAGS) && \
 	mv -f $$tmp.$(MEXEXT) $@; \
 	status=$$?; $(RM) $$tmp.$(MEXEXT); exit $$status
+endef
 endif
+$(TARGETS1) $(TARGETS2): $(DIST)/+cv/%.$(MEXEXT): %.cpp $(TARGETS0) $(CONFIG_STAMP)
+	$(MEX_RECIPE)
+$(TARGETS1P) $(TARGETS2P): $(DIST)/+cv/private/%.$(MEXEXT): %.cpp $(TARGETS0) $(CONFIG_STAMP)
+	$(MEX_RECIPE)
+$(TARGETS1T): $(DIST)/+cv/+test/private/%.$(MEXEXT): %.cpp $(TARGETS0) $(CONFIG_STAMP)
+	$(MEX_RECIPE)
 
 # other targets
 clean:
@@ -295,7 +322,7 @@ endif
 # Run from the repository root. Octave does not search the private folders of
 # a package, so they must be added to the path explicitly.
 TEST_CMD := \
-	root = pwd; dist = '$(DIST)'; addpath(root, [root '/test'], dist); \
+	root = pwd; dist = '$(DIST)'; addpath(root, [root '/$(CORE)/test'], dist); \
 	if exist('OCTAVE_VERSION', 'builtin'), \
 	crash_dumps_octave_core(false); more('off'); \
 	addpath([dist '/+cv/private']); end, \

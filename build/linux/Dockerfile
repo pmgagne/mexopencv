@@ -125,11 +125,8 @@ WORKDIR /src
 # Only what the Makefile needs, so that a change in the tests does not rebuild
 # the MEX files.
 COPY Makefile ./
-COPY include/ include/
-COPY --exclude=**/*.m src/ src/
-COPY opencv_contrib/include/ opencv_contrib/include/
-COPY --exclude=**/*.m opencv_contrib/src/ opencv_contrib/src/
-RUN find Makefile include src opencv_contrib -type f \( -name Makefile -o -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) -exec sed -i 's/\r$//' {} +
+COPY --exclude=**/*.m --exclude=*/test --exclude=*/samples src/ src/
+RUN find Makefile src -type f \( -name Makefile -o -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) -exec sed -i 's/\r$//' {} +
 # The Octave image installs to /usr, which is the default of the Makefile.
 RUN set -eu; \
     jobs="$JOBS"; [ "$jobs" -gt 0 ] || jobs="$(nproc)"; \
@@ -158,7 +155,7 @@ RUN status=0; \
     octave-cli --no-gui --no-init-file --no-history --quiet --eval "\
         root = pwd; \
         dist = [root '/dist/octave-linux-x86_64']; \
-        addpath(root, [root '/test'], dist, [dist '/+cv/private']); \
+        addpath(root, [root '/src/opencv/test'], dist, [dist '/+cv/private']); \
         crash_dumps_octave_core(false); more('off'); \
         [~, ok] = UnitTest('ContribModules', true, 'MatchPattern', '^(?!TestBuild).', 'LogFile', '', 'XUnitFile', '', 'Verbosity', 2); \
         exit(~ok);" > /out/tests.log 2>&1 || status=$?; \

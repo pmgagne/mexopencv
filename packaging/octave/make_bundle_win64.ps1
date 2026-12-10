@@ -105,8 +105,8 @@ function Measure-Built([string]$Sources) {
     @(Get-ChildItem (Join-Path $root $Sources) -Filter '*.cpp' -File |
         Where-Object { $_.Extension -eq '.cpp' -and (Test-Path (Join-Path $distCv ($_.BaseName + '.mex'))) }).Count
 }
-$nCore = Measure-Built 'src\+cv'
-$nContrib = Measure-Built 'opencv_contrib\src\+cv'
+$nCore = Measure-Built 'src\opencv\+cv'
+$nContrib = Measure-Built 'src\opencv-contrib\+cv'
 if ($nCore -eq 0) { Stop-Bundle "no MEX files in $distCv. Build mexopencv first (see README.md)" }
 if ($nContrib -eq 0) { Stop-Bundle "no opencv_contrib MEX files in $distCv. Build with 'opencv_contrib', true" }
 

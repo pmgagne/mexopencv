@@ -6,7 +6,7 @@ addpath(mexopencv.distdir());  % the +cv package built by mexopencv.make
 
 %% Add all dnn networks
 if exist('dnn.zip', 'file')
-    %unzip('dnn.zip', 'test');
+    %unzip('dnn.zip', 'src/opencv/test');
 end
 
 %%
@@ -14,8 +14,8 @@ end
 % dist folder added above.
 
 %% Publish samples
-publish_files = dir(fullfile(pwd, 'samples', '*.m'));
-addpath(fullfile(pwd, 'samples'));
+publish_files = dir(fullfile(pwd, 'src', 'opencv', 'samples', '*.m'));
+addpath(fullfile(pwd, 'src', 'opencv', 'samples'));
 
 no_compile = {'asift_demo', 'calibration_capture_demo', ...
     'create_mask_ipt_demo', 'dbt_face_detection_demo', ...
@@ -57,11 +57,11 @@ for f_idx = 1:length(publish_files)
     end
 end
 
-rmpath(fullfile(pwd, 'samples'));
-%% Publish opencv_contrib/samples
+rmpath(fullfile(pwd, 'src', 'opencv', 'samples'));
+%% Publish src/opencv-contrib/samples
 
-publish_files = dir(fullfile(pwd, 'opencv_contrib', 'samples', '*.m'));
-addpath(fullfile(pwd, 'opencv_contrib', 'samples'));
+publish_files = dir(fullfile(pwd, 'src', 'opencv-contrib', 'samples', '*.m'));
+addpath(fullfile(pwd, 'src', 'opencv-contrib', 'samples'));
 
 no_compile = {'aruco_calibrate_camera_charuco_demo', 'aruco_calibrate_camera_demo', ...
     'aruco_detect_board_charuco_demo', 'aruco_detect_board_demo', ...
@@ -99,7 +99,7 @@ for f_idx = 1:length(publish_files)
     end
 end
 
-rmpath(fullfile(pwd, 'opencv_contrib', 'samples'))
+rmpath(fullfile(pwd, 'src', 'opencv-contrib', 'samples'))
 
 %% Add searchable DB
 % NB: If a previous version of mexopencv is installed the builddocsearchdb

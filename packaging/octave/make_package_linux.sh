@@ -116,8 +116,8 @@ count_built() {   # count_built <folder with the .cpp sources>
     done
     echo "$n"
 }
-N_CORE="$(count_built "$ROOT/src/+cv")"
-N_CONTRIB="$(count_built "$ROOT/opencv_contrib/src/+cv")"
+N_CORE="$(count_built "$ROOT/src/opencv/+cv")"
+N_CONTRIB="$(count_built "$ROOT/src/opencv-contrib/+cv")"
 [ "$N_CORE" -gt 0 ]    || die "no MEX files in $DIST_DIR/+cv. Build mexopencv first (see README.md)"
 [ "$N_CONTRIB" -gt 0 ] || die "no opencv_contrib MEX files in $DIST_DIR/+cv. Build with WITH_CONTRIB=1"
 

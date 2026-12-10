@@ -7,7 +7,7 @@ Fix one audit finding in this repository, in build mode, with the smallest safe 
 
 Target: $ARGUMENTS
 
-`$ARGUMENTS` names a finding (`C2`), a remediation lot (`L03`), or a path (`src/MxArray.cpp`, `src/+cv/private/Odometry_.cpp`). If empty, stop and ask which finding to fix.
+`$ARGUMENTS` names a finding (`C2`), a remediation lot (`L03`), or a path (`src/opencv/MxArray.cpp`, `src/opencv/+cv/private/Odometry_.cpp`). If empty, stop and ask which finding to fix.
 
 ## Read first
 

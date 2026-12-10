@@ -127,7 +127,7 @@ foreach ($d in $cvDlls) {
 $distCv = Join-Path $DistDir '+cv'
 if (-not (Test-Path $distCv)) { Stop-Package "$distCv not found. Build mexopencv first (see README.md)" }
 $counts = @{}
-foreach ($m in @{ Name = 'core'; Src = 'src\+cv' }, @{ Name = 'contrib'; Src = 'opencv_contrib\src\+cv' }) {
+foreach ($m in @{ Name = 'core'; Src = 'src\opencv\+cv' }, @{ Name = 'contrib'; Src = 'src\opencv-contrib\+cv' }) {
     $counts[$m.Name] = @(Get-ChildItem (Join-Path $root $m.Src) -Filter '*.cpp' -File |
         Where-Object { $_.Extension -eq '.cpp' -and (Test-Path (Join-Path $distCv ($_.BaseName + '.mex'))) }).Count
 }

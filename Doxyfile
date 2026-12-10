@@ -783,10 +783,7 @@ WARN_LOGFILE           =
 
 INPUT                  = README.md \
                          doc/ \
-                         include/ \
-                         src/ \
-                         opencv_contrib/include/ \
-                         opencv_contrib/src/
+                         src/
 
 # This tag can be used to specify the character encoding of the source files
 # that doxygen parses. Internally doxygen uses the UTF-8 encoding. Doxygen uses
@@ -855,7 +852,9 @@ EXCLUDE_SYMLINKS       = NO
 # Note that the wildcards are matched against the file with absolute path, so to
 # exclude all test directories for example use the pattern */test/*
 
-EXCLUDE_PATTERNS       = *.git/*
+EXCLUDE_PATTERNS       = *.git/* \
+                         */test/* \
+                         */samples/*
 
 # The EXCLUDE_SYMBOLS tag can be used to specify one or more symbol names
 # (namespaces, classes, functions, etc.) that should be excluded from the

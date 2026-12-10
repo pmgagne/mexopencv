@@ -7,7 +7,7 @@ Found while building and testing with Octave 11.3 (MinGW-w64) and OpenCV
 
 ### `cv.FreeType2` is not built
 
-`src/+cv/private/FreeType2_.cpp` needs `opencv2/freetype.hpp`. The OpenCV
+`src/opencv/+cv/private/FreeType2_.cpp` needs `opencv2/freetype.hpp`. The OpenCV
 `freetype` module is not built: Octave ships FreeType but no `harfbuzz.pc`,
 which the module requires through pkg-config. Three tests fail because of
 it: `TestFreeType2.test_1`, `TestFreeType2.test_error` and
@@ -41,7 +41,7 @@ each keypoint it takes `img.ptr(y, x)` and reads the pixels at the
 precomputed offsets of the FAST pattern, up to 3 rows and columns away,
 without checking the position. The detector `FAST` in OpenCV starts 3 pixels
 inside the image for the same reason. The mexopencv wrapper
-`opencv_contrib/src/+cv/FASTForPointSet.cpp` only passes the keypoints
+`src/opencv-contrib/+cv/FASTForPointSet.cpp` only passes the keypoints
 through.
 
 No upstream report was found (searched opencv_contrib issues and pull
@@ -79,8 +79,8 @@ passes and the full suite no longer stops (1708 passed, 3 failed for FreeType2,
 
 ### `toStruct(Ptr<Feature2D>)` is defined twice
 
-`src/mexopencv_stitching.cpp` defines `toStruct(Ptr<Feature2D>)` and
-`src/mexopencv_videostab.cpp` defines `toStruct(Ptr<FeatureDetector>)`.
+`src/opencv/mexopencv_stitching.cpp` defines `toStruct(Ptr<Feature2D>)` and
+`src/opencv/mexopencv_videostab.cpp` defines `toStruct(Ptr<FeatureDetector>)`.
 `FeatureDetector` is an alias of `Feature2D`, so both are the same function.
 Linking both object files into one MEX file fails with "multiple definition".
 The `Makefile` and `mexopencv.make` link the static library `build/obj-<tag>/libMxArray.a`
@@ -164,7 +164,7 @@ bounds. mexopencv only calls `create()`. It is not involved in the overflow.
   No OpenCV or MEX frame is on the faulting stack. That is the neighbouring
   allocation being freed after the overflow overwrote it. It is not an
   Octave teardown bug.
-- `opencv_contrib/test/unit_tests/TestRetinaFastToneMapping.m` is skipped
+- `src/opencv-contrib/test/unit_tests/TestRetinaFastToneMapping.m` is skipped
   with the note "intermittent MATLAB crashes!", which is probably the same
   bug.
 - Running the full suite 10 times without `TestLoadTransactionalContribL11`
@@ -260,14 +260,14 @@ crashes the interpreter at exit.
 ## MATLAB build and toolbox projects (not updated for `dist/`)
 
 The build now writes to `dist/<interpreter>-<os>-<cpu>` and
-`build/obj-<interpreter>-<os>-<cpu>`, and the `.m` sources are in `src/+cv/` and
-`opencv_contrib/src/+cv/`. Only the Octave paths were run and tested (Windows,
+`build/obj-<interpreter>-<os>-<cpu>`, and the `.m` sources are in `src/opencv/+cv/` and
+`src/opencv-contrib/+cv/`. Only the Octave paths were run and tested (Windows,
 Linux; the macOS scripts were read, not run). Not updated, and not tested:
 
 - The MATLAB branch of `mexopencv.make` (`dist/matlab-*`), and the MATLAB
   `Makefile` path.
 - The toolbox projects `packaging/matlab/*.prj`, which list the files of the old
-  `+cv/` and `opencv_contrib/+cv/` folders. Regenerate the file lists from
+  `+cv/`, `opencv_contrib/+cv/`, `test/` and `samples/` folders. Regenerate the file lists from
   `dist/matlab-<os>-<cpu>/+cv` before you package.
 - `build/windows/matlab/mex_compile.m`, which copies `opencv_contrib/+cv` into
   `+cv` (the old layout).

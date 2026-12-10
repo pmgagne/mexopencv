@@ -1139,10 +1139,10 @@ function t = enumerate_mexopencv_files(~)
 
     % get list of all C++ sources
     paths = {
-        fullfile(mexopencv.root(), 'src', '+cv', '*.cpp')
-        fullfile(mexopencv.root(), 'src', '+cv', 'private', '*.cpp')
-        fullfile(mexopencv.root(), 'opencv_contrib', 'src', '+cv', '*.cpp')
-        fullfile(mexopencv.root(), 'opencv_contrib', 'src', '+cv', 'private', '*.cpp')
+        fullfile(mexopencv.root(), 'src', 'opencv', '+cv', '*.cpp')
+        fullfile(mexopencv.root(), 'src', 'opencv', '+cv', 'private', '*.cpp')
+        fullfile(mexopencv.root(), 'src', 'opencv-contrib', '+cv', '*.cpp')
+        fullfile(mexopencv.root(), 'src', 'opencv-contrib', '+cv', 'private', '*.cpp')
     };
     cppfiles = cellfun(@cv.glob, paths, 'UniformOutput',false);
     cppfiles = [cppfiles{:}];
@@ -1164,15 +1164,15 @@ function t = enumerate_mexopencv_files(~)
 
     % corresponding M-files
     paths = {
-        fullfile(mexopencv.root(), 'src', '+cv')
-        fullfile(mexopencv.root(), 'opencv_contrib', 'src', '+cv')
+        fullfile(mexopencv.root(), 'src', 'opencv', '+cv')
+        fullfile(mexopencv.root(), 'src', 'opencv-contrib', '+cv')
     };
     mfiles = strcat(paths(iscontrib + 1), filesep(), names, '.m');
 
     % corresponding test files
     paths = {
-        fullfile(mexopencv.root(), 'test', 'unit_tests')
-        fullfile(mexopencv.root(), 'opencv_contrib', 'test', 'unit_tests')
+        fullfile(mexopencv.testdir(), 'unit_tests')
+        fullfile(mexopencv.root(), 'src', 'opencv-contrib', 'test', 'unit_tests')
     };
     tfiles = regexprep(names, '^[a-z]', '${upper($0)}', 'once');
     tfiles = regexprep(tfiles, '_(\w)', '${upper($1)}', 'once');
