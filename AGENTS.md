@@ -23,7 +23,7 @@
 - `dist/` keeps what a build produces: `dist/octave-<os>-<cpu>` (mexopencv) and
   `dist/opencv-<os>-<cpu>` (OpenCV install prefix, not the same thing). `build/`
   is scratch space (OpenCV's CMake tree, mexopencv objects, Docker test logs,
-  `.venv`): never keep a file there that is needed to use or package `dist/`.
+  `.venv`, `qt-tools`): never keep a file there that is needed to use or package `dist/`.
   The OpenCV build scripts write `dist/opencv-<os>-<cpu>/OPENCV_NONFREE`
   (`ON`/`OFF`) for the packaging scripts, which read it before the CMake cache.
 - Layout of the rest: `scripts/` (build scripts by platform, `apply_patches.sh`),
@@ -121,6 +121,17 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
   is ILP64, so OpenCV must not link LAPACK (`WITH_LAPACK=OFF`); test data such as
   `src/opencv/test/memorial.hdr` is binary, so only source files get their CRLF removed.
 - Expected on Linux without `--nonfree`: 9 failures (SURF, BM3D, TonemapDurand).
+
+## Qt help generator
+
+Qt Help files (`.qch`) need Qt's `qhelpgenerator`. `mexopencv.qhelpgenerator()` returns the
+command to run it, or `''`. It looks at `QHELPGENERATOR`, the `PATH`, the libexec folder of Qt 6
+(Homebrew `qttools`, Linux `qt6-tools`), then `build/qt-tools`. On Windows, when none works, it
+downloads Qt's tools there once (about 340 MB, Qt 6.7.3 MSVC like Octave 11.3, with `uvx
+aqtinstall`, or `pip` in a private venv): nothing is added to git, and the build does not fail
+without it. Never start the `qhelpgenerator.exe` of Octave 11.3 for Windows: it has size 0 and
+Windows opens a blocking dialog. Clear `QT_PLUGIN_PATH` while it runs (Octave's MinGW plugins
+crash it); the function does it for its own calls.
 
 ## Contents.m
 
