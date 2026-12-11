@@ -39,6 +39,12 @@ function make(varargin)
 %   string
 % * __keepgoing__ continue after a failed compilation and list the failures at
 %   the end, like `make -k` (Windows only). default `false`
+% * __helpconv__ convert the help text of the `.m` files copied to the output
+%   folder to Octave's Texinfo, so that `help cv.resize` is formatted (Octave
+%   only). It runs `utils/helpconv` (Python 3.10 or later) on the copies, never
+%   on `src`. The copies keep their text until their source changes: use
+%   `clean` first when switching it on for an existing output folder.
+%   default `false`
 %
 % ## Example
 %
@@ -215,6 +221,9 @@ else  % Windows
 
     % copy the help and class .m files next to the MEX files
     copy_mfiles(opts);
+    if opts.helpconv
+        convert_help(opts);
+    end
 
     %HACK: Octave mex command leaves behind temporary obj files in current dir
     if ~opts.dryrun && mexopencv.isOctave()
@@ -250,6 +259,7 @@ function makefile_unix(opts)
     if opts.verbose < 1    , options{end+1} = '--silent'; end
     if opts.verbose > 1    , options{end+1} = 'CXXFLAGS+=-v'; end
     if opts.debug          , options{end+1} = 'DEBUG=true'; end
+    if opts.helpconv       , options{end+1} = 'HELPCONV=true'; end
     if ~isempty(opts.extra), options{end+1} = opts.extra; end
     options = strtrim(sprintf(' %s', options{:}));
 
@@ -861,6 +871,59 @@ function copy_mfiles(opts)
     end
 end
 
+function convert_help(opts)
+    %CONVERT_HELP  Convert the help of the copied .m files to Texinfo (Octave)
+    %
+    % Runs utils/helpconv on dist/<tag>/+cv. The tool changes nothing in a file
+    % that is a class or is already Texinfo (exit status 2): that is not an error.
+
+    if ~mexopencv.isOctave()
+        error('mexopencv:make', ...
+            'The helpconv option converts the help to Texinfo, for Octave only.');
+    end
+    folder = fullfile(mexopencv.distdir(), '+cv');
+    python = find_python();
+    if isempty(python)
+        error('mexopencv:make', ['helpconv: no Python 3.10 or later found ' ...
+            '(tried python3, python, py -3)']);
+    end
+    cmd = sprintf('%s -m helpconv m2texi --in-place --quiet "%s" 2>&1', ...
+        python, folder);
+    if opts.verbose > 0, disp(cmd); end
+    if opts.dryrun, return; end
+    saved = {getenv('PYTHONPATH'), getenv('PYTHONUTF8')};
+    cleanup = onCleanup(@() cellfun(@setenv, {'PYTHONPATH','PYTHONUTF8'}, saved));
+    setenv('PYTHONPATH', fullfile(mexopencv.root(), 'utils', 'helpconv', 'src'));
+    setenv('PYTHONUTF8', '1');
+    [status, out] = system(cmd);
+    if status ~= 0 && status ~= 2
+        error('mexopencv:make', 'helpconv failed (status %d): %s', status, out);
+    end
+end
+
+function python = find_python()
+    %FIND_PYTHON  The command that starts a Python 3.10 or later, or ''
+
+    if ispc()
+        % a native Windows Python, not the MSYS one bundled with Octave
+        check = 'import sys; sys.exit(not (sys.version_info >= (3, 10) and sys.platform == ''win32''))';
+        candidates = {'py -3', 'python'};
+        null = 'NUL';
+    else
+        check = 'import sys; sys.exit(not sys.version_info >= (3, 10))';
+        candidates = {'python3', 'python'};
+        null = '/dev/null';
+    end
+    python = '';
+    for i=1:numel(candidates)
+        cmd = sprintf('%s -c "%s" > %s 2>&1', candidates{i}, check, null);
+        if system(cmd) == 0
+            python = candidates{i};
+            return;
+        end
+    end
+end
+
 function check_path_opencv(opts)
     %CHECK_PATH_OPENCV  check OpenCV bin folder is on the system PATH environment variable
     %
@@ -967,6 +1030,7 @@ function opts = getargs(varargin)
     opts.debug = false;              % enable debug symbols in MEX-files
     opts.extra = '';                 % extra options to be passed to MAKE (Unix only)
     opts.keepgoing = false;          % continue after a failed compilation (Windows only)
+    opts.helpconv = false;           % convert the help of the copied .m files to Texinfo
 
     nargs = length(varargin);
     if mod(nargs,2) ~= 0
@@ -1000,6 +1064,8 @@ function opts = getargs(varargin)
                 opts.debug = logical(val);
             case 'keepgoing'
                 opts.keepgoing = logical(val);
+            case 'helpconv'
+                opts.helpconv = logical(val);
             otherwise
                 error('mexopencv:make', 'Invalid parameter name:  %s.', pname);
         end

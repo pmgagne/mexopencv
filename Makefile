@@ -35,6 +35,13 @@
 # doc      Generates source documentation using Doxygen.
 # test     Run the unit-tests, in Octave when WITH_OCTAVE is set.
 # mfiles   Copies the .m files only.
+#
+# With HELPCONV=true (Octave only) the help text of the .m files copied to the
+# output folder is converted to Texinfo, so that "help cv.resize" is formatted
+# in Octave. It runs utils/helpconv (Python 3.10 or later, PYTHON=python3) on
+# the copies, never on src/. The copies keep their text until the source
+# changes, so run "make clean" before switching HELPCONV on for an existing
+# output folder, or touch the .m files.
 # print-dist  Prints the output folder.
 #
 # The sources are in src/opencv (core wrappers) and src/opencv-contrib (the
@@ -242,10 +249,27 @@ $(CONFIG_STAMP): FORCE
 
 # main targets
 all: $(TARGETS1) $(TARGETS1P) $(TARGETS1T) $(MTARGETS1)
+	$(HELPCONV_RECIPE)
 contrib: $(TARGETS2) $(TARGETS2P) $(MTARGETS2)
+	$(HELPCONV_RECIPE)
 
 # the .m files only (the Docker build compiles first, then copies them)
 mfiles: $(MTARGETS1) $(if $(WITH_CONTRIB),$(MTARGETS2))
+	$(HELPCONV_RECIPE)
+
+# Converts the help of the copied .m files to Texinfo (Octave only). helpconv
+# exits with 2 when it changes nothing (class files, files already converted).
+PYTHON ?= python3
+ifeq ($(HELPCONV),true)
+ifdef WITH_OCTAVE
+define HELPCONV_RECIPE
+@PYTHONPATH="$(CURDIR)/utils/helpconv/src" PYTHONUTF8=1 $(PYTHON) -m helpconv m2texi \
+	--in-place --quiet "$(DIST)/+cv"; s=$$?; test $$s -eq 0 -o $$s -eq 2
+endef
+else
+$(warning HELPCONV=true is ignored: the Texinfo help is for Octave, set WITH_OCTAVE)
+endif
+endif
 
 print-dist:
 	@echo $(DIST)

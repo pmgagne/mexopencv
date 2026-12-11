@@ -61,6 +61,11 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
   `scripts/apply_patches.sh`). Do not edit `third_party/opencv_contrib` in place: this
   repository does not record those edits. Add or change a patch file, and
   rebuild OpenCV.
+- `HELPCONV=true` (Makefile, Octave only) or `mexopencv.make('helpconv',true)`
+  converts the help of the `.m` copies in `dist/<tag>/+cv` to Texinfo with
+  `utils/helpconv` (Python 3.10+), so that `help cv.resize` is formatted in
+  Octave. Only the copies change, never `src/`; classes (`classdef`) are left
+  alone. Run `make clean` before switching it on for an existing `dist/`.
 - Binary packages are made by `packaging/octave/make_bundle_macos.sh` (Octave
   bundle, reads `dist/`) and the MATLAB projects in `packaging/matlab/`. Their
   output goes to `packaging/octave/dist/` (ignored).
