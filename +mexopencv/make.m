@@ -42,8 +42,9 @@ function make(varargin)
 % * __helpconv__ convert the help text of the `.m` files copied to the output
 %   folder to Octave's Texinfo, so that `help cv.resize` is formatted (Octave
 %   only). It runs `utils/helpconv` (Python 3.10 or later) on the copies, never
-%   on `src`. The copies keep their text until their source changes: use
-%   `clean` first when switching it on for an existing output folder.
+%   on `src`. It converts every `.m` file of the output folder that is not
+%   converted yet, so it can be switched on for an existing folder. To switch
+%   it off again use `clean`: converted copies stay converted.
 %   default `false`
 %
 % ## Example

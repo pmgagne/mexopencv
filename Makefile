@@ -39,9 +39,9 @@
 # With HELPCONV=true (Octave only) the help text of the .m files copied to the
 # output folder is converted to Texinfo, so that "help cv.resize" is formatted
 # in Octave. It runs utils/helpconv (Python 3.10 or later, PYTHON=python3) on
-# the copies, never on src/. The copies keep their text until the source
-# changes, so run "make clean" before switching HELPCONV on for an existing
-# output folder, or touch the .m files.
+# the copies, never on src/. It converts every .m file of the output folder
+# that is not converted yet, so it can be switched on for an existing folder.
+# To switch it off again, run "make clean": converted copies stay converted.
 # print-dist  Prints the output folder.
 #
 # The sources are in src/opencv (core wrappers) and src/opencv-contrib (the

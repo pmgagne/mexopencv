@@ -65,7 +65,8 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
   converts the help of the `.m` copies in `dist/<tag>/+cv` to Texinfo with
   `utils/helpconv` (Python 3.10+), so that `help cv.resize` is formatted in
   Octave. Only the copies change, never `src/`; classes (`classdef`) are left
-  alone. Run `make clean` before switching it on for an existing `dist/`.
+  alone. It converts every unconverted `.m` of `dist/`, so it can be switched on
+  for an existing folder; to switch it off, `make clean` (converted copies stay).
 - Binary packages are made by `packaging/octave/make_bundle_macos.sh` (Octave
   bundle, reads `dist/`) and the MATLAB projects in `packaging/matlab/`. Their
   output goes to `packaging/octave/dist/` (ignored).

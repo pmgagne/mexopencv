@@ -111,9 +111,9 @@ mexopencv.make('opencv_contrib',true, 'helpconv',true)               % Windows, 
 ```
 
 It needs Python 3.10 or later (`python3`, `python`, or `py -3` on Windows) and no package. A
-file that is a class or already Texinfo is left alone (exit status 2 is not an error). The copies
-are converted when they are copied, so for an existing output folder run `clean` first, or touch
-the sources.
+file that is a class or already Texinfo is left alone (exit status 2 is not an error). Every `.m`
+file of the output folder that is not converted yet is converted, so the option can be switched on
+for an existing folder. To switch it off again, run `clean`: converted copies stay converted.
 
 ## Limits in this repository
 
