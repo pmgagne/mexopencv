@@ -89,3 +89,9 @@ octave-workspace
 
 # Octave bundle output
 /packaging/octave/dist/
+
+# utils/helpconv (uv project)
+utils/helpconv/.venv/
+utils/helpconv/.pytest_cache/
+utils/helpconv/.ruff_cache/
+__pycache__/

@@ -1,0 +1,35 @@
+[project]
+name = "helpconv"
+version = "0.1.0"
+description = "Convert the help text of .m files between MATLAB style and Octave Texinfo, and live-code scripts to publish markup."
+readme = "README.md"
+requires-python = ">=3.10"
+# No run-time dependency: the build runs it with a plain python3 (Docker image, Windows).
+dependencies = []
+
+[project.scripts]
+helpconv = "helpconv.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/helpconv"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ANN"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
