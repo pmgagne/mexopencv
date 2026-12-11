@@ -94,7 +94,8 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
   `build/obj-octave-windows-x86_64/libMxArray.a`, links with it and writes
   `dist/octave-windows-x86_64`. Expected failure: `FreeType2_`.
 - Run Octave with `dist\opencv-windows-x86_64\x64\mingw\bin` on `PATH` (no
-  `DYLD_LIBRARY_PATH`). Exclude `TestBuild*`. The only expected failures are
+  `DYLD_LIBRARY_PATH`), or call `mexopencv.setup` after `addpath(pwd)`: it sets the
+  paths and the `PATH` of the session for the build in `dist/` (see its help). Exclude `TestBuild*`. The only expected failures are
   the 3 FreeType2 tests. See `KNOWN_ISSUES.md`.
 - Package: `packaging/octave/make_package_win64.ps1` (pkg tarball, installs it to
   test). It reads `dist/` only.

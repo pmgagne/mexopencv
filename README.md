@@ -350,6 +350,22 @@ package. The repository root holds `+mexopencv` and the test data, and
 `dist/<tag>` holds the `cv` package that you built. `mexopencv.distdir()` returns
 that folder.
 
+The simplest way to use the build, for example to debug it, is `mexopencv.setup`.
+It changes only the current session (no package is installed):
+
+```matlab
+addpath('/path/to/mexopencv');   % the repository root
+mexopencv.setup                  % path, OpenCV DLLs (Windows), check that it loads
+```
+
+It adds the repository root, `dist/<tag>` and `dist/<tag>/+cv/private` to the
+path, puts the OpenCV DLLs and applications on the `PATH` (Windows) and runs
+`cv.Utils.version()` to check that OpenCV is found. On macOS and Linux the
+loader reads `DYLD_LIBRARY_PATH` or `LD_LIBRARY_PATH` when the program starts,
+so set it before you start Octave or MATLAB (the message of `mexopencv.setup`
+gives the command). Do not use it together with a loaded package: `pkg unload
+mexopencv` first. The manual steps that it does are these:
+
 ```matlab
 addpath('/path/to/mexopencv');
 addpath('/path/to/mexopencv/dist/octave-linux-x86_64');             % the platform you built
