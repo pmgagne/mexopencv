@@ -26,9 +26,6 @@
   `.venv`): never keep a file there that is needed to use or package `dist/`.
   The OpenCV build scripts write `dist/opencv-<os>-<cpu>/OPENCV_NONFREE`
   (`ON`/`OFF`) for the packaging scripts, which read it before the CMake cache.
-- `Contents.m` (root) is generated from the sources by `mexopencv.contents('Contents.m')`: regenerate
-  it when a wrapper is added or removed. It gives the MATLAB toolbox version and the Octave package
-  `INDEX`; Octave shows it with `help(mexopencv.root())` (`help mexopencv` is the package).
 - Layout of the rest: `scripts/` (build scripts by platform, `apply_patches.sh`),
   `patches/` (patches to opencv_contrib), `third_party/` (submodules),
   `packaging/` (Octave package scripts, MATLAB projects), `doc/`.
@@ -124,6 +121,41 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
   is ILP64, so OpenCV must not link LAPACK (`WITH_LAPACK=OFF`); test data such as
   `src/opencv/test/memorial.hdr` is binary, so only source files get their CRLF removed.
 - Expected on Linux without `--nonfree`: 9 failures (SURF, BM3D, TonemapDurand).
+
+## Contents.m
+
+The `Contents.m` at the repository root lists every function and class of
+`src/opencv/+cv` and `src/opencv-contrib/+cv`, by repository and OpenCV module. It
+is generated, never edited by hand.
+
+- Regenerate it from the repository root, with Octave or MATLAB, whenever a
+  wrapper (`.m` file in `src/opencv*/+cv/`) is added, removed or renamed, or its
+  first help line (H1) changes. No build is needed:
+
+  ```sh
+  octave-cli --no-gui --no-init-file --quiet --eval "addpath(pwd); mexopencv.contents('Contents.m')"
+  ```
+
+  `MDoc('-contents')` calls the same function. Running it twice must give the same
+  file: check `git diff Contents.m`.
+- The module of an entry is the `@ingroup` of its C++ source (`+cv/name.cpp` or
+  `+cv/private/name_.cpp`). A `.m` file with no C++ source takes the module of its
+  superclass (`classdef X < cv.Y`), of the first `cv.*` it calls or of its MEX back
+  end `Name_(...)`. The generator stops and lists the files with no module: add an
+  `@ingroup` to the C++ source (or, for a file with no C++ source, derive it from or make it
+  call a wrapper of that module) instead of editing the output.
+- The summary text of an entry is the H1 of the `.m` file (`%NAME  summary`): fix
+  the help, not `Contents.m`.
+- The version line (`% Version 5.1.0 (OpenCV 5.1.0)`) comes from
+  `third_party/opencv/modules/core/include/opencv2/core/version.hpp`. The three
+  packaging scripts read it and refuse a package whose OpenCV version differs, and
+  they build the Octave `INDEX` from the entries and the `% module:` lines. Keep that
+  format: the scripts parse `%   cv.name  - text` and `% module:`.
+- MATLAB reads it (`ver`). In Octave, `help mexopencv` and `help cv` show the
+  packages, not this file: use `help(mexopencv.root())` (the root must be on the
+  path, which `mexopencv.setup` does). Do not copy it into `dist/` or `+cv`: Octave
+  could not find it there by name, `helpconv`, which converts every unconverted `.m` of `dist/+cv`, would treat it as a help stub, and
+  `MDoc` reads the automatic list of `help('cv')`.
 
 ## Tests
 
