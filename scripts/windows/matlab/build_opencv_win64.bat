@@ -36,6 +36,7 @@ cmake -G"Visual Studio 16 2019"  ^
    -D BUILD_TESTS=OFF ^
    -D BUILD_PERF_TESTS=OFF ^
    -D CMAKE_INSTALL_PREFIX=..\dist ^
+   -D BUILD_opencv_apps=ON ^
    -D BUILD_opencv_world=ON ^
    -D BUILD_opencv_python2=OFF ^
    -D BUILD_opencv_python3=%python3% ^

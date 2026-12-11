@@ -84,6 +84,9 @@ RUN case "$NONFREE" in ON|OFF) ;; *) echo "error: NONFREE must be ON or OFF" >&2
 # link it but call it with 32-bit integers: cv::SVD (calibrateCamera) then fails
 # with "DGESDD: parameter number 8 is invalid" and aborts. OpenCV's own
 # implementation is used instead.
+# BUILD_opencv_apps=ON: the programs of OpenCV's apps/ folder (opencv_version, ...)
+# are built, installed in /opt/opencv/bin and shipped in the package. There is
+# no GUI backend (WITH_GTK/WITH_QT are OFF): the apps with a window cannot show it.
 # WITH_IPP=OFF: no download of the prebuilt Intel IPP at build time, and nothing
 # proprietary in a package that may be redistributed (as for the Windows build).
 RUN --mount=type=cache,target=/work/opencv-build \
@@ -98,7 +101,7 @@ RUN --mount=type=cache,target=/work/opencv-build \
         -D BUILD_PERF_TESTS=OFF \
         -D BUILD_EXAMPLES=OFF \
         -D BUILD_DOCS=OFF \
-        -D BUILD_opencv_apps=OFF \
+        -D BUILD_opencv_apps=ON \
         -D BUILD_opencv_world=ON \
         -D OPENCV_GENERATE_PKGCONFIG=ON \
         -D OPENCV_ENABLE_NONFREE="$NONFREE" \

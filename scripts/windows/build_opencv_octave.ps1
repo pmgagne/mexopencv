@@ -151,7 +151,9 @@ $configure = @(
     '-D', 'BUILD_PERF_TESTS=OFF',
     '-D', 'BUILD_EXAMPLES=OFF',
     '-D', 'BUILD_DOCS=OFF',
-    '-D', 'BUILD_opencv_apps=OFF',
+    # The programs of OpenCV's apps/ folder (opencv_version, opencv_interactive-calibration...)
+    # are built and installed in x64\mingw\bin. They link with opencv_world.
+    '-D', 'BUILD_opencv_apps=ON',
     '-D', 'BUILD_opencv_world=ON',
     '-D', 'OPENCV_GENERATE_PKGCONFIG=ON',
     '-D', "OPENCV_ENABLE_NONFREE=$(if ($NonFree) { 'ON' } else { 'OFF' })",

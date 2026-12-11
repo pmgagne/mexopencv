@@ -54,6 +54,7 @@ cmake -S "$OPENCV_SRC" -B "$BUILD_DIR" \
     -D BUILD_TESTS=OFF \
     -D BUILD_PERF_TESTS=OFF \
     -D BUILD_EXAMPLES=OFF \
+    -D BUILD_opencv_apps=ON \
     -D BUILD_opencv_world=ON \
     -D OPENCV_GENERATE_PKGCONFIG=ON \
     -D OPENCV_ENABLE_NONFREE=ON \
