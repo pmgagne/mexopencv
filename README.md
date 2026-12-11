@@ -13,20 +13,31 @@ This repository is a fork of [kyamagu/mexopencv](https://github.com/kyamagu/mexo
 
 ## Contents
 
-- [Supported platforms](#supported-platforms)
-- [Requirements](#requirements)
-- [Where the files go](#where-the-files-go)
-- [Build on macOS with Octave](#build-on-macos-with-octave)
-- [Build on Windows with Octave](#build-on-windows-with-octave)
-- [Build on Linux with Octave, in Docker](#build-on-linux-with-octave-in-docker)
-- [Build on other platforms](#build-on-other-platforms)
-- [Use mexopencv](#use-mexopencv)
-- [Run the tests](#run-the-tests)
-- [Create a package](#create-a-package)
-- [Repository layout](#repository-layout)
-- [Troubleshooting](#troubleshooting)
-- [Known issues](#known-issues)
-- [License](#license)
+- [mexopencv](#mexopencv)
+  - [Contents](#contents)
+  - [Supported platforms](#supported-platforms)
+  - [Requirements](#requirements)
+  - [Where the files go](#where-the-files-go)
+  - [Build on macOS with Octave](#build-on-macos-with-octave)
+  - [Build on Windows with Octave](#build-on-windows-with-octave)
+  - [Build on Linux with Octave, in Docker](#build-on-linux-with-octave-in-docker)
+  - [Build on other platforms](#build-on-other-platforms)
+    - [MATLAB on macOS or Linux](#matlab-on-macos-or-linux)
+    - [Linux with Octave, without Docker](#linux-with-octave-without-docker)
+    - [Windows with MATLAB](#windows-with-matlab)
+  - [Use mexopencv](#use-mexopencv)
+  - [Run the tests](#run-the-tests)
+  - [Create a package](#create-a-package)
+    - [Octave bundle](#octave-bundle)
+      - [macOS](#macos)
+      - [Windows](#windows)
+      - [Linux](#linux)
+      - [Limits](#limits)
+    - [MATLAB toolbox](#matlab-toolbox)
+  - [Repository layout](#repository-layout)
+  - [Troubleshooting](#troubleshooting)
+  - [Known issues](#known-issues)
+  - [License](#license)
 
 ## Supported platforms
 
@@ -186,6 +197,7 @@ from the repository root in PowerShell.
 
     ```powershell
     $env:PATH = "$PWD\dist\opencv-windows-x86_64\x64\mingw\bin;$env:PATH"
+    $env:PATH = "C:\Program Files\GNU Octave\Octave-11.3.0\mingw64\bin;$env:PATH"
     octave-cli --no-gui --eval "addpath(pwd); mexopencv.make('opencv_contrib', true, 'progress', false, 'keepgoing', true)"
     ```
 
@@ -196,6 +208,19 @@ from the repository root in PowerShell.
     long while. With `keepgoing`, a file that fails to compile is listed at
     the end instead of stopping the build. Expect one failure,
     `src/opencv/+cv/private/FreeType2_.cpp` (see [Known issues](#known-issues)).
+
+    Optional: add `'helpconv', true` to format the help in Octave. It converts
+    the help text of the `.m` files copied to `dist/octave-windows-x86_64/+cv`
+    to Texinfo, so that `help cv.resize` is formatted; the sources in `src/` are
+    not changed, and classes such as `cv.VideoCapture` keep their plain help. It
+    needs Python 3.10 or later (`py -3` or `python`) and can be added to an
+    existing build, since it converts every file not converted yet. To switch it
+    off again, run `mexopencv.make('clean',true)` first. See `utils/helpconv/README.md`. With the
+    Makefile, the same is `HELPCONV=true`.
+
+    ```powershell
+    octave-cli --no-gui --eval "addpath(pwd); mexopencv.make('opencv_contrib', true, 'progress', false, 'keepgoing', true, 'helpconv', true)"
+    ```
 
 5. Check the build, in the same PowerShell session:
 
