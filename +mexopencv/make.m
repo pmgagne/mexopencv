@@ -13,6 +13,10 @@ function make(varargin)
 % `dist/<interpreter>-<os>-<cpu>` (see `mexopencv.distdir`) and the
 % intermediate files in `build/obj-<interpreter>-<os>-<cpu>`.
 %
+% It also writes `Contents.m` in the output folder: the list of the functions
+% and classes that this build has (see `mexopencv.contents`). The packaging
+% scripts build the `INDEX` of the Octave package from it.
+%
 % ## Options
 % * **opencv_path** string specifying the path to OpenCV installation.
 %   default `'C:\OpenCV\build'`
@@ -225,6 +229,7 @@ else  % Windows
     if opts.helpconv
         convert_help(opts);
     end
+    write_contents(opts);
 
     %HACK: Octave mex command leaves behind temporary obj files in current dir
     if ~opts.dryrun && mexopencv.isOctave()
@@ -869,6 +874,21 @@ function copy_mfiles(opts)
                 end
             end
         end
+    end
+end
+
+function write_contents(opts)
+    %WRITE_CONTENTS  Write dist/<tag>/Contents.m, the list of what was built
+
+    if opts.dryrun
+        return;
+    end
+    dist = mexopencv.distdir();
+    try
+        mexopencv.contents(fullfile(dist, 'Contents.m'), 'Dist', dist);
+    catch me
+        % the build is good, but the packaging scripts need this file
+        warning('mexopencv:make', 'Contents.m was not written: %s', me.message);
     end
 end
 

@@ -136,8 +136,12 @@ N_CONTRIB="$(count_built "$ROOT/src/opencv-contrib/+cv")"
 [ "$N_CORE" -gt 0 ]    || die "no MEX files in $DIST_DIR/+cv. Build mexopencv first (see README.md)"
 [ "$N_CONTRIB" -gt 0 ] || die "no opencv_contrib MEX files in $DIST_DIR/+cv. Build with WITH_CONTRIB=1"
 
-# --- package version: the one of mexopencv (Contents.m) ---------------------------
-VERSION="$(tr -d '\r' < "$ROOT/Contents.m" | sed -n 's/^%[[:space:]]*Version[[:space:]]\{1,\}\([^[:space:]]\{1,\}\).*/\1/p' | head -1)"
+# --- package version: the one of the build (Contents.m of the output folder) ---
+# The build writes DIST_DIR/Contents.m (make, or mexopencv.make): the functions
+# that the build has, and the OpenCV version. INDEX is made from it.
+CONTENTS="$DIST_DIR/Contents.m"
+[ -f "$CONTENTS" ] || die "$CONTENTS not found: build mexopencv first (the build writes it)"
+VERSION="$(tr -d '\r' < "$CONTENTS" | sed -n 's/^%[[:space:]]*Version[[:space:]]\{1,\}\([^[:space:]]\{1,\}\).*/\1/p' | head -1)"
 [ -n "$VERSION" ] || die 'no "Version" line in Contents.m'
 [ "$VERSION" = "$CV_VERSION" ] || die "Contents.m says version $VERSION but the installed OpenCV is $CV_VERSION"
 
@@ -164,7 +168,7 @@ done
 for f in "$ROOT/+mexopencv"/*.m; do
     [ "$(basename "$f")" = make.m ] || cp "$f" "$INST/+mexopencv/"
 done
-cp "$ROOT/Contents.m" "$INST/"
+cp "$CONTENTS" "$INST/"
 
 # .mex files: inst/<arch>/+cv (and +cv/private), without the test helpers
 while IFS= read -r -d '' f; do
@@ -320,10 +324,10 @@ cp "$ROOT/README.md" "$STAGE/doc/README.md"
     fi
 } > "$STAGE/doc/LICENSES.txt"
 
-# --- INDEX, from Contents.m -----------------------------------------------------
+# --- INDEX, from the Contents.m of the build -----------------------------------------------------
 # "% module:" starts a category, "%   cv.name  - text" is a function. A category
 # with no function is dropped.
-tr -d '\r' < "$ROOT/Contents.m" | awk -v title="mexopencv >> OpenCV $CV_VERSION bindings" '
+tr -d '\r' < "$CONTENTS" | awk -v title="mexopencv >> OpenCV $CV_VERSION bindings" '
     function flush(   i, line) {
         for (i = 1; i <= n; i += 8) {
             line = "  " fn[i]

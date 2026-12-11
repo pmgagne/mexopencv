@@ -1,33 +1,67 @@
-function txt = contents(filename)
+function txt = contents(filename, varargin)
     %CONTENTS  Generate the Contents.m file of mexopencv
     %
     %     txt = mexopencv.contents()
     %     mexopencv.contents(filename)
+    %     mexopencv.contents(filename, 'OptionName',optionValue, ...)
     %
     % ## Input
-    % * __filename__ file to write. If omitted, nothing is written.
+    % * __filename__ file to write. If omitted or empty, nothing is written.
     %
     % ## Output
     % * __txt__ text of the `Contents.m` file: one line for every `+cv/*.m`
     %   file of `src/opencv` and `src/opencv-contrib`, grouped by repository and
     %   OpenCV module, with the summary line (H1) of its help.
     %
-    % The list is read from the sources, so it does not need a build, and it
-    % works in both MATLAB and Octave (`MDoc('-contents')` needs MATLAB and the
-    % built `+cv` package). The module of a function or class is the `@ingroup`
-    % of its C++ source. A `.m` file without C++ source (a subclass written in
-    % MATLAB code, or a function calling `cv.Net`) takes the module of its
-    % superclass, of the first `cv.*` it uses or of its MEX back end `Name_`.
+    % ## Options
+    % * __Dist__ folder of a build (`dist/<tag>`, see `mexopencv.distdir`), or
+    %   `true` for the folder of this platform. Only the functions and classes
+    %   that this build has (its `.m` file, and the MEX file that does the work)
+    %   are listed, so a failed or partial build (no `opencv_contrib`) gives an
+    %   accurate list. Default is empty: every `.m` file of the sources.
+    % * __Version__ OpenCV version of the `Version` line, such as `'5.1.0'`.
+    %   Default is read from `third_party/opencv`, the sources of OpenCV that
+    %   mexopencv is pinned to.
+    %
+    % The list is read from the sources (and the folder of the build, if any), so
+    % it needs no loaded MEX file, and it works in both MATLAB and Octave
+    % (`MDoc('-contents')` calls it). The module of a function or class is the
+    % `@ingroup` of its C++ source. A `.m` file without C++ source (a subclass
+    % written in MATLAB code, or a function calling `cv.Net`) takes the module of
+    % its superclass, of the first `cv.*` it uses or of its MEX back end `Name_`.
     %
     % The first lines (`Version`) are read by `ver` in MATLAB, and by the
     % packaging scripts, which also build the `INDEX` of the Octave package from
-    % this file.
+    % the `Contents.m` of the build.
     %
-    % See also: mexopencv.root, MDoc
+    % See also: mexopencv.root, mexopencv.distdir, MDoc
     %
 
-    narginchk(0, 1);
+    if nargin < 1
+        filename = '';
+    end
+    opts = struct('Dist', '', 'Version', '');
+    if mod(numel(varargin), 2) ~= 0
+        error('mexopencv:contents', 'Options come in name/value pairs.');
+    end
+    for i = 1:2:numel(varargin)
+        key = varargin{i};
+        if ~ischar(key) || ~isfield(opts, key)
+            error('mexopencv:contents', 'Unknown option.');
+        end
+        opts.(key) = varargin{i+1};
+    end
+    if islogical(opts.Dist)
+        if opts.Dist
+            opts.Dist = mexopencv.distdir();
+        else
+            opts.Dist = '';
+        end
+    end
     root = mexopencv.root();
+    if ~isempty(opts.Dist) && exist(fullfile(opts.Dist, '+cv'), 'dir') ~= 7
+        error('mexopencv:contents', 'No +cv folder in "%s": build mexopencv first.', opts.Dist);
+    end
 
     % the .m files of each repository, and the folder of their C++ sources
     repos = {'opencv', 'opencv_contrib'};
@@ -43,14 +77,19 @@ function txt = contents(filename)
         n = regexprep({f.name}, '\.m$', '');
         n = n(~strcmp(n, 'Contents'));
         for i = 1:numel(n)
+            [mod, backend] = resolve(dirs, n{i}, 0);
+            if ~isempty(opts.Dist) && ~is_built(opts.Dist, n{i}, backend)
+                continue;
+            end
             names{end+1,1} = n{i}; %#ok<AGROW>
             descs{end+1,1} = h1_line(fullfile(dirs{r}, [n{i} '.m']), n{i}); %#ok<AGROW>
-            mods{end+1,1} = module_of(dirs, n{i}, 0); %#ok<AGROW>
+            mods{end+1,1} = mod; %#ok<AGROW>
             reps{end+1,1} = repos{r}; %#ok<AGROW>
         end
     end
     if isempty(names)
-        error('mexopencv:contents', 'No +cv/*.m file found in "%s".', root);
+        error('mexopencv:contents', 'No function to list (sources "%s", build "%s").', ...
+            root, opts.Dist);
     end
     unknown = cellfun(@isempty, mods);
     if any(unknown)
@@ -65,6 +104,9 @@ function txt = contents(filename)
     lines = {};
     for r = 1:numel(repos)
         inrepo = strcmp(reps, repos{r});
+        if ~any(inrepo)
+            continue;
+        end
         lines{end+1} = ['%% ' repos{r} ':']; %#ok<AGROW>
         lines{end+1} = '%'; %#ok<AGROW>
         for m = unique(mods(inrepo))'
@@ -80,12 +122,14 @@ function txt = contents(filename)
         end
     end
 
-    version = opencv_version(root);
+    if isempty(opts.Version)
+        opts.Version = opencv_version(root);
+    end
     txt = strjoin([{'% mexopencv', ...
-        sprintf('%% Version %s (OpenCV %s)', version, version), '%'}, ...
+        sprintf('%% Version %s (OpenCV %s)', opts.Version, opts.Version), '%'}, ...
         lines, {''}], sprintf('\n'));
 
-    if nargin > 0
+    if ~isempty(filename)
         fid = fopen(filename, 'w');
         if fid < 0
             error('mexopencv:contents', 'Cannot open "%s" for writing.', filename);
@@ -119,10 +163,13 @@ function str = h1_line(mfile, name)
     end
 end
 
-function mod = module_of(dirs, name, depth)
-    %MODULE_OF  OpenCV module (@ingroup) of a function or class
+function [mod, backend] = resolve(dirs, name, depth)
+    %RESOLVE  OpenCV module (@ingroup) of a function or class, and the name
+    % of the MEX file that does the work (the function itself, or the back end
+    % Name_ of a class, or the one of what a MATLAB-only file uses)
 
     mod = '';
+    backend = '';
     if depth > 8
         return;
     end
@@ -134,13 +181,15 @@ function mod = module_of(dirs, name, depth)
                 tok = regexp(fileread(cppfile{1}), '@ingroup[ \t]+(\w+)', 'tokens', 'once');
                 if ~isempty(tok)
                     mod = tok{1};
+                    backend = name;
                     return;
                 end
             end
         end
     end
 
-    % MATLAB code only: the superclass, or the first cv.* that is used
+    % MATLAB code only: the superclass, the first cv.* that is used, or the
+    % MEX back end Name_(...) of a class
     for i = 1:numel(dirs)
         mfile = fullfile(dirs{i}, [name '.m']);
         if exist(mfile, 'file') ~= 2
@@ -150,7 +199,6 @@ function mod = module_of(dirs, name, depth)
         tok = regexp(text, '(?m)^\s*classdef[^\n]*<\s*cv\.(\w+)', 'tokens', 'once');
         if isempty(tok)
             code = regexprep(text, '(?m)%[^\n]*$', '');
-            % cv.Name, or the MEX back end Name_(...) of a class
             tok = regexp(code, '(?:\<cv\.(\w+)|\<(\w+)_\()', 'tokens');
             tok = cellfun(@(c) [c{:}], tok, 'UniformOutput', false);
             tok = unique(tok, 'stable');
@@ -159,12 +207,24 @@ function mod = module_of(dirs, name, depth)
             tok = tok(1);
         end
         for k = 1:numel(tok)
-            mod = module_of(dirs, tok{k}, depth + 1);
+            [mod, backend] = resolve(dirs, tok{k}, depth + 1);
             if ~isempty(mod)
                 return;
             end
         end
     end
+end
+
+function tf = is_built(dist, name, backend)
+    %IS_BUILT  Does the build have the .m file and the MEX file behind it?
+
+    tf = false;
+    if isempty(backend) || exist(fullfile(dist, '+cv', [name '.m']), 'file') ~= 2
+        return;
+    end
+    % the extension of a MEX file depends on the platform: .mex, .mexw64...
+    tf = ~isempty(dir(fullfile(dist, '+cv', [backend '.mex*']))) || ...
+         ~isempty(dir(fullfile(dist, '+cv', 'private', [backend '_.mex*'])));
 end
 
 function version = opencv_version(root)
@@ -174,7 +234,8 @@ function version = opencv_version(root)
         'opencv2', 'core', 'version.hpp');
     if exist(hpp, 'file') ~= 2
         error('mexopencv:contents', ...
-            'Cannot find "%s": initialize the submodule third_party/opencv.', hpp);
+            ['Cannot find "%s": initialize the submodule third_party/opencv, ' ...
+             'or give the ''Version'' option.'], hpp);
     end
     text = fileread(hpp);
     v = cell(1, 3);

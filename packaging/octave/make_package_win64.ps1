@@ -149,8 +149,12 @@ foreach ($m in @{ Name = 'core'; Src = 'src\opencv\+cv' }, @{ Name = 'contrib'; 
 if ($counts['core'] -eq 0) { Stop-Package "no MEX files in $distCv. Build mexopencv first (see README.md)" }
 if ($counts['contrib'] -eq 0) { Stop-Package "no opencv_contrib MEX files in $distCv. Build with 'opencv_contrib', true" }
 
-# --- package version: the one of mexopencv (Contents.m) --------------------
-$contents = Get-Content (Join-Path $root 'Contents.m')
+# --- package version: the one of the build (Contents.m of the output folder) -
+# The build writes $DistDir\Contents.m (mexopencv.make): the functions that the
+# build has, and the OpenCV version. INDEX is made from it.
+$contentsFile = Join-Path $DistDir 'Contents.m'
+if (-not (Test-Path $contentsFile)) { Stop-Package "$contentsFile not found. Build mexopencv first (the build writes it)" }
+$contents = Get-Content $contentsFile
 $verLine = $contents | Select-String -Pattern '^%\s*Version\s+(\S+)' | Select-Object -First 1
 if (-not $verLine) { Stop-Package 'no "Version" line in Contents.m' }
 $version = $verLine.Matches[0].Groups[1].Value
@@ -194,7 +198,7 @@ try {
     }
     Copy-Files (Join-Path $root '+mexopencv') @('.m') (Join-Path $inst '+mexopencv')
     Remove-Item (Join-Path $inst '+mexopencv\make.m')
-    Copy-Item (Join-Path $root 'Contents.m') $inst
+    Copy-Item $contentsFile $inst
     # .mex files: inst/<arch>/+cv (and +cv/private)
     Copy-Files $distCv @('.mex') (Join-Path $archInst '+cv')
     # OpenCV DLLs (the FFmpeg plugin is loaded from the folder of the world DLL)
@@ -283,7 +287,7 @@ try {
         })
     ) | Set-Content -Path (Join-Path $stage 'doc\LICENSES.txt') -Encoding ascii
 
-    # --- INDEX, from Contents.m -------------------------------------------
+    # --- INDEX, from the Contents.m of the build -------------------------------------------
     # "% module:" starts a category, "%   cv.name  - text" is a function.
     $index = New-Object System.Collections.Generic.List[string]
     $index.Add("mexopencv >> OpenCV $cvVersion bindings")

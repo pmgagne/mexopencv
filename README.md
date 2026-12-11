@@ -583,7 +583,7 @@ repository root, and check the version number and the file list.
 | `packaging/` | MATLAB toolbox projects (`matlab/`) and the Octave package scripts, one per platform (`octave/`). |
 | `doc/`, `utils/` | Documentation sources and tools (`MDoc.m` builds the HTML help, `publish_samples.m` the published samples). |
 | `Makefile`, `Doxyfile` | Build and documentation configuration. |
-| `Contents.m`, `info.xml`, `demos.xml` | MATLAB help and toolbox metadata. `Contents.m` lists every function and class by OpenCV module (read by MATLAB's `ver`, shown by `help(mexopencv.root())` in Octave); the package scripts also build the Octave `INDEX` from it. Regenerate it with `mexopencv.contents('Contents.m')` (MATLAB or Octave, no build needed) after adding or removing a wrapper. |
+| `Contents.m`, `info.xml`, `demos.xml` | MATLAB help and toolbox metadata. `Contents.m` lists every function and class by OpenCV module (read by MATLAB's `ver`, shown by `help(mexopencv.root())` in Octave); Regenerate it with `mexopencv.contents('Contents.m')` (MATLAB or Octave, no build needed) after adding or removing a wrapper. Each build also writes `dist/<tag>/Contents.m`, the list of what it built, from which the package scripts make the Octave `INDEX`. |
 | `AGENTS.md`, `KNOWN_ISSUES.md` | Notes for contributors and coding agents, and the known limits. |
 
 ## Troubleshooting

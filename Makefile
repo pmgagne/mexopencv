@@ -36,6 +36,11 @@
 # test     Run the unit-tests, in Octave when WITH_OCTAVE is set.
 # mfiles   Copies the .m files only.
 #
+# Every one of these targets also writes $(DIST)/Contents.m, the list of the
+# functions and classes that the output folder has (mexopencv.contents, run in
+# Octave or MATLAB: a warning, not an error, if it cannot run). The packaging
+# scripts build the INDEX of the Octave package from it.
+#
 # With HELPCONV=true (Octave only) the help text of the .m files copied to the
 # output folder is converted to Texinfo, so that "help cv.resize" is formatted
 # in Octave. It runs utils/helpconv (Python 3.10 or later, PYTHON=python3) on
@@ -125,6 +130,7 @@ ifneq ($(shell pkg-config --exists --atleast-version=5.1.0 $(PKG_CONFIG_OPENCV);
 endif
 CV_CFLAGS  := $(shell pkg-config --cflags $(PKG_CONFIG_OPENCV))
 CV_LDFLAGS := $(shell pkg-config --libs $(PKG_CONFIG_OPENCV))
+CV_VERSION := $(shell pkg-config --modversion $(PKG_CONFIG_OPENCV))
 # Some modules (e.g. img_hash) are deliberately excluded from opencv_world and
 # are built as separate libraries; link them if the build produced any.
 OPENCV_LIBDIR := $(shell pkg-config --variable=libdir $(PKG_CONFIG_OPENCV))
@@ -250,12 +256,39 @@ $(CONFIG_STAMP): FORCE
 # main targets
 all: $(TARGETS1) $(TARGETS1P) $(TARGETS1T) $(MTARGETS1)
 	$(HELPCONV_RECIPE)
+	$(CONTENTS_RECIPE)
 contrib: $(TARGETS2) $(TARGETS2P) $(MTARGETS2)
 	$(HELPCONV_RECIPE)
+	$(CONTENTS_RECIPE)
 
 # the .m files only (the Docker build compiles first, then copies them)
 mfiles: $(MTARGETS1) $(if $(WITH_CONTRIB),$(MTARGETS2))
 	$(HELPCONV_RECIPE)
+	$(CONTENTS_RECIPE)
+
+# Writes $(DIST)/Contents.m from the .m and MEX files that are in $(DIST). Octave
+# is $(MATLAB), or octave-cli from the PATH when that program does not exist
+# (the default MATLABDIR is /usr, which is not right for Homebrew). Nothing is
+# done when +mexopencv/contents.m is not there (the Docker build compiles from a
+# copy of src/ only, then runs "make mfiles" on the whole repository).
+CONTENTS_CMD = addpath('$(CURDIR)'); mexopencv.contents('$(DIST)/Contents.m', \
+	'Dist', '$(DIST)', 'Version', '$(CV_VERSION)');
+ifdef WITH_OCTAVE
+define CONTENTS_RECIPE
+@if [ -f "$(CURDIR)/+mexopencv/contents.m" ]; then \
+oct="$(firstword $(MATLAB))"; [ -x "$$oct" ] || oct=octave-cli; \
+"$$oct" --no-gui --no-window-system --no-init-file --quiet --eval "$(CONTENTS_CMD)" \
+|| echo "warning: $(DIST)/Contents.m was not written"; \
+fi
+endef
+else
+define CONTENTS_RECIPE
+@if [ -f "$(CURDIR)/+mexopencv/contents.m" ]; then \
+$(MATLAB) -r "try, $(CONTENTS_CMD) exit(0), catch e, disp(e.message), exit(1), end" \
+|| echo "warning: $(DIST)/Contents.m was not written"; \
+fi
+endef
+endif
 
 # Converts the help of the copied .m files to Texinfo (Octave only). helpconv
 # exits with 2 when it changes nothing (class files, files already converted).
