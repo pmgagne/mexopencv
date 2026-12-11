@@ -26,6 +26,9 @@
   `.venv`): never keep a file there that is needed to use or package `dist/`.
   The OpenCV build scripts write `dist/opencv-<os>-<cpu>/OPENCV_NONFREE`
   (`ON`/`OFF`) for the packaging scripts, which read it before the CMake cache.
+- `Contents.m` (root) is generated from the sources by `mexopencv.contents('Contents.m')`: regenerate
+  it when a wrapper is added or removed. It gives the MATLAB toolbox version and the Octave package
+  `INDEX`; Octave shows it with `help(mexopencv.root())` (`help mexopencv` is the package).
 - Layout of the rest: `scripts/` (build scripts by platform, `apply_patches.sh`),
   `patches/` (patches to opencv_contrib), `third_party/` (submodules),
   `packaging/` (Octave package scripts, MATLAB projects), `doc/`.

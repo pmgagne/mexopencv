@@ -511,20 +511,11 @@ function txt = generate_index(opts, topic)
     txt = char(jdoc.toString());
 end
 
-function txt = generate_contents_m(opts)
+function txt = generate_contents_m(~)
     %GENERATE_CONTENTS_M  Create Contents.m containing list of all functions
 
-    % cv package function/class names and their H1-lines
-    txt = help('cv');
-    if isempty(txt)
-        return;
-    end
-
-    % parse text into table
-    t = create_files_table(opts, txt);
-
-    % format table as contents.m file
-    txt = table_to_contents_m(opts, t);
+    % read from the sources, with no need of a build (MATLAB or Octave)
+    txt = mexopencv.contents();
 end
 
 function txt = generate_helptoc_xml(opts)
@@ -639,46 +630,6 @@ function txt = table_to_index_cat_html(opts, t)
         end
     end
     txt = strjoin(txt, '\n');
-end
-
-function txt = table_to_contents_m(opts, t)
-    %TABLE_TO_CONTENTS_M  Format table of mexopencv files as contents.m file
-
-    % formatting string for each entry
-    maxlen = max(cellfun(@length, t.names));
-    frmt = ['%%   %-' int2str(maxlen) 's - %s\n'];
-
-    % format list of files as Contents.m text
-    if opts.IndexGroups
-        txt = {};
-        [repos,~,rid] = unique(t.repos);
-        for r=1:max(rid)
-            tt = t(rid == r,:);
-            [modules,~,mid] = unique(tt.modules);
-            txt{end+1} = ['%% ' repos{r} ':'];
-            txt{end+1} = '%';
-            for m=1:max(mid)
-                ttt = tt(mid == m,:);
-                C = [ttt.names, ttt.descriptions]';
-                txt{end+1} = ['% ' modules{m} ':'];
-                txt{end+1} = [sprintf(frmt, C{:}) '%'];
-            end
-        end
-        txt = strjoin(txt, '\n');
-    else
-        C = [t.names, t.descriptions]';
-        txt = [sprintf(frmt, C{:}) '%'];
-    end
-
-    % add header
-    txt = strjoin({
-        '% mexopencv'
-        sprintf('%% Version %s (R%s) %s', cv.Utils.version(), ...
-            version('-release'), datestr(now(), 'dd-mmmm-yyyy'))
-        '%'
-        txt
-        ''
-    }, '\n');
 end
 
 function txt = table_to_helptoc_xml(opts, t)

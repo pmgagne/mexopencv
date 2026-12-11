@@ -116,7 +116,25 @@
 %   cv.transform                                         - Performs the matrix transformation of every array element
 %
 % dnn:
+%   cv.ClassificationModel                               - High-level API for classification models
+%   cv.DetectionModel                                    - High-level API for object detection models
+%   cv.KeypointsModel                                    - High-level API for keypoints models
+%   cv.Model                                             - This class is presented high-level API for neural networks
+%   cv.NMSBoxesBatched                                   - Performs batched non maximum suppression across classes
 %   cv.Net                                               - Create and manipulate comprehensive artificial neural networks
+%   cv.SegmentationModel                                 - High-level API for segmentation models
+%   cv.TextDetectionModel_DB                             - High-level API for text detection (DB)
+%   cv.TextDetectionModel_EAST                           - High-level API for text detection (EAST)
+%   cv.TextRecognitionModel                              - High-level API for text recognition models
+%   cv.Tokenizer                                         - High-level tokenizer wrapper for DNN usage
+%   cv.blobFromImage                                     - Creates a 4-dimensional blob from an image
+%   cv.getAvailableTargets                               - Returns list of available DNN target devices for a backend
+%   cv.readNet                                           - Read deep learning network represented in one of the supported formats
+%   cv.readNetFromModelOptimizer                         - Load a network from Intel's Model Optimizer intermediate representation
+%   cv.readNetFromONNX                                   - Reads a network model stored in ONNX format
+%   cv.readNetFromTFLite                                 - Reads a network model stored in TFLite format
+%   cv.readTensorFromONNX                                - Creates a tensor from a .pb file
+%   cv.softNMSBoxes                                      - Performs soft non maximum suppression
 %
 % features2d:
 %   cv.AGAST                                             - Detects corners using the AGAST algorithm
@@ -140,6 +158,12 @@
 %   cv.drawKeypoints                                     - Draws keypoints
 %   cv.drawMatches                                       - Draws the found matches of keypoints from two images
 %   cv.evaluateFeatureDetector                           - Evaluates a feature detector
+%
+% freetype:
+%   cv.FreeType2                                         - Draw UTF-8 strings using a FreeType font
+%
+% hdf:
+%   cv.HDF5                                              - Hierarchical Data Format (HDF5) I/O
 %
 % imgcodecs:
 %   cv.imdecode                                          - Reads an image from a buffer in memory
@@ -268,6 +292,13 @@
 %   cv.warpPerspective                                   - Applies a perspective transformation to an image
 %   cv.watershed                                         - Performs a marker-based image segmentation using the watershed algorithm
 %
+% intensity_transform:
+%   cv.BIMEF                                             - Applies the BIMEF (Bio-Inspired Multi-Exposure Fusion) low-light enhancement
+%   cv.autoscaling                                       - Applies automatic contrast/brightness scaling to an image
+%   cv.contrastStretching                                - Applies contrast stretching to an image
+%   cv.gammaCorrection                                   - Applies gamma correction to an image
+%   cv.logTransform                                      - Applies a logarithmic transformation to an image
+%
 % ml:
 %   cv.ANN_MLP                                           - Artificial Neural Networks - Multi-Layer Perceptrons
 %   cv.Boost                                             - Boosted tree classifier derived from cv.DTrees
@@ -285,6 +316,8 @@
 % objdetect:
 %   cv.CascadeClassifier                                 - Haar Feature-based Cascade Classifier for Object Detection
 %   cv.DetectionBasedTracker                             - Detection-based tracker
+%   cv.FaceDetectorYN                                    - DNN-based face detector (YuNet)
+%   cv.FaceRecognizerSF                                  - DNN-based face recognizer (SFace)
 %   cv.HOGDescriptor                                     - Histogram of Oriented Gaussian (HOG) descriptor and object detector
 %   cv.SimilarRects                                      - Class for grouping object candidates, detected by Cascade Classifier, HOG etc.
 %   cv.groupRectangles                                   - Groups the object candidate rectangles
@@ -318,11 +351,45 @@
 %   cv.stylization                                       - Stylization filter
 %   cv.textureFlattening                                 - Texture Flattening
 %
+% ptcloud:
+%   cv.Odometry                                          - Odometry for RGB-D or depth-only cameras
+%   cv.OdometryFrame                                     - A frame for the RGB-D odometry algorithm
+%   cv.OdometrySettings                                  - Settings for the RGB-D odometry algorithm
+%   cv.RgbdNormals                                       - Object that computes a generally-applicable normal estimate
+%   cv.Volume                                            - Volumetric reconstruction (TSDF / HashTSDF) from RGB-D data
+%   cv.VolumeSettings                                    - Settings for the volumetric reconstruction (Volume)
+%   cv.approxEnclosingSphere3D                           - Computes an approximate minimum enclosing sphere (Ritter)
+%   cv.boundingBox3D                                     - Computes the axis-aligned bounding box of a point cloud
+%   cv.createMeshBPA                                     - Reconstructs a triangle mesh using the Ball-Pivoting algorithm
+%   cv.decodeGaussianSplats                              - Decodes 3D Gaussian Splatting attributes into a renderable scene
+%   cv.decodeGaussianSplatsPacked                        - Decodes the contents of a .splat file buffer
+%   cv.depthTo3d                                         - Converts a depth image to 3D points
+%   cv.depthTo3dSparse                                   - Converts a sparse set of depth-image coordinates to 3D points
+%   cv.estimateMedianSpacing                             - Estimates the median spacing between neighboring points
+%   cv.findPlanes                                        - Finds the planes in a depth image
+%   cv.getGaussianSplatPlyPropNames                      - Returns the default PLY vertex property names for Gaussian splats
+%   cv.loadGaussianSplats                                - Loads a 3D Gaussian Splatting scene from a PLY or .splat file
+%   cv.loadMesh                                          - Loads a mesh from a file
+%   cv.loadPointCloud                                    - Loads a point cloud from a file
+%   cv.orientNormals                                     - Flips point-cloud normals so that they face a given viewpoint
+%   cv.orientNormalsConsistent                           - Orients point-cloud normals consistently
+%   cv.orientedBoundingBox3D                             - Computes a PCA-based oriented bounding box of a point cloud
+%   cv.registerDepth                                     - Transforms the depth into a different camera frame
+%   cv.removeRadiusOutliers                              - Removes radius outliers from a point cloud
+%   cv.removeStatisticalOutliers                         - Removes statistical outliers from a point cloud
+%   cv.rescaleDepth                                      - Rescales a depth image to the desired output type
+%   cv.saveMesh                                          - Saves a mesh to a file
+%   cv.savePointCloud                                    - Saves a point cloud to a file
+%   cv.warpFrame                                         - Warps a depth or RGB-D image by reprojection
+%
 % shape:
 %   cv.EMDL1                                             - Computes the "minimal work" distance between two weighted point configurations
 %   cv.HausdorffDistanceExtractor                        - A simple Hausdorff distance measure between shapes defined by contours
 %   cv.ShapeContextDistanceExtractor                     - Implementation of the Shape Context descriptor and matching algorithm
 %   cv.ShapeTransformer                                  - Base class for shape transformation algorithms
+%
+% signal:
+%   cv.resampleSignal                                    - Resamples a signal from one frequency to another
 %
 % stitching:
 %   cv.Blender                                           - Class for all image blenders
@@ -367,6 +434,9 @@
 %
 %% opencv_contrib:
 %
+% alphamat:
+%   cv.infoFlow                                          - Information Flow algorithm for alpha matting
+%
 % aruco:
 %   cv.boardDump                                         - Dump board (aruco)
 %   cv.calibrateCameraAruco                              - Calibrate a camera using aruco markers
@@ -402,11 +472,22 @@
 %   cv.RetinaFastToneMapping                             - Class with tone mapping algorithm of Meylan et al. (2007)
 %   cv.TransientAreasSegmentationModule                  - Class which provides a transient/moving areas segmentation module
 %
+% ccalib:
+%   cv.omnidirInitUndistortRectifyMap                    - Computes undistortion and rectification maps (omnidirectional)
+%   cv.omnidirProjectPoints                              - Projects 3D points to an omnidirectional image (CMei model)
+%   cv.omnidirStereoReconstruct                          - Stereo 3D reconstruction from a pair of omnidirectional images
+%   cv.omnidirStereoRectify                              - Stereo rectification for the omnidirectional camera model
+%   cv.omnidirUndistortImage                             - Undistorts an omnidirectional image to a perspective image
+%   cv.omnidirUndistortPoints                            - Undistorts 2D points for an omnidirectional camera (CMei model)
+%
 % datasets:
 %   cv.Dataset                                           - Class for working with different datasets
 %
 % dnn_objdetect:
 %   cv.InferBbox                                         - Post-process DNN object detection model predictions
+%
+% dnn_superres:
+%   cv.DnnSuperResImpl                                   - Class to upscale images via convolutional neural networks
 %
 % dpm:
 %   cv.DPMDetector                                       - Deformable Part-based Models (DPM) detector
@@ -417,6 +498,21 @@
 %   cv.Facemark                                          - Base class for all facemark models
 %   cv.FacemarkKazemi                                    - Face Alignment
 %   cv.LBPHFaceRecognizer                                - Face Recognition based on Local Binary Patterns
+%
+% fuzzy:
+%   cv.FT02D_FL_process                                  - Fast linear F0-transform and inverse transform in one step
+%   cv.FT02D_FL_process_float                            - Fast and accurate linear F0-transform in one step
+%   cv.FT02D_components                                  - Computes F0-transform components
+%   cv.FT02D_inverseFT                                   - Computes inverse F0-transform
+%   cv.FT02D_iteration                                   - One iteration of F0-transform/inverse transform handling image and mask
+%   cv.FT02D_process                                     - Computes F0-transform and inverse transform in one step
+%   cv.FT12D_components                                  - Computes F1-transform components
+%   cv.FT12D_createPolynomMatrixHorizontal               - Creates a horizontal polynomial matrix
+%   cv.FT12D_createPolynomMatrixVertical                 - Creates a vertical polynomial matrix
+%   cv.FT12D_polynomial                                  - Computes F1-transform and its polynomial
+%   cv.createKernel                                      - Creates a kernel usable for fuzzy image processing
+%   cv.fuzzyFilter                                       - Fuzzy image filtering
+%   cv.fuzzyInpaint                                      - Fuzzy image inpainting
 %
 % hfs:
 %   cv.HfsSegment                                        - Hierarchical Feature Selection for Efficient Image Segmentation
@@ -446,8 +542,43 @@
 %   cv.updateMotionHistory                               - Updates the motion history image by a moving silhouette
 %   cv.writeOpticalFlow                                  - Write a .flo to disk
 %
+% phase_unwrapping:
+%   cv.HistogramPhaseUnwrapping                          - Class implementing the histogram based phase
+%
 % plot:
 %   cv.Plot2d                                            - Class to plot 2D data
+%
+% quality:
+%   cv.QualityBRISQUE                                    - BRISQUE (Blind/Referenceless Image Spatial Quality Evaluator) metric
+%   cv.QualityBase                                       - Base class for image quality metrics
+%   cv.QualityGMSD                                       - Gradient magnitude similarity deviation image quality metric
+%   cv.QualityMSE                                        - Mean squared error image quality metric
+%   cv.QualityPSNR                                       - Peak signal-to-noise ratio image quality metric
+%   cv.QualitySSIM                                       - Structural similarity image quality metric
+%
+% rapid:
+%   cv.GOSTracker                                        - The GOS tracker (global optimal searching)
+%   cv.OLSTracker                                        - The OLS tracker (optimal local searching)
+%   cv.Rapid                                             - Implements the RAPID tracker (textureless 3D object tracking)
+%   cv.RapidBase                                         - Base class for the RAPID trackers (abstract)
+%
+% reg:
+%   cv.Map                                               - Base class for modelling a map between two images
+%   cv.MapAffine                                         - Linear (affine) transformation map
+%   cv.MapProjec                                         - Projective (homography) transformation map
+%   cv.MapShift                                          - Pure shift transformation map
+%   cv.MapTypeCaster                                     - Utility functions to cast a Map to a concrete map type
+%   cv.Mapper                                            - Base class for modelling an algorithm for calculating a Map
+%   cv.MapperGradAffine                                  - MapperGradAffine registration mapper
+%   cv.MapperGradEuclid                                  - MapperGradEuclid registration mapper
+%   cv.MapperGradProj                                    - MapperGradProj registration mapper
+%   cv.MapperGradShift                                   - MapperGradShift registration mapper
+%   cv.MapperGradSimilar                                 - MapperGradSimilar registration mapper
+%
+% rgbd:
+%   cv.ColorGradient                                     - Modality that computes quantized gradient orientations
+%   cv.DepthNormal                                       - Modality that computes quantized surface normals from a depth map
+%   cv.Detector                                          - Object detector using the LINE template matching algorithm
 %
 % saliency:
 %   cv.MotionSaliencyBinWangApr2014                      - A Fast Self-tuning Background Subtraction Algorithm for Motion Saliency
@@ -455,8 +586,32 @@
 %   cv.StaticSaliencyFineGrained                         - The Fine Grained Saliency approach for Static Saliency
 %   cv.StaticSaliencySpectralResidual                    - The Spectral Residual approach for Static Saliency
 %
+% structured_light:
+%   cv.GrayCodePattern                                   - Class implementing the Gray-code pattern, based on
+%   cv.SinusoidalPattern                                 - Class implementing the sinusoidal pattern, based on
+%
+% surface_matching:
+%   cv.ICP                                               - Iterative Closest Point algorithm for 3D point cloud registration
+%   cv.PPF3DDetector                                     - Point Pair Feature based 3D object detector
+%   cv.Pose3D                                            - A 3D pose (rotation + translation) used by the PPF 3D detector
+%
 % text:
 %   cv.TextDetectorCNN                                   - Class providing functionality of text detection
+%   cv.computeNMChannels                                 - Compute the Neumann-Matthes channels of an image
+%   cv.createOCRHMMTransitionsTable                      - Build the transition table for the HMM OCR decoder
+%   cv.detectTextSWT                                     - Applies the Stroke Width Transform operator for text detection
+%
+% tracking:
+%   cv.Tracker                                           - Base abstract class for the long-term tracker
+%   cv.TrackerCSRT                                       - The CSRT tracker
+%   cv.TrackerDaSiamRPN                                  - The DaSiamRPN tracker
+%   cv.TrackerKCF                                        - The KCF (Kernelized Correlation Filter) tracker
+%   cv.TrackerMIL                                        - The MIL algorithm tracker
+%   cv.TrackerNano                                       - The Nano tracker (super lightweight DNN-based tracker)
+%   cv.TrackerVit                                        - The VIT tracker (super lightweight DNN-based tracker)
+%
+% wechat_qrcode:
+%   cv.WeChatQRCode                                      - WeChat QR code detector and decoder
 %
 % xfeatures2d:
 %   cv.AffineFeature2D                                   - Class implementing affine adaptation for key points
@@ -521,4 +676,7 @@
 %   cv.bm3dDenoising                                     - Performs image denoising using the Block-Matching and 3D-filtering algorithm
 %   cv.dctDenoising                                      - The function implements simple dct-based denoising
 %   cv.inpaint2                                          - The function implements different single-image inpainting algorithms
+%
+% xstereo:
+%   cv.QuasiDenseStereo                                  - Quasi-dense wide-baseline stereo matching
 %
