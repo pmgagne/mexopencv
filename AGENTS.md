@@ -28,7 +28,7 @@
   (`ON`/`OFF`) for the packaging scripts, which read it before the CMake cache.
 - Layout of the rest: `scripts/` (build scripts by platform, `apply_patches.sh`),
   `patches/` (patches to opencv_contrib), `third_party/` (submodules),
-  `packaging/` (Octave package and bundle scripts, MATLAB projects), `doc/`.
+  `packaging/` (Octave package scripts, MATLAB projects), `doc/`.
 - `third_party/opencv` and `third_party/opencv_contrib` are dependency submodules, distinct
   from this project's `src/opencv-contrib/` wrappers.
 - OpenCV's contrib sources are required even for some core wrappers:
@@ -69,13 +69,15 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
   for an existing folder; to switch it off, `make clean` (converted copies stay).
 - OpenCV is built with `BUILD_opencv_apps=ON` on every platform, and the
   packages ship the programs it installs (`opencv_version`, ...): Windows
-  package `inst/<arch>/bin`, Windows bundle `lib/`, Linux package
-  `inst/<arch>/bin` (RUNPATH `$ORIGIN/../lib`), macOS bundle `bin/`. Each
-  packaging script requires `opencv_version`; the Windows and Linux ones also
-  check that it runs. The MATLAB projects in `packaging/matlab/` do not ship them.
-- Binary packages are made by `packaging/octave/make_bundle_macos.sh` (Octave
-  bundle, reads `dist/`) and the MATLAB projects in `packaging/matlab/`. Their
-  output goes to `packaging/octave/dist/` (ignored).
+  package, Linux package (RUNPATH `$ORIGIN/../lib`) and macOS package (rpath
+  `@loader_path/../lib`), all in `inst/<arch>/bin`. Each packaging script
+  requires `opencv_version`; all of them also check that it runs. The MATLAB projects in `packaging/matlab/` do not ship them.
+- Binary packages are Octave `pkg` packages on every platform
+  (`packaging/octave/make_package_macos.sh`, `make_package_linux.sh`,
+  `make_package_win64.ps1`; they read `dist/`), plus the MATLAB projects in
+  `packaging/matlab/`. Their output goes to `packaging/octave/dist/` (ignored).
+  There are no bundles (zip or tarball loaded with `addpath`): they were
+  replaced by the packages.
 - `img_hash` may require its separate library even with `opencv_world`;
   the Makefile detects and adds it.
 
@@ -94,8 +96,8 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
 - Run Octave with `dist\opencv-windows-x86_64\x64\mingw\bin` on `PATH` (no
   `DYLD_LIBRARY_PATH`). Exclude `TestBuild*`. The only expected failures are
   the 3 FreeType2 tests. See `KNOWN_ISSUES.md`.
-- Packages: `packaging/octave/make_package_win64.ps1` (pkg tarball, installs it to
-  test) and `make_bundle_win64.ps1` (zip). Both read `dist/` only.
+- Package: `packaging/octave/make_package_win64.ps1` (pkg tarball, installs it to
+  test). It reads `dist/` only.
 
 ## Linux (Docker)
 

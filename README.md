@@ -28,11 +28,10 @@ This repository is a fork of [kyamagu/mexopencv](https://github.com/kyamagu/mexo
   - [Use mexopencv](#use-mexopencv)
   - [Run the tests](#run-the-tests)
   - [Create a package](#create-a-package)
-    - [Octave bundle](#octave-bundle)
+    - [Octave package](#octave-package)
       - [macOS](#macos)
       - [Windows](#windows)
       - [Linux](#linux)
-      - [Limits](#limits)
     - [MATLAB toolbox](#matlab-toolbox)
   - [Repository layout](#repository-layout)
   - [Troubleshooting](#troubleshooting)
@@ -345,8 +344,8 @@ a different configuration. (This path of the build is not tested in this fork.)
 
 ## Use mexopencv
 
-Add the build output to the path (or an unpacked [bundle](#octave-bundle), or
-load the [package](#create-a-package)), then call the functions through the `cv`
+Add the build output to the path (or load the
+[package](#octave-package)), then call the functions through the `cv`
 package. The repository root holds `+mexopencv` and the test data, and
 `dist/<tag>` holds the `cv` package that you built. `mexopencv.distdir()` returns
 that folder.
@@ -362,7 +361,7 @@ out = cv.GaussianBlur(img, 'KSize', [5 5]);
 
 Octave does not search the `private` folders of a package, so you must add them
 to the path yourself. The test command in [Run the tests](#run-the-tests) and
-`mexopencv_setup` (in the [bundle](#octave-bundle)) do this.
+the package (`PKG_ADD`) do this.
 
 Prefer the `cv.` prefix over `import cv.*`: some functions, such as
 `cv.imread`, have the same name as built-in functions.
@@ -413,43 +412,52 @@ The Octave scripts read the build output of their platform in
 `dist/octave-<os>-<cpu>` (set `DIST_DIR`, or `-DistDir` on Windows, to use
 another folder) and the OpenCV install in `dist/opencv-<os>-<cpu>`.
 
-### Octave bundle
+### Octave package
 
-The bundle holds the MEX files, the OpenCV libraries and the OpenCV applications
-(`opencv_version`, ... from OpenCV's `apps/` folder, built on every platform with
-`BUILD_opencv_apps=ON`; which ones are built depends on the OpenCV modules; those
-with a window need a GUI backend, which the Docker image does not have). It is relocatable: you can unpack it anywhere. Each platform has its own bundle, made on that platform
-after you build mexopencv there: a tarball on macOS, a zip on Windows.
+On every platform the Octave package is a real Octave package, installed with
+`pkg install` and loaded with `pkg load mexopencv`. It holds the MEX files, the
+OpenCV libraries and the OpenCV applications (`opencv_version`, ... from
+OpenCV's `apps/` folder, built on every platform with `BUILD_opencv_apps=ON`;
+which ones are built depends on the OpenCV modules, and those with a window need
+a GUI backend, which the Docker image does not have). Each platform has its own
+package, made on that platform after you build mexopencv there.
 
 #### macOS
 
-The bundle needs no `DYLD_LIBRARY_PATH`. To create it:
+To create it, after [building mexopencv on macOS](#build-on-macos-with-octave):
 
 ```sh
-packaging/octave/make_bundle_macos.sh
+packaging/octave/make_package_macos.sh
 ```
 
 The script writes
-`packaging/octave/dist/mexopencv-<opencv>-octave-<octave>-macos-<arch>.tar.gz`,
+`packaging/octave/dist/mexopencv-<version>-octave-<octave>-macos-<arch>.tar.gz`,
 for example `mexopencv-5.1.0-octave-11.3.0-macos-arm64.tar.gz`. It builds
-nothing and does not change the repository.
+nothing and does not change the repository. The layout is the one described for
+Windows below. The OpenCV libraries are in `inst/<arch>/lib` and the
+applications in `inst/<arch>/bin`; each binary gets an rpath to find them, and
+is signed again (ad hoc), so the package needs no `DYLD_LIBRARY_PATH` and not the
+build tree. The script then installs the tarball in a scratch prefix, in three
+Octave sessions without `DYLD_LIBRARY_PATH`, and checks that it loads, works and
+uninstalls (`--skip-test` skips this).
 
-To install it, unpack the tarball, then run in Octave:
+To install it, in Octave:
 
 ```matlab
-addpath('/path/to/mexopencv-5.1.0-octave-11.3.0-macos-arm64');
-mexopencv_setup
+pkg install mexopencv-5.1.0-octave-11.3.0-macos-arm64.tar.gz
+pkg load mexopencv
 ```
 
-Add these two lines to `~/.octaverc` to load mexopencv in every session.
-
-The bundle works only on a machine like the one that built it, because the MEX
-files and the OpenCV library load some libraries by absolute path:
+The package works only on a machine like the one that built it, because the MEX
+files and the OpenCV library load some libraries by absolute path. The
+`SystemRequirements` field of `DESCRIPTION` lists them:
 
 - The same operating system and CPU architecture.
 - The same Homebrew Octave version.
-- The Homebrew libraries that OpenCV uses, such as FFmpeg, HDF5, and
-  Tesseract. `BUILD_INFO.txt` in the bundle lists them.
+- The Homebrew libraries that OpenCV uses, such as FFmpeg, HDF5, and Tesseract.
+
+This script has not been run on a Mac yet (it was written from the Linux script
+and the former macOS bundle script): report a failure of its checks.
 
 #### Windows
 
@@ -497,9 +505,6 @@ Octave installation (`libstdc++`, `libhdf5`, `liboctmex`, ...). The
 include the test helpers of `+cv/+test`, so 8 tests of the suite that use
 them fail when you run it against an installed package.
 
-There is also a zip, `packaging\octave\make_bundle_win64.ps1`, that you unzip
-and load with `addpath` and `mexopencv_setup`, without `pkg`.
-
 #### Linux
 
 On Linux the Octave package is a real Octave package too, with the layout
@@ -537,12 +542,6 @@ install them with `apt`. It works with Octave 11.3 on a system with those
 libraries, such as Ubuntu 26.04 or the `gnuoctave/octave:11.3.0` image. The
 test helpers of `+cv/+test` are not included.
 
-#### Limits
-
-The macOS tarball and the Windows zip are bundles, not Octave `pkg install`
-packages. The Windows `.tar.gz` made by `make_package_win64.ps1` and the Linux
-`.tar.gz` made by `make_package_linux.sh` are.
-
 ### MATLAB toolbox
 
 The toolbox projects are `packaging/matlab/mexopencv_mac64.prj` and
@@ -565,7 +564,7 @@ repository root, and check the version number and the file list.
 | `scripts/` | The build scripts by platform: `macos/`, `windows/` (`matlab/` holds the old MATLAB and Visual Studio scripts) and `linux/` (Docker), and `apply_patches.sh`. `LICENSE` (MIT) is here too. |
 | `patches/` | Local patches to opencv_contrib, applied by the OpenCV build scripts. |
 | `third_party/` | The OpenCV sources, as the submodules `opencv/` and `opencv_contrib/`. |
-| `packaging/` | MATLAB toolbox projects (`matlab/`) and the Octave package and bundle scripts, one set per platform (`octave/`). |
+| `packaging/` | MATLAB toolbox projects (`matlab/`) and the Octave package scripts, one per platform (`octave/`). |
 | `doc/`, `utils/` | Documentation sources and tools (`MDoc.m` builds the HTML help and `Contents.m`, `publish_samples.m` the published samples). |
 | `Makefile`, `Doxyfile` | Build and documentation configuration. |
 | `Contents.m`, `info.xml`, `demos.xml` | MATLAB help and toolbox metadata (`Contents.m` is generated by `MDoc('-contents')`). |
@@ -575,7 +574,7 @@ repository root, and check the version number and the file list.
 
 | Message | Cause and fix |
 | --- | --- |
-| `Library not loaded: @rpath/libopencv_world.501.dylib` | The loader cannot find OpenCV. Set `DYLD_LIBRARY_PATH` to `dist/opencv-<os>-<cpu>/lib`, or use the [bundle](#octave-bundle). |
+| `Library not loaded: @rpath/libopencv_world.501.dylib` | The loader cannot find OpenCV. Set `DYLD_LIBRARY_PATH` to `dist/opencv-<os>-<cpu>/lib`, or use the [package](#octave-package). |
 | `OpenCV 5 package was not found in pkg-config search path` | Set `PKG_CONFIG_PATH` to `dist/opencv-<os>-<cpu>/lib/pkgconfig` before you run `make`. |
 | `make` cannot run `mkoctfile` | Add `MEX='mkoctfile --mex'` to the `make` command. |
 | `'Something_' undefined` in Octave | The `private` folders are not on the path. Add them as described in [Use mexopencv](#use-mexopencv). |

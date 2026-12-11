@@ -87,7 +87,7 @@ octave-workspace
 /UnitTest_*.log
 /tests.xml
 
-# Octave bundle output
+# Octave package output
 /packaging/octave/dist/
 
 # utils/helpconv (uv project)
