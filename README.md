@@ -189,7 +189,10 @@ from the repository root in PowerShell.
     mode OpenCV was built in. Switching modes rebuilds part of OpenCV.
 
     The libraries are installed in `dist/opencv-windows-x86_64/x64/mingw/lib` and the DLLs in
-    `dist/opencv-windows-x86_64/x64/mingw/bin`.
+    `dist/opencv-windows-x86_64/x64/mingw/bin`, together with the programs of OpenCV's `apps/`
+    folder (`opencv_version.exe`, `opencv_interactive-calibration.exe`, ...). They are shipped in
+    the packages too (see [Create a package](#create-a-package)). For an OpenCV already built,
+    run the script again (without `-Clean`): it only builds and installs what is missing.
 
 4. Build the MEX files with Octave itself. The folder with the OpenCV DLLs
    must be on `PATH`, and `mexopencv.make` takes `dist/opencv-windows-x86_64` as the OpenCV
@@ -412,8 +415,10 @@ another folder) and the OpenCV install in `dist/opencv-<os>-<cpu>`.
 
 ### Octave bundle
 
-The bundle holds the MEX files and the OpenCV libraries. It is relocatable: you
-can unpack it anywhere. Each platform has its own bundle, made on that platform
+The bundle holds the MEX files, the OpenCV libraries and the OpenCV applications
+(`opencv_version`, ... from OpenCV's `apps/` folder, built on every platform with
+`BUILD_opencv_apps=ON`; which ones are built depends on the OpenCV modules; those
+with a window need a GUI backend, which the Docker image does not have). It is relocatable: you can unpack it anywhere. Each platform has its own bundle, made on that platform
 after you build mexopencv there: a tarball on macOS, a zip on Windows.
 
 #### macOS
@@ -463,7 +468,7 @@ nothing and does not change the repository. The package follows the layout of
 the Octave manual ("Creating Packages"): `DESCRIPTION`, `COPYING`, `INDEX`,
 `NEWS`, `PKG_ADD`, `PKG_DEL`, `doc/` (the licenses of OpenCV and of the
 libraries in it), and `inst/` with the `.m` files. The MEX files, their `.m`
-help stubs and the OpenCV DLLs are in `inst/<arch>/`, where `<arch>` is the
+help stubs, the OpenCV DLLs and the OpenCV applications (in `bin/`) are in `inst/<arch>/`, where `<arch>` is the
 architecture directory of the Octave that built it (for example
 `x86_64-w64-mingw32-api-v61`), so there is nothing to compile at install time.
 
@@ -480,7 +485,8 @@ pkg load mexopencv
 ```
 
 Add `pkg load mexopencv` to your `.octaverc` to load it in every session. `pkg
-load` also puts the OpenCV DLLs on the `PATH`, and `pkg describe -verbose
+load` also puts the OpenCV DLLs and the applications on the `PATH` (try
+`system('opencv_version')`), and `pkg describe -verbose
 mexopencv` lists the functions. To remove it, run `pkg uninstall mexopencv` in
 a session that has not loaded it: Windows cannot delete DLLs that are in use.
 

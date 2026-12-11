@@ -10,10 +10,12 @@
 #                                              (core and contrib; +cv comes
 #                                              from dist/octave-macos-<cpu>)
 #     lib/                                     the OpenCV libraries
+#     bin/                                     the OpenCV applications
+#                                              (opencv_version, ...)
 #     mexopencv_setup.m, Contents.m, LICENSE, README.md, BUILD_INFO.txt
 #
-# in a scratch directory, adds an rpath to each staged MEX file so that it
-# finds lib/ without DYLD_LIBRARY_PATH, re-signs the modified binaries, and
+# in a scratch directory, adds an rpath to each staged MEX file and application
+# so that it finds lib/ without DYLD_LIBRARY_PATH, re-signs the modified binaries, and
 # writes <out>/mexopencv-<opencv>-octave-<octave>-macos-<arch>.tar.gz.
 # The files in the repository are never modified.
 #
@@ -73,7 +75,7 @@ done
 STAGE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/mexopencv-bundle.XXXXXX")"
 trap 'rm -rf "$STAGE_ROOT"' EXIT
 STAGE="$STAGE_ROOT/$NAME"
-mkdir -p "$STAGE/lib" "$OUT_DIR"
+mkdir -p "$STAGE/lib" "$STAGE/bin" "$OUT_DIR"
 
 echo "Staging $NAME ($n_core core + $n_contrib contrib MEX files)"
 
@@ -91,12 +93,30 @@ for lib in libopencv_world.501.dylib libopencv_img_hash.501.dylib; do
     cp -L "$DIST/lib/$lib" "$STAGE/lib/$lib"
 done
 
+# The programs of OpenCV's apps/ folder (BUILD_opencv_apps=ON). Which ones are
+# built depends on the OpenCV modules: ship all, and require opencv_version.
+n_apps=0
+for app in "$DIST"/bin/opencv_*; do
+    [ -f "$app" ] && [ -x "$app" ] || continue
+    cp "$app" "$STAGE/bin/"
+    n_apps=$((n_apps + 1))
+done
+[ -x "$STAGE/bin/opencv_version" ] || die "$DIST/bin/opencv_version not found (build OpenCV with BUILD_opencv_apps=ON)"
+
 # the libraries: drop the rpath of the build tree, look next to themselves
 for lib in "$STAGE"/lib/*.dylib; do
     while read -r rp; do
         case "$rp" in "$ROOT"/*) install_name_tool -delete_rpath "$rp" "$lib" ;; esac
     done < <(otool -l "$lib" | awk '/LC_RPATH/{f=1} f&&/path /{print $2; f=0}')
     install_name_tool -add_rpath @loader_path "$lib"
+done
+
+# the applications: drop the rpath of the build tree, look in ../lib
+for app in "$STAGE"/bin/*; do
+    while read -r rp; do
+        case "$rp" in "$ROOT"/*) install_name_tool -delete_rpath "$rp" "$app" ;; esac
+    done < <(otool -l "$app" | awk '/LC_RPATH/{f=1} f&&/path /{print $2; f=0}')
+    install_name_tool -add_rpath @loader_path/../lib "$app"
 done
 
 # the MEX files: rpath to lib/, relative to each file's own depth
@@ -108,11 +128,11 @@ while IFS= read -r mex; do
 done < <(find "$STAGE" -name '*.mex')
 
 # any rpath add invalidates the signature; arm64 refuses unsigned code
-find "$STAGE" \( -name '*.mex' -o -name '*.dylib' \) -print0 \
+find "$STAGE" \( -name '*.mex' -o -name '*.dylib' -o -path "$STAGE/bin/*" \) -print0 \
     | xargs -0 -n 50 -P 4 codesign --force --sign - >/dev/null 2>&1
 
 # fail now if a binary still loads something from the build tree
-leaks=$(find "$STAGE" \( -name '*.mex' -o -name '*.dylib' \) -print0 \
+leaks=$(find "$STAGE" \( -name '*.mex' -o -name '*.dylib' -o -path "$STAGE/bin/*" \) -print0 \
     | xargs -0 otool -l 2>/dev/null | grep -F "$ROOT" || true)
 [ -z "$leaks" ] || die "the staged binaries still reference the build tree:
 $leaks"
@@ -125,6 +145,7 @@ $leaks"
     echo "Octave:    $OCT_VERSION"
     echo "platform:  macOS $ARCH"
     echo "MEX files: $n_core core, $n_contrib contrib"
+    echo "OpenCV applications: $n_apps (bin/)"
     echo
     echo "Libraries outside the bundle that the MEX files and OpenCV load by"
     echo "absolute path. They must exist on the target machine:"

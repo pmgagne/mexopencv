@@ -67,6 +67,12 @@ make WITH_OCTAVE=1 WITH_CONTRIB=1 MEX='mkoctfile --mex' CXXFLAGS=-std=c++17 all 
   Octave. Only the copies change, never `src/`; classes (`classdef`) are left
   alone. It converts every unconverted `.m` of `dist/`, so it can be switched on
   for an existing folder; to switch it off, `make clean` (converted copies stay).
+- OpenCV is built with `BUILD_opencv_apps=ON` on every platform, and the
+  packages ship the programs it installs (`opencv_version`, ...): Windows
+  package `inst/<arch>/bin`, Windows bundle `lib/`, Linux package
+  `inst/<arch>/bin` (RUNPATH `$ORIGIN/../lib`), macOS bundle `bin/`. Each
+  packaging script requires `opencv_version`; the Windows and Linux ones also
+  check that it runs. The MATLAB projects in `packaging/matlab/` do not ship them.
 - Binary packages are made by `packaging/octave/make_bundle_macos.sh` (Octave
   bundle, reads `dist/`) and the MATLAB projects in `packaging/matlab/`. Their
   output goes to `packaging/octave/dist/` (ignored).

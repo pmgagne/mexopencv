@@ -10,7 +10,8 @@
         +cv/, +mexopencv/                        the .m files and the .mex files
                                                  (core and contrib; +cv comes
                                                  from dist\octave-windows-x86_64)
-        lib/                                     the OpenCV DLLs
+        lib/                                     the OpenCV DLLs and the OpenCV
+                                                 applications (opencv_version.exe, ...)
         mexopencv_setup.m, Contents.m, LICENSE, README.md, BUILD_INFO.txt
 
     in a scratch directory and writes
@@ -95,6 +96,12 @@ $cvDlls = 'libopencv_world510.dll', 'libopencv_img_hash510.dll', 'opencv_videoio
 foreach ($d in $cvDlls) {
     if (-not (Test-Path (Join-Path $cvBin $d))) { Stop-Bundle "$cvBin\$d not found (build OpenCV first)" }
 }
+# The programs of OpenCV's apps/ folder (BUILD_opencv_apps=ON). Which ones are
+# built depends on the OpenCV modules, so ship all, and require opencv_version.
+$cvApps = @(Get-ChildItem $cvBin -Filter 'opencv_*.exe' -File)
+if (-not ($cvApps | Where-Object { $_.Name -eq 'opencv_version.exe' })) {
+    Stop-Bundle "$cvBin\opencv_version.exe not found (build OpenCV with BUILD_opencv_apps=ON)"
+}
 
 # --- the build must exist -------------------------------------------------
 # The core and the contrib files are in the same folder: count the MEX files
@@ -138,6 +145,8 @@ try {
 
     # OpenCV DLLs (the FFmpeg plugin is loaded from the folder of the world DLL)
     foreach ($d in $cvDlls) { Copy-Item (Join-Path $cvBin $d) (Join-Path $stage 'lib') }
+    # OpenCV applications, next to the DLLs they load (lib is on the PATH of the session)
+    foreach ($a in $cvApps) { Copy-Item $a.FullName (Join-Path $stage 'lib') }
 
     # --- every DLL the binaries import must be found somewhere ------------
     # Windows has no rpath, so an import is resolved at run time from the PATH
@@ -148,7 +157,7 @@ try {
     Get-ChildItem (Join-Path $stage 'lib') -Filter '*.dll' | ForEach-Object { $inBundle[$_.Name.ToLower()] = $true }
     $fromOctave = @{}
     $missing = @{}
-    $binaries = Get-ChildItem $stage -Recurse -File | Where-Object { $_.Extension -in '.mex', '.dll' }
+    $binaries = Get-ChildItem $stage -Recurse -File | Where-Object { $_.Extension -in '.mex', '.dll', '.exe' }
     foreach ($b in $binaries) {
         $imports = & $objdump -p $b.FullName | Select-String 'DLL Name:\s*(\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value }
         foreach ($imp in $imports) {
@@ -209,13 +218,14 @@ try {
                 "disp(['VERSION=' cv.Utils.version()]); " +
                 "disp(['ADD=' num2str(cv.add(uint8([1 2 3]), uint8([4 5 6])))]); " +
                 "kp = cv.KeyPointsFilter.convertFromPoints([20 20]); " +
-                "k = cv.FASTForPointSet(uint8(randi(255, 64, 64)), kp); disp('CONTRIB=ok');"
+                "k = cv.FASTForPointSet(uint8(randi(255, 64, 64)), kp); disp('CONTRIB=ok'); " +
+                "[st, app] = system('opencv_version'); disp(['APP=' num2str(st == 0 && ! isempty(strfind(app, '$cvVersion')))]);"
             $out = & $octaveCli --no-gui --no-init-file --no-history --quiet --eval $code 2>&1 | Out-String
         } finally {
             $env:PATH = $savedPath
         }
         Write-Host $out.Trim()
-        if (($out -notmatch "VERSION=$([regex]::Escape($cvVersion))") -or ($out -notmatch 'ADD=\s*5\s+7\s+9') -or ($out -notmatch 'CONTRIB=ok')) {
+        if (($out -notmatch "VERSION=$([regex]::Escape($cvVersion))") -or ($out -notmatch 'ADD=\s*5\s+7\s+9') -or ($out -notmatch 'CONTRIB=ok') -or ($out -notmatch 'APP=1')) {
             Stop-Bundle 'the unpacked bundle does not load in a fresh Octave (see the output above)'
         }
         Write-Host 'OK: the unpacked bundle loads in a fresh Octave without the build tree'

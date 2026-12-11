@@ -22,10 +22,12 @@
                                     text of its own, Octave reads it from the
                                     .m file next to it
             +cv/private/            the MEX back ends of the classes
-            bin/                    the OpenCV DLLs; "pkg load" adds an
-                                    architecture dependent bin/ to EXEC_PATH
-                                    (and so to PATH, which is where Windows
-                                    looks for DLLs)
+            bin/                    the OpenCV DLLs and the OpenCV
+                                    applications (opencv_version.exe, ...);
+                                    "pkg load" adds an architecture dependent
+                                    bin/ to EXEC_PATH (and so to PATH, which is
+                                    where Windows looks for DLLs, and where
+                                    system() finds the applications)
 
     <arch> is the architecture of the Octave that runs this script, for
     example x86_64-w64-mingw32-api-v59. The package has no src/ directory, so
@@ -127,6 +129,12 @@ $cvDlls = 'libopencv_world510.dll', 'libopencv_img_hash510.dll', 'opencv_videoio
 foreach ($d in $cvDlls) {
     if (-not (Test-Path (Join-Path $cvBin $d))) { Stop-Package "$cvBin\$d not found (build OpenCV first)" }
 }
+# The programs of OpenCV's apps/ folder (BUILD_opencv_apps=ON). Which ones are
+# built depends on the OpenCV modules, so ship all, and require opencv_version.
+$cvApps = @(Get-ChildItem $cvBin -Filter 'opencv_*.exe' -File)
+if (-not ($cvApps | Where-Object { $_.Name -eq 'opencv_version.exe' })) {
+    Stop-Package "$cvBin\opencv_version.exe not found (build OpenCV with BUILD_opencv_apps=ON)"
+}
 
 # --- the build must exist -------------------------------------------------
 # The core and the contrib files are in the same folder: count the MEX files
@@ -191,6 +199,8 @@ try {
     Copy-Files $distCv @('.mex') (Join-Path $archInst '+cv')
     # OpenCV DLLs (the FFmpeg plugin is loaded from the folder of the world DLL)
     foreach ($d in $cvDlls) { Copy-Item (Join-Path $cvBin $d) (Join-Path $archInst 'bin') }
+    # OpenCV applications: they find the world DLL next to them
+    foreach ($a in $cvApps) { Copy-Item $a.FullName (Join-Path $archInst 'bin') }
 
     $nMex = @(Get-ChildItem (Join-Path $archInst '+cv') -Recurse -Filter '*.mex').Count
     $nM = @(Get-ChildItem $inst, $archInst -Recurse -Filter '*.m').Count
@@ -204,7 +214,7 @@ try {
     Get-ChildItem (Join-Path $archInst 'bin') -Filter '*.dll' | ForEach-Object { $inPackage[$_.Name.ToLower()] = $true }
     $fromOctave = @{}
     $missing = @{}
-    $binaries = Get-ChildItem $archInst -Recurse -File | Where-Object { $_.Extension -in '.mex', '.dll' }
+    $binaries = Get-ChildItem $archInst -Recurse -File | Where-Object { $_.Extension -in '.mex', '.dll', '.exe' }
     foreach ($b in $binaries) {
         $imports = & $objdump -p $b.FullName | Select-String 'DLL Name:\s*(\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value }
         foreach ($imp in $imports) {
@@ -238,7 +248,7 @@ try {
         "Author: Kota Yamaguchi and contributors"
         "Maintainer: Philippe Gagne"
         "Title: OpenCV $cvVersion bindings"
-        "Description: MEX functions for OpenCV $cvVersion, in the cv package, with the opencv_contrib modules. This is a binary package for Octave $octVersion on Windows ($hostType); it ships the OpenCV DLLs it was built with."
+        "Description: MEX functions for OpenCV $cvVersion, in the cv package, with the opencv_contrib modules. This is a binary package for Octave $octVersion on Windows ($hostType); it ships the OpenCV DLLs it was built with and the OpenCV applications (opencv_version, ...)."
         "Categories: Image processing"
         "Depends: octave (>= $octVersion)"
         "License: BSD-3-Clause"
@@ -404,6 +414,7 @@ kp = cv.KeyPointsFilter.convertFromPoints([20 20]);
 k = cv.FASTForPointSet(uint8(randi(255, 64, 64)), kp); disp('CONTRIB=ok');
 s = cv.SVM(); s.train(single([randn(20,2)+2; randn(20,2)-2]), int32([ones(20,1); -ones(20,1)])); disp('CLASS=ok');
 disp(['ROOT_OK=' num2str(isfolder(mexopencv.root()))]);
+[st, app] = system('opencv_version'); disp(['APP=' num2str(st == 0 && ! isempty(strfind(app, '$cvVersion')))]);
 h = help('cv.add'); disp(['HELP=' num2str(! isempty(strfind(h, 'cv.add')))]);
 h = help('cv.SVM'); disp(['HELP_CLASS=' num2str(! isempty(strfind(h, 'SVM')))]);
 disp(['WHICH=' which('cv.add')]);
@@ -416,7 +427,7 @@ disp(['UNLOADED=' num2str(! any(left))]);
 "@)
             $expected = @(
                 "PKG_VERSION=$([regex]::Escape($version))", "VERSION=$([regex]::Escape($cvVersion))",
-                'ADD=\s*5\s+7\s+9', 'CONTRIB=ok', 'CLASS=ok', 'ROOT_OK=1', 'HELP=1', 'HELP_CLASS=1', 'FROM_PACKAGE=1', 'UNLOADED=1'
+                'ADD=\s*5\s+7\s+9', 'CONTRIB=ok', 'CLASS=ok', 'ROOT_OK=1', 'APP=1', 'HELP=1', 'HELP_CLASS=1', 'FROM_PACKAGE=1', 'UNLOADED=1'
             )
             foreach ($e in $expected) {
                 if ($out -notmatch $e) { Stop-Package "the installed package failed the check '$e' (see the output above)" }

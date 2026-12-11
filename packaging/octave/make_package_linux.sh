@@ -25,6 +25,10 @@
 #                                 and library gets a RUNPATH ($ORIGIN) to find
 #                                 them there, so the package needs neither
 #                                 LD_LIBRARY_PATH nor the build tree.
+#         bin/                    the OpenCV applications (opencv_version, ...),
+#                                 with a RUNPATH to ../lib. "pkg load" adds an
+#                                 architecture dependent bin/ to EXEC_PATH, so
+#                                 system() finds them.
 #
 # <arch> is the architecture of the Octave that runs this script, for example
 # x86_64-pc-linux-gnu-api-v61. The package has no src/ directory, so
@@ -140,7 +144,7 @@ trap 'rm -rf "$STAGE_ROOT" ${TEST_ROOT:+"$TEST_ROOT"}' EXIT
 
 INST="$STAGE/inst"
 ARCH_INST="$INST/$ARCH_DIR"
-mkdir -p "$INST/+cv" "$INST/+mexopencv" "$ARCH_INST/+cv/private" "$ARCH_INST/lib" "$STAGE/doc" "$OUT_DIR"
+mkdir -p "$INST/+cv" "$INST/+mexopencv" "$ARCH_INST/+cv/private" "$ARCH_INST/lib" "$ARCH_INST/bin" "$STAGE/doc" "$OUT_DIR"
 echo "Staging $NAME ($N_CORE core + $N_CONTRIB contrib MEX files)"
 
 # .m files: the help stub of a MEX file goes next to the MEX file, in
@@ -190,6 +194,21 @@ while IFS= read -r -d '' mex; do
     patchelf --set-rpath "\$ORIGIN/$rel" "$mex"
 done < <(find "$ARCH_INST/+cv" -name '*.mex' -print0)
 
+# --- OpenCV applications --------------------------------------------------------
+# The programs of OpenCV's apps/ folder (BUILD_opencv_apps=ON). Which ones are
+# built depends on the OpenCV modules: ship all, and require opencv_version.
+n_apps=0
+for app in "$PREFIX"/bin/opencv_*; do
+    [ -f "$app" ] && [ -x "$app" ] || continue
+    cp "$app" "$ARCH_INST/bin/"
+    n_apps=$((n_apps + 1))
+done
+[ -x "$ARCH_INST/bin/opencv_version" ] || die "$PREFIX/bin/opencv_version is missing (build OpenCV with BUILD_opencv_apps=ON)"
+for app in "$ARCH_INST"/bin/*; do
+    strip --strip-unneeded "$app"
+    patchelf --set-rpath '$ORIGIN/../lib' "$app"
+done
+
 # --- every library the binaries need must be found somewhere --------------------
 # Libraries of the package are found through the RUNPATH. Of the others, those
 # owned by a distribution package are listed in DESCRIPTION. The rest (the
@@ -214,7 +233,7 @@ while IFS= read -r -d '' bin; do
                 case "$path" in "$ARCH_INST"/*) ;; *) needed_path["$name"]="$path" ;; esac ;;
         esac
     done < <(env LD_LIBRARY_PATH="$OCTLIBDIR" ldd "$bin" 2>&1)
-done < <(find "$ARCH_INST" \( -name '*.mex' -o -name '*.so.*' \) -print0)
+done < <(find "$ARCH_INST" \( -name '*.mex' -o -name '*.so.*' -o -path '*/bin/opencv_*' \) -print0)
 [ -z "$missing" ] || die "these libraries are not in the package or on the system:$missing"
 
 declare -A pkg_set
@@ -247,7 +266,7 @@ Date: $(date +%Y-%m-%d)
 Author: Kota Yamaguchi and contributors
 Maintainer: Philippe Gagne
 Title: OpenCV $CV_VERSION bindings
-Description: MEX functions for OpenCV $CV_VERSION, in the cv package, with the opencv_contrib modules. This is a binary package for Octave $OCT_VERSION on Linux ($HOST_TYPE), built on $OS_NAME; it ships the OpenCV shared libraries it was built with.
+Description: MEX functions for OpenCV $CV_VERSION, in the cv package, with the opencv_contrib modules. This is a binary package for Octave $OCT_VERSION on Linux ($HOST_TYPE), built on $OS_NAME; it ships the OpenCV shared libraries it was built with and the OpenCV applications (opencv_version, ...).
 Categories: Image processing
 Depends: octave (>= $OCT_VERSION)
 License: BSD-3-Clause
@@ -357,7 +376,7 @@ mkdir -p "$OUT_DIR"
 TARBALL="$(cd "$OUT_DIR" && pwd)/$NAME.tar.gz"
 rm -f "$TARBALL"
 tar --owner=0 --group=0 --numeric-owner -czf "$TARBALL" -C "$STAGE_ROOT" mexopencv
-echo "Wrote $TARBALL ($(du -m "$TARBALL" | cut -f1) MB: $N_M .m, $N_MEX .mex, $n_libs libraries)"
+echo "Wrote $TARBALL ($(du -m "$TARBALL" | cut -f1) MB: $N_M .m, $N_MEX .mex, $n_libs libraries, $n_apps applications)"
 
 # --- install it in a scratch prefix and use it ----------------------------------
 if [ "$RUN_TEST" = true ]; then
@@ -391,6 +410,7 @@ kp = cv.KeyPointsFilter.convertFromPoints([20 20]);
 k = cv.FASTForPointSet(uint8(randi(255, 64, 64)), kp); disp("CONTRIB=ok");
 s = cv.SVM(); s.train(single([randn(20,2)+2; randn(20,2)-2]), int32([ones(20,1); -ones(20,1)])); disp("CLASS=ok");
 disp(["ROOT_OK=" num2str(isfolder(mexopencv.root()))]);
+[st, app] = system("opencv_version"); disp(["APP=" num2str(st == 0 && ! isempty(strfind(app, cv.Utils.version())))]);
 h = help("cv.add"); disp(["HELP=" num2str(! isempty(strfind(h, "cv.add")))]);
 h = help("cv.SVM"); disp(["HELP_CLASS=" num2str(! isempty(strfind(h, "SVM")))]);
 disp(["FROM_PACKAGE=" num2str(! isempty(strfind(which("cv.add"), "prefix")))]);
@@ -401,7 +421,7 @@ pkg unload mexopencv;
 left = cellfun(@(x) strncmpi(x, pkgdir, numel(pkgdir)), strsplit(path(), pathsep()));
 disp(["UNLOADED=" num2str(! any(left))]);
 ')"
-    for e in "PKG_VERSION=$VERSION" "VERSION=$CV_VERSION" 'ADD= *5 *7 *9' 'CONTRIB=ok' 'CLASS=ok' 'ROOT_OK=1' \
+    for e in "PKG_VERSION=$VERSION" "VERSION=$CV_VERSION" 'ADD= *5 *7 *9' 'CONTRIB=ok' 'CLASS=ok' 'ROOT_OK=1' 'APP=1' \
              'HELP=1' 'HELP_CLASS=1' 'FROM_PACKAGE=1' 'LIB_FROM_PACKAGE=1' 'UNLOADED=1'; do
         printf '%s\n' "$out" | grep -Eq "^$e\$" || die "the installed package failed the check '$e' (see the output above)"
     done

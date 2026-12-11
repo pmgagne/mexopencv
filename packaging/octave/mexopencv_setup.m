@@ -15,7 +15,10 @@ function mexopencv_setup()
 % libraries are found through the rpath of each MEX file on macOS, so no
 % DYLD_LIBRARY_PATH is needed. Windows has no rpath: on Windows this function
 % also puts the bundle's lib folder on the PATH of the session, which is where
-% the MEX files look for the OpenCV DLLs.
+% the MEX files look for the OpenCV DLLs; the OpenCV applications
+% (opencv_version, ...) are in that folder too. On macOS they are in the bin
+% folder of the bundle, which this function puts on the PATH of the session, so
+% that system('opencv_version') finds them.
 %
 % See also: addpath, cv
 
@@ -25,10 +28,15 @@ function mexopencv_setup()
     addpath(fullfile(root, '+cv', 'private'));
 
     if ispc()
-        libdir = fullfile(root, 'lib');
-        path_env = getenv('PATH');
-        if isempty(strfind([pathsep() path_env pathsep()], [pathsep() libdir pathsep()]))
-            setenv('PATH', [libdir pathsep() path_env]);
-        end
+        add_to_path(fullfile(root, 'lib'));
+    elseif isfolder(fullfile(root, 'bin'))
+        add_to_path(fullfile(root, 'bin'));
+    end
+end
+
+function add_to_path(folder)
+    path_env = getenv('PATH');
+    if isempty(strfind([pathsep() path_env pathsep()], [pathsep() folder pathsep()]))
+        setenv('PATH', [folder pathsep() path_env]);
     end
 end
